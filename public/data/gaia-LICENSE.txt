@@ -1,0 +1,4 @@
+gaia.bin and gaianames.json hold a selection of 720,000 stars from the AT-HYG database, version 3.2, by David Nash (astronexus),
+https://github.com/astronexus/ATHYG-Database, shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). The selection is shared under the same licence.
+Most distances come from Gaia Data Release 3: this work has made use of data from the European Space Agency (ESA) mission Gaia
+(https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC).

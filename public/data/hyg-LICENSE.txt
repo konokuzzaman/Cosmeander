@@ -1,0 +1,4 @@
+stars.bin, starmap.bin and starnames.json are derived from the HYG Database by David Nash (astronexus),
+https://github.com/astronexus/HYG-Database, shared under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Changes: stars were selected, and their places, colours and names were packed into small files.
+These files are shared under the same licence.

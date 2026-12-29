@@ -1,0 +1,47 @@
+import type { StoryDef } from './stories';
+/** A third set of stories. */
+export const STORIES2: StoryDef[] = [
+  { id: 'firststars', name: 'The first stars', line: 'How the universe switched on its lights', secs: 70, dist: 3.1, pitch: 0.18, yaw: 0.5, unit: 'after the Big Bang',
+    sure: 'Nobody has seen one of the first stars yet. That they were made only of hydrogen and helium is certain. How heavy they were comes from computer models. The Webb telescope is looking for them right now.',
+    steps: [
+      [0, '10 million years', 'The dark ages', 'The first glow has faded. There is no star anywhere, only thin, cooling gas, and dark matter that nobody could see.', 'seen'], [0.16, '80 million years', 'Gravity gathers', 'Where a little more dark matter lies, gas falls in. Threads form, and knots where they cross.', 'likely'],
+      [0.36, 'about 150 million years', 'Let there be light', 'In one knot gas gets hot and dense enough. The first star lights up. It may be 100 times as heavy as the Sun, and burn blue-white.', 'likely'], [0.5, '200 million years', 'Bubbles in the fog', 'The light of the first stars breaks up atoms around them. Clear bubbles grow in the fog.', 'likely'],
+      [0.61, 'only 3 million years later', 'The first explosion', 'Huge stars live fast. When they burst, they throw out the first carbon, oxygen and iron there ever was.', 'likely'], [0.78, 'about 1 billion years', 'The fog is gone', 'The bubbles have joined. Space is clear, and young galaxies shine everywhere. Later stars have rock and iron around them, enough for planets and for us.', 'seen'],
+    ] },
+  { id: 'planetdance', name: 'When the planets danced', line: 'Jupiter wandered, and Neptune was thrown out', secs: 75, dist: 3.4, pitch: 0.85, yaw: 0.3, unit: '',
+    sure: 'Planets do not stay where they form: that is sure, since other stars have giants in places where they cannot have formed. How our own planets moved is worked out with computers. Details, and even the number of giant planets at the start, are debated.',
+    steps: [
+      [0, '4.567 billion years ago', 'Four giants in a disc', 'Jupiter, Saturn, Uranus and Neptune grow in a disc of gas, much closer together than today.', 'likely'], [0.07, 'within 100,000 years', 'Jupiter drifts inward', 'The gas pushes Jupiter towards the Sun, perhaps as far as Mars is now. Saturn follows and catches up.', 'maybe'],
+      [0.19, 'soon after', 'And turns back', 'Together they clear a gap, and the push turns round. Both sail out again. This may be why Mars stayed so small: Jupiter had eaten its share.', 'maybe'], [0.35, 'up to 100 million years later', 'Everything goes wrong', 'The gas is long gone. The giants pull each other out of step. Uranus and Neptune swing out into a belt of icy bodies.', 'likely'],
+      [0.46, 'the storm', 'A rain of comets', 'Billions of icy bodies are thrown around. Some hit the young planets. Most are flung out for ever, or into the far Oort Cloud.', 'likely'], [0.68, 'since then', 'A calm family', 'The orbits become round again. The few icy bodies that are left form the Kuiper Belt, with Pluto among them.', 'seen'],
+    ] },
+  { id: 'snowball', name: 'Snowball Earth', line: 'The time when ice reached the equator', secs: 70, dist: 3, pitch: 0.14, yaw: 0.4, unit: '',
+    sure: 'Rocks from ice age glaciers have been found that lay near the equator at that time. Whether the sea froze over completely, or a belt of open water was left, is still debated.',
+    steps: [
+      [0, '720 million years ago', 'A bare world', 'Life is small and lives in the sea. All land lies near the equator, and it is just bare rock.', 'seen'], [0.12, '717 million years ago', 'It gets cold', 'Fresh rock from huge eruptions takes carbon dioxide out of the air. The ice at the poles begins to grow.', 'likely'],
+      [0.27, 'within a few thousand years', 'A runaway', 'White ice throws sunlight back into space. That makes it colder, and more ice forms. Past a certain point nothing can stop it.', 'likely'], [0.43, 'for 57 million years', 'Snowball', 'Ice up to a kilometre thick covers the sea, even at the equator. It is about minus 50 °C. Life holds on in cracks and around hot springs.', 'likely'],
+      [0.53, 'all that time', 'Fire below the ice', 'Volcanoes go on. With no rain and no bare rock, their carbon dioxide stays in the air and builds up for millions of years.', 'likely'], [0.67, '660 million years ago', 'The great thaw', 'At last the air holds heat so well that the ice melts in perhaps a few thousand years. The Earth goes from freezer to hothouse, with storms and rain.', 'likely'],
+      [0.86, 'after a second snowball', 'Life takes off', 'The thaw washed food for algae into the sea. Not long after, the first animals appear. We may owe them to the ice.', 'maybe'],
+    ] },
+  { id: 'holebirth', name: 'Birth of a black hole', line: 'A star that lived fast, in its last second', secs: 70, dist: 3.4, pitch: 0.32, yaw: 0.78, unit: '',
+    sure: 'Bursts of gamma rays from such deaths are seen about once a day somewhere in the universe. The inside of the star comes from computer models. Some heavy stars seem to vanish without any flash at all.',
+    steps: [
+      [0, 'after 5 million years of life', 'A blue giant', 'This star has 40 times the mass of the Sun. It shines so hard that its fuel is already gone.', 'seen'], [0.13, 'the last weeks', 'Built like an onion', 'In its heart it burned hydrogen, then helium, carbon, oxygen and silicon. Now there is iron, and iron gives no energy.', 'likely'],
+      [0.4, 'less than one second', 'The heart gives way', 'Nothing holds the iron up any more. A ball as large as the Earth falls in on itself at a quarter of the speed of light.', 'likely'], [0.445, 'a moment later', 'Darkness inside', 'It does not stop at a neutron star. It falls out of our world, and a black hole is born. From outside, the star still looks just the same.', 'likely'],
+      [0.52, 'ten seconds later', 'Jets drill out', 'The star spins, so part of it swirls around the hole. Two jets shoot out along the axis and break through the surface.', 'likely'], [0.61, 'seconds long', 'The brightest flash there is', 'If a jet points our way we see a gamma ray burst. For a few seconds it can outshine every other star we can see.', 'seen'], [0.78, 'thousands of years later', 'What is left', 'The outer layers drift away and glow. In the middle stays a hole about 100 km wide that weighs as much as 15 Suns.', 'likely'],
+    ] },
+  { id: 'typeia', name: 'The star that steals', line: 'A dead star comes back to life for one second', secs: 65, dist: 3.5, pitch: 0.30, yaw: 0.15, unit: '',
+    sure: 'Such explosions are seen in other galaxies every night. That a white dwarf bursts is certain. In many cases its partner may be a second white dwarf and not a giant star.',
+    steps: [
+      [0, 'long ago', 'An uneven pair', 'A white dwarf, the dead core of a star like the Sun, circles a red giant. The dwarf is as small as the Earth, but as heavy as the Sun.', 'seen'], [0.12, 'for a million years', 'Theft', 'Gravity pulls gas off the giant. It winds into a disc and rains down on the dwarf.', 'seen'],
+      [0.46, 'near 1.4 Suns', 'Too much', 'The dwarf gets heavier and, strangely, smaller. Close to 1.4 times the mass of the Sun its carbon starts to burn.', 'likely'], [0.655, 'within two seconds', 'It blows itself apart', 'The whole star burns at once. Nothing is left of it. For weeks it shines like billions of Suns.', 'seen'],
+      [0.78, 'months later', 'Iron for your blood', 'The cloud holds more than half a Sun’s mass of new metal. Much of the iron in your blood was made like this.', 'likely'], [0.9, 'seen from far away', 'A ruler for the universe', 'They all shine almost equally bright, so they show how far away a galaxy is. In 1998 they revealed that the universe grows faster and faster.', 'seen'],
+    ] },
+  { id: 'oceansend', name: 'The last sea', line: 'What the Sun will do to the Earth, long before it swells', secs: 70, dist: 3, pitch: 0.12, yaw: 0.5, unit: 'from now', when: 'future', map: 'earth', aux: true, still: true,
+    sure: 'It is certain that the Sun slowly gets brighter, by about 10 percent in a billion years. When exactly the sea is lost depends on clouds, and estimates run from under 1 to almost 2 billion years. This has nothing to do with the warming of today, which is caused by people and happens a million times faster.',
+    steps: [
+      [0, 'today', 'The blue planet', 'The Sun is in the middle of its life. It has been getting brighter ever since it was born, far too slowly to notice.', 'seen'], [0.14, '600 million years', 'The last forests', 'Weathering rock takes more and more carbon dioxide out of the air, until most plants can no longer live. Without them the oxygen fades.', 'likely'],
+      [0.36, 'about 1 billion years', 'Steam', 'The Sun is 10 percent brighter. The sea evaporates faster, and water vapour traps still more heat. The sky turns white.', 'likely'], [0.52, 'perhaps 1.5 billion years', 'The sea dries up', 'High up, sunlight splits the water, and its hydrogen escapes to space. White salt covers the old sea floor.', 'likely'],
+      [0.76, '3 billion years', 'A second Venus', 'What stays is a hot desert under a yellow sky. Tiny life may last longest, deep in the rock.', 'maybe'], [0.88, '7.6 billion years', 'Under a red giant', 'The Sun swells up. The ground melts. Whether the Earth is swallowed or just escapes is a close call.', 'maybe'],
+    ] },
+];
