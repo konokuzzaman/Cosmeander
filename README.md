@@ -20,6 +20,12 @@ Cosmeander is a free, open-source 3D space-exploration app built with TypeScript
 
 ![More of Cosmeander: Moon rover, whales, plane, northern lights, dinosaurs, space station, nebula](docs/demo2.gif)
 
+## Videos
+
+| Trailer (2 min) | A tour of the app (6 min) |
+|---|---|
+| [![Watch the trailer](https://img.youtube.com/vi/brHEEmrJtjk/maxresdefault.jpg)](https://www.youtube.com/watch?v=brHEEmrJtjk) | [![Watch the tour](https://img.youtube.com/vi/vKXQlSJ1px4/maxresdefault.jpg)](https://www.youtube.com/watch?v=vKXQlSJ1px4) |
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22 or newer.
