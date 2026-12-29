@@ -1,3 +1,4 @@
+import { pace } from '../lib/pace';
 import { Structures } from '../lib/structures';
 import { craftShape } from '../lib/craftshapes';
 import { Swarm } from '../lib/swarm';
@@ -208,11 +209,11 @@ export class Solar implements Stage {
   overlay: Stage['overlay'] = null; private cabin = cabin();
   /** The pilot's seat: windows, instruments and controls around the view. */
   private seat(dt: number, time: number) {
-    const p = this.pilot; this.overlay = null; if (!p?.cockpit) return; const cam = this.camera, inv = p.q.clone().invert(), c = p.vel / LIGHT, km = (p.reach / p.near.r) * p.near.km, blips: Panel['blips'] = [];
+    const p = this.pilot; this.overlay = null; if (!p?.cockpit) return; const cam = this.camera, inv = p.q.clone().invert(), go = pace(p.vel / LIGHT), km = (p.reach / p.near.r) * p.near.km, blips: Panel['blips'] = [];
     for (const b of this.bodies) { if (!(b.planet || b.id === 'sun' || (b.moon && !b.moon.small && b.parent === (p.near.parent ?? p.near)))) continue; const v = b.pos.clone().sub(p.pos).applyQuaternion(inv), d = v.length(), k = Math.min(0.94, Math.log10(1 + d * 200) / 5.8) / Math.max(Math.hypot(v.x, v.z), 1e-6) * Math.min(1, Math.hypot(v.x, v.z) / Math.max(d, 1e-6) + 0.1); blips.push({ x: v.x * k, y: v.z * k, c: b === p.auto ? '#f0a068' : b.color, r: b.id === 'sun' ? 13 : b.planet ? 7 : 4 }); }
     const name = (b: Body) => (b.id === 'moon' || b.id === 'sun' ? `the ${b.name}` : b.name), light = p.pos.clone().negate().normalize().applyQuaternion(inv);
     this.cabin.update(dt, time, { sun: light, power: 4.4, ambient: 0.05 + 0.4 * smoothstep(p.near.r * 5 - p.reach, 0, p.near.r * 5), exposure: this.exposure, steer: new THREE.Vector2(p.turn.x, -p.turn.y), throttle: p.throttle, shake: (p.boost ? 0.8 : p.warp * 0.5 + p.throttle * 0.08) + Math.abs(p.surge) * 0.9, head: p.look, seat: p.lean, g: Math.max(0, p.throttle * (p.boost ? 2 : 0.6) - 0.05), aspect: cam.aspect },
-      { mode: 'space', speed: c < 0.001 ? `${Math.round(c * 299792)}` : c < 0.1 ? `${(c * 100).toFixed(1)}%` : c < 10 ? `${c.toFixed(1)}×` : `${Math.round(c)}×`, unit: c < 0.001 ? 'km/s' : 'of light speed', alt: p.auto ? far(this.left) : km < 1e6 ? `${Number(km.toPrecision(3)).toLocaleString('en')} km` : far(p.reach), altName: p.auto ? 'To go' : 'Distance', throttle: p.throttle, q: p.q, target: p.auto ? `Autopilot to ${name(p.auto)}` : 'You are flying', near: p.reach < p.near.r * 30 ? `Near ${name(p.near)}` : 'Between worlds', blips, note: p.boost ? 'Boost' : p.warp > 0.5 ? 'Cruising' : p.auto ? 'On course' : 'All systems good', g: Math.max(0, p.throttle * (p.boost ? 2 : 0.6) - 0.05) });
+      { mode: 'space', speed: go.speed, unit: go.unit, alt: p.auto ? far(this.left) : km < 1e6 ? `${Number(km.toPrecision(3)).toLocaleString('en')} km` : far(p.reach), altName: p.auto ? 'To go' : 'Distance', throttle: p.throttle, q: p.q, target: p.auto ? `Autopilot to ${name(p.auto)}` : 'You are flying', near: p.reach < p.near.r * 30 ? `Near ${name(p.near)}` : go.short || 'Between worlds', blips, note: p.boost ? 'Boost' : p.warp > 0.5 ? 'Cruising' : p.auto ? 'On course' : 'All systems good', g: Math.max(0, p.throttle * (p.boost ? 2 : 0.6) - 0.05) });
     this.overlay = this.cabin;
   }
   /** Is this place in front of a window, or hidden by the cabin wall? */
@@ -979,9 +980,9 @@ export class Solar implements Stage {
 }
 
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), T4 = new THREE.Vector3(), SHINE = new THREE.Color(), Q1 = new THREE.Quaternion();
-/** Speed of light, in scene units per second at real scale. */
 /** Four engine settings. Close to a world every one of them slows down, so that its true size can be felt. */
 export const GEARS = [{ name: 'Slow', free: 0.1, top: 3, trip: 0.5, near: 0.6 }, { name: 'Fast', free: 0.32, top: 60, trip: 1, near: 1 }, { name: 'Very fast', free: 0.65, top: 260, trip: 2, near: 1.6 }, { name: 'Extreme', free: 1.3, top: 1400, trip: 4, near: 2.3 }];
+/** Speed of light, in scene units per second at real scale. */
 export const LIGHT = (299792.458 / KM_PER_AU) * REAL_AU;
 /** A distance in words that fit it. */
 export const far = (units: number) => { const km = (units / REAL_AU) * KM_PER_AU; return km < 1e4 ? `${Math.round(km).toLocaleString('en')} km` : km < 1e6 ? `${Number(km.toPrecision(3)).toLocaleString('en')} km` : km < 1e9 ? `${(km / 1e6).toFixed(km < 1e8 ? 1 : 0)} M km` : `${(km / 1e9).toFixed(2)} bn km`; };

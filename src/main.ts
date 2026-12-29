@@ -72,6 +72,7 @@ import { lite, rig } from './lib/hardware';
 import { Sound } from './lib/audio';
 import { Cosmos } from './stages/cosmos';
 import { far, GEARS, LIGHT, Solar, type Body } from './stages/solar';
+import { pace as flightPace } from './lib/pace';
 import { byFinger, byHand, coarse, phone, Touch, type TouchPlan } from './lib/touch';
 import { WayBack, type Spot } from './lib/wayback';
 import { Lively } from './lib/lively';
@@ -692,9 +693,9 @@ const outside = new Happenings(canvas, (h) => { mark(`happen:${h.id}`); say(`${h
 for (const id of ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'titan', 'enceladus', 'iapetus', 'uranus', 'miranda', 'neptune', 'triton', 'pluto', 'charon', 'ceres', 'eris', 'haumea', 'makemake', 'sedna'].filter((q) => solar.byId.has(q))) { const n = disc(id, id[0].toUpperCase() + id.slice(1), () => { grand = []; clearTimeout(grandT); flyTo(solar.byId.get(id)!); }); n.classList.add('disc'); n.dataset.id = id; $('#targets').append(n); }
 $('#grand').onclick = () => grandTour();
 function pilotHud() {
-  const p = solar.pilot!; { const c = p.vel / LIGHT, v = c < 0.001 ? `${Math.round(c * 299792).toLocaleString('en')} km/s` : c < 1 ? `${(c * 100).toFixed(c < 0.1 ? 1 : 0)}% of light speed` : `${c < 10 ? c.toFixed(1) : Math.round(c).toLocaleString('en')} × light speed`; $('#pSpeed').textContent = v; const L = $('#tripLine'); L.classList.toggle('on', !!p.auto && solar.left > p.auto.r * 3); if (p.auto) { L.style.setProperty('--p', solar.gone.toFixed(3)); $('#tlTo').textContent = `${p.auto.name}, ${far(solar.left)}`; $('#tlFrom').textContent = v; } }
+  const p = solar.pilot!; { const f = flightPace(p.vel / LIGHT), v = f.text; $('#pTime').textContent = f.time; $('#pSpeed').textContent = v; const L = $('#tripLine'); L.classList.toggle('on', !!p.auto && solar.left > p.auto.r * 3); if (p.auto) { L.style.setProperty('--p', solar.gone.toFixed(3)); $('#tlTo').textContent = `${p.auto.name}, ${far(solar.left)}`; $('#tlFrom').textContent = f.short ? `${v}, ${f.short}` : v; } }
   ($('#thr i') as HTMLElement).style.width = `${p.throttle * 100}%`;
-  const t = solar.eta; $('#pTrip').hidden = !p.auto; if (p.auto) { const L = solar.left / LIGHT; $('#pTrip').textContent = `${far(solar.left)} to go. Light needs ${L < 90 ? `${Math.round(L)} seconds` : L < 5400 ? `${Math.round(L / 60)} minutes` : `${(L / 3600).toFixed(1)} hours`} for that.${t > 3 && t < 900 && p.throttle > 0.4 ? ` About ${t < 60 ? `${Math.round(t / 5) * 5} s` : `${Math.round(t / 60)} min`} left.` : ''}`; }
+  const t = solar.eta; $('#pTrip').hidden = !p.auto; if (p.auto) { const L = solar.left / LIGHT; $('#pTrip').textContent = `${far(solar.left)} to go. Light needs ${L < 90 ? `${Math.round(L)} seconds` : L < 5400 ? `${Math.round(L / 60)} minutes` : `${(L / 3600).toFixed(1)} hours`} for that.${t > 3 && t < 900 && p.throttle > 0.4 ? ` You arrive in about ${t < 60 ? `${Math.round(t / 5) * 5} s` : `${Math.round(t / 60)} min`}.` : ''}`; }
   $('#pNear').textContent = p.auto ? `Flying to ${the(p.auto)}` : p.reach < p.near.r * 30 ? `Near ${the(p.near)}` : 'Between worlds'; const l = $('#pLand'), ok = canLand(p.near) && p.reach < p.near.r * 6; l.hidden = !ok; if (ok) l.textContent = PINS.some((q) => q.body === p.near.id && q.world) ? `Land on ${p.near.id === 'moon' ? 'the Moon' : p.near.name}` : ENTER[p.near.id];
   for (const n of $('#targets').children) n.setAttribute('aria-pressed', String((n as HTMLElement).dataset.id === p.auto?.id));
 }
