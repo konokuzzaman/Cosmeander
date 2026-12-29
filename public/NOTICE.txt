@@ -32,3 +32,6 @@ sounds, fonts and libraries made by others keep their own licenses. They are
 listed in README.md under Credits, and in public/licences.html. Some of them do
 not allow commercial use, for example the world photo (EOxCloudless,
 CC BY-NC-SA 4.0).
+
+The star files stars.bin, starmap.bin, starnames.json, gaia.bin and
+gaianames.json in public/data/ are shared under CC BY-SA 4.0.

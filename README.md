@@ -105,13 +105,8 @@ The world photo may only be used while Cosmeander earns no money. For a paid sit
 
 ## Copyright
 
-Cosmeander code © 2026 Konokuzzaman, under the [GNU AGPL-3.0](LICENSE.txt), with one added term ([NOTICE](NOTICE.txt)):
+© 2026 Konokuzzaman. The code is under the [AGPL-3.0 license](LICENSE.txt).
 
-> You must keep the notice "Based on Cosmeander", with a link to the original project, in the app's About screen.
+If you publish your own version, keep the notice "Based on Cosmeander", with a link to the original project, in its About screen. You must also share its source code. The exact terms are in [NOTICE](NOTICE.txt).
 
-If you publish a changed version, also as a website, you must share its source code under the same license.
-
-Third-party assets and data keep their own licenses, listed in Credits. In particular, the star files
-`stars.bin`, `starmap.bin`, `starnames.json`, `gaia.bin` and `gaianames.json` in `public/data/` are shared
-under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and the world photo (EOxCloudless)
-is [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), for non-commercial use only.
+Maps, data, models and sounds made by others keep their own licenses, listed in [Credits](#credits).
