@@ -103,9 +103,9 @@ This list is made by `tools/make_credits.py`. The app shows the same one under A
 
 ### Please note
 
-Cosmeander is free, has no ads and earns no money. It is a private project. NASA, ESA, NOAA, USGS and all the others named here did not make it, check it or recommend it. Names of missions, companies, products and places belong to their owners and are used only to describe them.
+Cosmeander is free, has no ads and earns no money. It is a personal project. NASA, ESA, NOAA, USGS and all the others named here did not make it, check it or recommend it. Names of missions, companies, products and places belong to their owners and are used only to describe them.
 
-If you own something shown here and want it credited in another way or removed, please write to Konokuzzaman through [the project page](https://github.com/konokuzzaman/Cosmeander).
+If you own something shown here and want it credited in another way or removed, please write to Konokuzzaman through [GitHub Issues](https://github.com/konokuzzaman/Cosmeander/issues/new).
 
 The world photo may only be used while Cosmeander earns no money. For a paid site set `FREE = true` in `src/lib/earthpics.ts`; then the photo of 2016 is used, which is CC BY 4.0.
 

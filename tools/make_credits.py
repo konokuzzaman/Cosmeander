@@ -36,8 +36,8 @@ L = [
  '[three.js](https://threejs.org) and [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT). Sharpening after the idea of AMD FidelityFX Super Resolution 1 (MIT).',
  'Fonts: Hanken Grotesk and Martian Mono (SIL Open Font License 1.1).']),
 ]
-NOTE = ['Cosmeander is free, has no ads and earns no money. It is a private project. NASA, ESA, NOAA, USGS and all the others named here did not make it, check it or recommend it. Names of missions, companies, products and places belong to their owners and are used only to describe them.',
- 'If you own something shown here and want it credited in another way or removed, please write to Konokuzzaman through [the project page](https://github.com/konokuzzaman/Cosmeander).']
+NOTE = ['Cosmeander is free, has no ads and earns no money. It is a personal project. NASA, ESA, NOAA, USGS and all the others named here did not make it, check it or recommend it. Names of missions, companies, products and places belong to their owners and are used only to describe them.',
+ 'If you own something shown here and want it credited in another way or removed, please write to Konokuzzaman through [GitHub Issues](https://github.com/konokuzzaman/Cosmeander/issues/new).']
 OWN = 'Cosmeander code © 2026 Konokuzzaman, under the [AGPL-3.0 license](https://www.gnu.org/licenses/agpl-3.0.html). [Source code](https://github.com/konokuzzaman/Cosmeander). If you publish your own version, keep the notice “Based on Cosmeander”, with a link to the original project, in its About screen. Third-party assets and data keep their own licenses, listed above.'
 def h(t): return re.sub(r'\[([^\]]+)\]\((https?://[^)]+)\)', r'<a href="\2" target="_blank" rel="noopener">\1</a>', html.escape(t, quote=False))
 root = pathlib.Path('.'); p = root / 'index.html'; s = p.read_text(encoding='utf8'); a, b = '<!-- credits: made by tools/make_credits.py -->', '<!-- end of credits -->'
