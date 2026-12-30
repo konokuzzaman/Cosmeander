@@ -1374,7 +1374,7 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyN' && !e.repeat && !e.ct
 { const n = $('#tell'); teller.on = store.get('tell') !== '0'; n.setAttribute('aria-pressed', String(teller.on)); n.onclick = () => { teller.on = !teller.on; store.set('tell', teller.on ? '1' : '0'); n.setAttribute('aria-pressed', String(teller.on)); if (!teller.on) { teller.stop(); if (musing) caption(''); } }; }
 $('#about').onclick = () => { const d = $<HTMLDialogElement>('#credits'); d.showModal(); d.scrollTop = 0; };
 /** Where people send feedback, such as https://github.com/NAME/REPO/issues/new. The button stays hidden while this is empty. */
-const FEEDBACK: string = '';
+const FEEDBACK: string = 'https://github.com/konokuzzaman/Cosmeander/issues/new';
 $('#feedback').hidden = !FEEDBACK; $('#feedback').onclick = () => { window.open(FEEDBACK, '_blank', 'noopener'); };
 /** What Cosmeander is, everything it uses, and the copyright. */
 const showAbout = () => { const d = $<HTMLDialogElement>('#aboutApp'); d.showModal(); d.scrollTop = 0; };
