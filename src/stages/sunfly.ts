@@ -5,34 +5,97 @@ const { clamp } = THREE.MathUtils;
 
 /** Flying low over the Sun: boiling granules, sunspots, spicules and loops of glowing gas. */
 export class SunFly extends QuadStage {
-  keys = new Set<string>(); stick = { x: 0, y: 0 };
-  alt = 0.9; altGoal = 0.13;
-  private fwd = new THREE.Vector3(0.26, 0.3, 0).normalize(); private up = new THREE.Vector3(-0.13, 0.08, 1).normalize();
-  private yaw = 0; private pitch = -0.2; private yawT = 0; private pitchT = 0; private vel = new THREE.Vector2();
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  alt = 0.9;
+  altGoal = 0.13;
+  private fwd = new THREE.Vector3(0.26, 0.3, 0).normalize();
+  private up = new THREE.Vector3(-0.13, 0.08, 1).normalize();
+  private yaw = 0;
+  private pitch = -0.2;
+  private yawT = 0;
+  private pitchT = 0;
+  private vel = new THREE.Vector2();
   constructor(noise: THREE.Texture, sky: THREE.CubeTexture) {
-    super(); this.u.tN.value = noise; this.u.tSky.value = sky; this.exposure = 0.95; this.bloom = 0.5; this.camera.fov = 58; this.quad.material = this.material(FRAG);
+    super();
+    this.u.tN.value = noise;
+    this.u.tSky.value = sky;
+    this.exposure = 0.95;
+    this.bloom = 0.5;
+    this.camera.fov = 58;
+    this.quad.material = this.material(FRAG);
   }
-  enter() { this.up.set(-0.13, 0.08, 1).normalize(); this.fwd.set(0.26, 0.3, 0).normalize(); this.vel.set(0, 0); this.alt = 0.95; this.altGoal = 0.12; this.fresh = true; this.yaw = this.yawT = 0; this.pitchT = 0; this.pitch = -1.1; }
-  drag(dx: number, dy: number) { this.look(-dx * 0.003, -dy * 0.003); }
-  look(y: number, p: number) { this.yawT += y; this.pitchT = clamp(this.pitchT + p, -1.3, 1.2); }
-  wheel(d: number) { this.altGoal = clamp(this.altGoal * Math.exp(d * 0.0011), 0.012, 1.6); }
+  enter() {
+    this.up.set(-0.13, 0.08, 1).normalize();
+    this.fwd.set(0.26, 0.3, 0).normalize();
+    this.vel.set(0, 0);
+    this.alt = 0.95;
+    this.altGoal = 0.12;
+    this.fresh = true;
+    this.yaw = this.yawT = 0;
+    this.pitchT = 0;
+    this.pitch = -1.1;
+  }
+  drag(dx: number, dy: number) {
+    this.look(-dx * 0.003, -dy * 0.003);
+  }
+  look(y: number, p: number) {
+    this.yawT += y;
+    this.pitchT = clamp(this.pitchT + p, -1.3, 1.2);
+  }
+  wheel(d: number) {
+    this.altGoal = clamp(this.altGoal * Math.exp(d * 0.0011), 0.012, 1.6);
+  }
   /** Height above the visible surface, km. */
-  get km() { return this.alt * 695700; }
-  get reading() { const k = this.km; return { km: k, temp: k > 2100 ? 1.5e6 : 5500 }; }
+  get km() {
+    return this.alt * 695700;
+  }
+  get reading() {
+    const k = this.km;
+    return { km: k, temp: k > 2100 ? 1.5e6 : 5500 };
+  }
   update(dt: number, time: number) {
-    const k = this.keys, f = Number(k.has('KeyW') || k.has('ArrowUp')) - Number(k.has('KeyS') || k.has('ArrowDown')) - this.stick.y, s = Number(k.has('KeyD') || k.has('ArrowRight')) - Number(k.has('KeyA') || k.has('ArrowLeft')) + this.stick.x;
-    const lift = Number(k.has('KeyE') || k.has('Space')) - Number(k.has('KeyQ') || k.has('KeyC')), run = k.has('ShiftLeft') || k.has('ShiftRight') ? 4 : 1;
+    const k = this.keys,
+      f =
+        Number(k.has('KeyW') || k.has('ArrowUp')) -
+        Number(k.has('KeyS') || k.has('ArrowDown')) -
+        this.stick.y,
+      s =
+        Number(k.has('KeyD') || k.has('ArrowRight')) -
+        Number(k.has('KeyA') || k.has('ArrowLeft')) +
+        this.stick.x;
+    const lift = Number(k.has('KeyE') || k.has('Space')) - Number(k.has('KeyQ') || k.has('KeyC')),
+      run = k.has('ShiftLeft') || k.has('ShiftRight') ? 4 : 1;
     if (lift) this.altGoal = clamp(this.altGoal * Math.exp(lift * dt * 0.9 * run), 0.012, 1.6);
-    this.alt = Math.exp(Math.log(this.alt) + (Math.log(this.altGoal) - Math.log(this.alt)) * (1 - Math.exp(-dt * 1.1)));
-    const e = 1 - Math.exp(-dt * 10); this.yaw += (this.yawT - this.yaw) * e; const rest = -0.2 - this.alt * 0.75; this.pitch += (clamp(rest + this.pitchT, -1.5, 1.4) - this.pitch) * (1 - Math.exp(-dt * 3));
-    const sp = (0.02 + this.alt * 0.55) * run; this.vel.x += (s * sp - this.vel.x) * (1 - Math.exp(-dt * 2)); this.vel.y += ((f * sp + 0.006) - this.vel.y) * (1 - Math.exp(-dt * 2));
+    this.alt = Math.exp(
+      Math.log(this.alt) + (Math.log(this.altGoal) - Math.log(this.alt)) * (1 - Math.exp(-dt * 1.1)),
+    );
+    const e = 1 - Math.exp(-dt * 10);
+    this.yaw += (this.yawT - this.yaw) * e;
+    const rest = -0.2 - this.alt * 0.75;
+    this.pitch += (clamp(rest + this.pitchT, -1.5, 1.4) - this.pitch) * (1 - Math.exp(-dt * 3));
+    const sp = (0.02 + this.alt * 0.55) * run;
+    this.vel.x += (s * sp - this.vel.x) * (1 - Math.exp(-dt * 2));
+    this.vel.y += (f * sp + 0.006 - this.vel.y) * (1 - Math.exp(-dt * 2));
     // Move along the curve of the Sun.
-    const q = new THREE.Quaternion(), head = this.fwd.clone().applyAxisAngle(this.up, this.yaw), right = new THREE.Vector3().crossVectors(head, this.up);
-    q.setFromAxisAngle(right, -this.vel.y * dt); this.up.applyQuaternion(q).normalize(); this.fwd.applyQuaternion(q); q.setFromAxisAngle(head, this.vel.x * dt); this.up.applyQuaternion(q).normalize(); this.fwd.applyQuaternion(q);
+    const q = new THREE.Quaternion(),
+      head = this.fwd.clone().applyAxisAngle(this.up, this.yaw),
+      right = new THREE.Vector3().crossVectors(head, this.up);
+    q.setFromAxisAngle(right, -this.vel.y * dt);
+    this.up.applyQuaternion(q).normalize();
+    this.fwd.applyQuaternion(q);
+    q.setFromAxisAngle(head, this.vel.x * dt);
+    this.up.applyQuaternion(q).normalize();
+    this.fwd.applyQuaternion(q);
     this.fwd.addScaledVector(this.up, -this.fwd.dot(this.up)).normalize();
-    const cam = this.camera; cam.position.copy(this.up).multiplyScalar(1 + this.alt);
-    const h = this.fwd.clone().applyAxisAngle(this.up, this.yaw), r = new THREE.Vector3().crossVectors(h, this.up), d = h.clone().applyAxisAngle(r, this.pitch), u = this.up.clone().applyAxisAngle(r, this.pitch);
-    cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d.negate())); this.aim(dt, time);
+    const cam = this.camera;
+    cam.position.copy(this.up).multiplyScalar(1 + this.alt);
+    const h = this.fwd.clone().applyAxisAngle(this.up, this.yaw),
+      r = new THREE.Vector3().crossVectors(h, this.up),
+      d = h.clone().applyAxisAngle(r, this.pitch),
+      u = this.up.clone().applyAxisAngle(r, this.pitch);
+    cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, d.negate()));
+    this.aim(dt, time);
   }
 }
 

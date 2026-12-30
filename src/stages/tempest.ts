@@ -8,78 +8,1124 @@ import { ready } from '../lib/wildkit';
 import { Rain } from '../surface/rain';
 import type { Src } from '../lib/surround';
 
-const { clamp, lerp, smoothstep } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const { clamp, lerp, smoothstep } = THREE.MathUtils,
+  V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export type StormId = 'tornado' | 'hurricane' | 'dust';
-type Key = [at: number, name: string, text: string, v: { cover: number; rain: number; hail: number; wind: number; fun: number; bolt: number; light: number; dust: number }];
-interface Def { name: string; where: string; line: string; secs: number; ground: string; keys: Key[]; end: string }
-const K = (cover: number, rain: number, hail: number, wind: number, fun: number, bolt: number, light: number, dust = 0) => ({ cover, rain, hail, wind, fun, bolt, light, dust });
+type Key = [
+  at: number,
+  name: string,
+  text: string,
+  v: {
+    cover: number;
+    rain: number;
+    hail: number;
+    wind: number;
+    fun: number;
+    bolt: number;
+    light: number;
+    dust: number;
+  },
+];
+interface Def {
+  name: string;
+  where: string;
+  line: string;
+  secs: number;
+  ground: string;
+  keys: Key[];
+  end: string;
+}
+const K = (
+  cover: number,
+  rain: number,
+  hail: number,
+  wind: number,
+  fun: number,
+  bolt: number,
+  light: number,
+  dust = 0,
+) => ({ cover, rain, hail, wind, fun, bolt, light, dust });
 /** Each storm lives through its phases. The wind is in metres a second. */
 export const STORMS: Record<StormId, Def> = {
-  tornado: { name: 'Tornado on the Great Plains', where: 'Kansas, in May', line: 'A thunderstorm that turns. Watch it grow, strike and leave.', secs: 210, ground: 'grass', end: 'It is over. Most tornadoes last less than ten minutes. Walk around, or let the storm begin again.', keys: [
-    [0, 'Before the storm', 'It is warm and damp, and strangely still. Far away stands a cloud that turns slowly.', K(0.35, 0, 0, 3, 0, 0.2, 1)], [24, 'The shelf cloud', 'Cold air rushes out of the storm and lifts the warm air ahead of it. The wind turns around and is suddenly cold.', K(0.9, 0, 0, 14, 0, 0.6, 0.62)], [48, 'Rain', 'A big thunderstorm holds as much water as a small lake.', K(1, 1, 0, 18, 0, 1, 0.42)], [70, 'Hail', 'Strong winds carry drops up again and again, and each time a layer of ice freezes on. The largest hailstone ever found was 20 cm wide.', K(1, 0.6, 1, 17, 0, 1, 0.40)], [92, 'A wall cloud, and silence', 'The rain stops. Part of the cloud sinks and turns. Now a tornado may form. In real life you would go to a cellar right now.', K(1, 0, 0, 6, 0.16, 0.8, 0.46)], [108, 'The tornado', 'It roars like a train. The strongest winds ever measured near the ground blew in one of these, at more than 480 km/h.', K(1, 0, 0, 34, 1, 0.8, 0.5)], [162, 'It ropes out', 'Cold air cuts off its warm supply. The tornado gets thin, bends and dies.', K(0.9, 0.05, 0, 14, 0.25, 0.5, 0.6)], [178, 'Sunlight', 'The storm moves on. Behind it the air is washed clean.', K(0.42, 0.22, 0, 5, 0, 0.15, 1.05)]] },
-  hurricane: { name: 'Into the eye of a hurricane', where: 'A beach in the Caribbean', line: 'First the wall, then the calm in the middle, and then the wall once more, with the wind from the other side.', secs: 200, ground: 'sand', end: 'The hurricane has moved inland. There it loses the warm sea that feeds it, and dies within a day or two.', keys: [
-    [0, 'The first bands', 'Long arms of rain come and go. The sea has been restless for two days already.', K(0.8, 0.35, 0, 16, 0, 0.1, 0.62)], [28, 'It gets louder', 'A hurricane runs on warm water. The sea must be at least 26 °C.', K(1, 0.8, 0, 32, 0, 0.1, 0.40)], [55, 'The eyewall', 'The worst part. The wind is strongest here, more than 200 km/h, and the sea can rise by several metres.', K(1, 1, 0, 58, 0, 0.35, 0.26)], [92, 'The eye', 'Suddenly there is no wind. Air sinks here, warms up and clears the sky. Clouds stand around you like the seats of a stadium, 12 km high.', K(0, 0, 0, 2, 1, 0, 1.05)], [138, 'The other wall', 'Many people have died because they thought it was over. Now the wind comes from the opposite side.', K(1, 1, 0, -56, 0, 0.35, 0.26)], [172, 'It moves on', 'The rain gets weaker. It can still fall for days, and floods are often worse than the wind.', K(0.9, 0.4, 0, -18, 0, 0.05, 0.6)]] },
-  dust: { name: 'Wall of dust', where: 'The desert of Sudan', line: 'In Arabic it is called haboob. It is a kilometre high and comes at the speed of a car.', secs: 130, ground: 'desert', end: 'The dust sinks for hours. Some of it can travel across an ocean: dust from the Sahara feeds the Amazon.', keys: [
-    [0, 'On the horizon', 'Cold air falls out of a thunderstorm, hits the ground and spreads. It picks up everything that is loose.', K(0.1, 0, 0, 3, 0, 0, 1)], [40, 'It is close', 'Birds fly ahead of it. The front bulges and rolls like a slow wave.', K(0.1, 0, 0, 10, 0, 0, 0.95)], [66, 'Inside', 'Day turns to orange, then to brown, then almost to night. You cannot see your own feet.', K(0.1, 0, 0, 26, 0, 0.25, 0.42, 1)], [100, 'A few drops of rain', 'Sometimes the storm behind it brings rain, and then it rains mud.', K(0.2, 0.18, 0, 12, 0, 0.1, 0.6, 0.55)], [116, 'It clears', 'Everything is covered with fine dust.', K(0.1, 0, 0, 4, 0, 0, 0.85, 0.2)]] },
+  tornado: {
+    name: 'Tornado on the Great Plains',
+    where: 'Kansas, in May',
+    line: 'A thunderstorm that turns. Watch it grow, strike and leave.',
+    secs: 210,
+    ground: 'grass',
+    end: 'It is over. Most tornadoes last less than ten minutes. Walk around, or let the storm begin again.',
+    keys: [
+      [
+        0,
+        'Before the storm',
+        'It is warm and damp, and strangely still. Far away stands a cloud that turns slowly.',
+        K(0.35, 0, 0, 3, 0, 0.2, 1),
+      ],
+      [
+        24,
+        'The shelf cloud',
+        'Cold air rushes out of the storm and lifts the warm air ahead of it. The wind turns around and is suddenly cold.',
+        K(0.9, 0, 0, 14, 0, 0.6, 0.62),
+      ],
+      [48, 'Rain', 'A big thunderstorm holds as much water as a small lake.', K(1, 1, 0, 18, 0, 1, 0.42)],
+      [
+        70,
+        'Hail',
+        'Strong winds carry drops up again and again, and each time a layer of ice freezes on. The largest hailstone ever found was 20 cm wide.',
+        K(1, 0.6, 1, 17, 0, 1, 0.4),
+      ],
+      [
+        92,
+        'A wall cloud, and silence',
+        'The rain stops. Part of the cloud sinks and turns. Now a tornado may form. In real life you would go to a cellar right now.',
+        K(1, 0, 0, 6, 0.16, 0.8, 0.46),
+      ],
+      [
+        108,
+        'The tornado',
+        'It roars like a train. The strongest winds ever measured near the ground blew in one of these, at more than 480 km/h.',
+        K(1, 0, 0, 34, 1, 0.8, 0.5),
+      ],
+      [
+        162,
+        'It ropes out',
+        'Cold air cuts off its warm supply. The tornado gets thin, bends and dies.',
+        K(0.9, 0.05, 0, 14, 0.25, 0.5, 0.6),
+      ],
+      [
+        178,
+        'Sunlight',
+        'The storm moves on. Behind it the air is washed clean.',
+        K(0.42, 0.22, 0, 5, 0, 0.15, 1.05),
+      ],
+    ],
+  },
+  hurricane: {
+    name: 'Into the eye of a hurricane',
+    where: 'A beach in the Caribbean',
+    line: 'First the wall, then the calm in the middle, and then the wall once more, with the wind from the other side.',
+    secs: 200,
+    ground: 'sand',
+    end: 'The hurricane has moved inland. There it loses the warm sea that feeds it, and dies within a day or two.',
+    keys: [
+      [
+        0,
+        'The first bands',
+        'Long arms of rain come and go. The sea has been restless for two days already.',
+        K(0.8, 0.35, 0, 16, 0, 0.1, 0.62),
+      ],
+      [
+        28,
+        'It gets louder',
+        'A hurricane runs on warm water. The sea must be at least 26 °C.',
+        K(1, 0.8, 0, 32, 0, 0.1, 0.4),
+      ],
+      [
+        55,
+        'The eyewall',
+        'The worst part. The wind is strongest here, more than 200 km/h, and the sea can rise by several metres.',
+        K(1, 1, 0, 58, 0, 0.35, 0.26),
+      ],
+      [
+        92,
+        'The eye',
+        'Suddenly there is no wind. Air sinks here, warms up and clears the sky. Clouds stand around you like the seats of a stadium, 12 km high.',
+        K(0, 0, 0, 2, 1, 0, 1.05),
+      ],
+      [
+        138,
+        'The other wall',
+        'Many people have died because they thought it was over. Now the wind comes from the opposite side.',
+        K(1, 1, 0, -56, 0, 0.35, 0.26),
+      ],
+      [
+        172,
+        'It moves on',
+        'The rain gets weaker. It can still fall for days, and floods are often worse than the wind.',
+        K(0.9, 0.4, 0, -18, 0, 0.05, 0.6),
+      ],
+    ],
+  },
+  dust: {
+    name: 'Wall of dust',
+    where: 'The desert of Sudan',
+    line: 'In Arabic it is called haboob. It is a kilometre high and comes at the speed of a car.',
+    secs: 130,
+    ground: 'desert',
+    end: 'The dust sinks for hours. Some of it can travel across an ocean: dust from the Sahara feeds the Amazon.',
+    keys: [
+      [
+        0,
+        'On the horizon',
+        'Cold air falls out of a thunderstorm, hits the ground and spreads. It picks up everything that is loose.',
+        K(0.1, 0, 0, 3, 0, 0, 1),
+      ],
+      [
+        40,
+        'It is close',
+        'Birds fly ahead of it. The front bulges and rolls like a slow wave.',
+        K(0.1, 0, 0, 10, 0, 0, 0.95),
+      ],
+      [
+        66,
+        'Inside',
+        'Day turns to orange, then to brown, then almost to night. You cannot see your own feet.',
+        K(0.1, 0, 0, 26, 0, 0.25, 0.42, 1),
+      ],
+      [
+        100,
+        'A few drops of rain',
+        'Sometimes the storm behind it brings rain, and then it rains mud.',
+        K(0.2, 0.18, 0, 12, 0, 0.1, 0.6, 0.55),
+      ],
+      [116, 'It clears', 'Everything is covered with fine dust.', K(0.1, 0, 0, 4, 0, 0, 0.85, 0.2)],
+    ],
+  },
 };
 /** Stand inside a storm while it lives through its hours. */
 export class Tempest extends QuadStage implements Play {
-  keys = new Set<string>(); stick = { x: 0, y: 0 }; near: Play['near']; overlay = null; rain = 0; readonly rainOut = true; private wet = new Rain(); /** 'real', 'simple' or 'off', and how bright lightning is. */ taste = { rain: 'real', flash: 1 }; id: StormId = 'tornado'; t = 0; speed = 1; private pos = V(0, 1.7, 0); private yaw = 0; private pitch = 0.05; private yawT = 0; private pitchT = 0.05; private now = K(0.3, 0, 0, 3, 0, 0, 1); private phase = -1; private ui: PlayUi | null = null; private open = false; private made = false; private wind = V(0, 0, 0); private fun = V(900, 0, -1500); private flash = 0; private flashAt = 5; private taken = -1; private spin = 0; private set: ((v: number) => void) | null = null; private stride = 0; private roofGone = false; private ended = false;
-  private grass!: THREE.Mesh; private drops!: THREE.LineSegments; private stones!: THREE.InstancedMesh; private leaves!: THREE.InstancedMesh; private mill!: THREE.Group; private rotor!: THREE.Group; private barn!: THREE.Group; private panels: { m: THREE.Mesh; p: THREE.Vector3; q: THREE.Euler; v: THREE.Vector3; w: THREE.Vector3; free: boolean }[] = []; private palms!: THREE.Group; private huts = new THREE.Group(); private farm!: THREE.Group; private sun = new THREE.DirectionalLight(0xffffff, 2); private fill = new THREE.HemisphereLight(0xffffff, 0x445533, 1); private nu = { uT: { value: 0 }, uWd: { value: V() }, uFog: { value: V(0.5, 0.5, 0.5) }, uFk: { value: 0.002 }, uAmb: { value: V(1, 1, 1) }, uPx: { value: 1 }, uAmt: { value: 0 }, uDry: { value: 0 }, uCamP: { value: V() } };
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  near: Play['near'];
+  overlay = null;
+  rain = 0;
+  readonly rainOut = true;
+  private wet = new Rain();
+  /** 'real', 'simple' or 'off', and how bright lightning is. */ taste = { rain: 'real', flash: 1 };
+  id: StormId = 'tornado';
+  t = 0;
+  speed = 1;
+  private pos = V(0, 1.7, 0);
+  private yaw = 0;
+  private pitch = 0.05;
+  private yawT = 0;
+  private pitchT = 0.05;
+  private now = K(0.3, 0, 0, 3, 0, 0, 1);
+  private phase = -1;
+  private ui: PlayUi | null = null;
+  private open = false;
+  private made = false;
+  private wind = V(0, 0, 0);
+  private fun = V(900, 0, -1500);
+  private flash = 0;
+  private flashAt = 5;
+  private taken = -1;
+  private spin = 0;
+  private set: ((v: number) => void) | null = null;
+  private stride = 0;
+  private roofGone = false;
+  private ended = false;
+  private grass!: THREE.Mesh;
+  private drops!: THREE.LineSegments;
+  private stones!: THREE.InstancedMesh;
+  private leaves!: THREE.InstancedMesh;
+  private mill!: THREE.Group;
+  private rotor!: THREE.Group;
+  private barn!: THREE.Group;
+  private panels: {
+    m: THREE.Mesh;
+    p: THREE.Vector3;
+    q: THREE.Euler;
+    v: THREE.Vector3;
+    w: THREE.Vector3;
+    free: boolean;
+  }[] = [];
+  private palms!: THREE.Group;
+  private huts = new THREE.Group();
+  private farm!: THREE.Group;
+  private sun = new THREE.DirectionalLight(0xffffff, 2);
+  private fill = new THREE.HemisphereLight(0xffffff, 0x445533, 1);
+  private nu = {
+    uT: { value: 0 },
+    uWd: { value: V() },
+    uFog: { value: V(0.5, 0.5, 0.5) },
+    uFk: { value: 0.002 },
+    uAmb: { value: V(1, 1, 1) },
+    uPx: { value: 1 },
+    uAmt: { value: 0 },
+    uDry: { value: 0 },
+    uCamP: { value: V() },
+  };
   onStep: () => void = () => {};
-  constructor(private r: THREE.WebGLRenderer, sky: THREE.CubeTexture) {
-    super(); this.camera.fov = 70; this.bloom = 0.3; this.u.tSky.value = sky; Object.assign(this.u, { tCl: { value: null }, tG: { value: null }, uW: { value: new THREE.Vector4() }, uX: { value: new THREE.Vector4() }, uF: { value: new THREE.Vector4() }, uFl: { value: new THREE.Vector4() }, uSun: { value: V(0.75, 0.32, 0.55).normalize() }, uWd: { value: V() }, uMode: { value: 0 }, uFr: { value: 0 } }); this.near = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(70, 1, 0.08, 3000) };
+  constructor(
+    private r: THREE.WebGLRenderer,
+    sky: THREE.CubeTexture,
+  ) {
+    super();
+    this.camera.fov = 70;
+    this.bloom = 0.3;
+    this.u.tSky.value = sky;
+    Object.assign(this.u, {
+      tCl: { value: null },
+      tG: { value: null },
+      uW: { value: new THREE.Vector4() },
+      uX: { value: new THREE.Vector4() },
+      uF: { value: new THREE.Vector4() },
+      uFl: { value: new THREE.Vector4() },
+      uSun: { value: V(0.75, 0.32, 0.55).normalize() },
+      uWd: { value: V() },
+      uMode: { value: 0 },
+      uFr: { value: 0 },
+    });
+    this.near = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(70, 1, 0.08, 3000) };
   }
-  get def() { return STORMS[this.id]; }
-  set px(v: number) { this.nu.uPx.value = v; }
-  protected get focus() { return 400; }
-  async warm() { if (!this.made) { this.made = true; this.u.tN.value = noiseVolume(this.r); this.u.tCl.value = billows(this.r); this.quad.material = this.material(FRAG); this.build(); const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material); q.frustumCulled = false; s.add(q); await this.r.compileAsync(s, this.camera).catch(() => {}); } this.u.tG.value = await ready(`ground/${this.def.ground}.webp`, true); await this.r.compileAsync(this.near!.scene, this.near!.camera).catch(() => {}); }
-  private paint(o: THREE.MeshStandardMaterialParameters) { const m = new THREE.MeshStandardMaterial({ roughness: 0.9, ...o }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uFog: this.nu.uFog, uFk: this.nu.uFk }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW9;').replace('#include <project_vertex>', '#include <project_vertex>\nvW9=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW9; uniform vec3 uFog; uniform float uFk;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=mix(uFog,gl_FragColor.rgb,exp(-distance(vW9,cameraPosition)*uFk));'); }; return m; }
+  get def() {
+    return STORMS[this.id];
+  }
+  set px(v: number) {
+    this.nu.uPx.value = v;
+  }
+  protected get focus() {
+    return 400;
+  }
+  async warm() {
+    if (!this.made) {
+      this.made = true;
+      this.u.tN.value = noiseVolume(this.r);
+      this.u.tCl.value = billows(this.r);
+      this.quad.material = this.material(FRAG);
+      this.build();
+      const s = new THREE.Scene(),
+        q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material);
+      q.frustumCulled = false;
+      s.add(q);
+      await this.r.compileAsync(s, this.camera).catch(() => {});
+    }
+    this.u.tG.value = await ready(`ground/${this.def.ground}.webp`, true);
+    await this.r.compileAsync(this.near!.scene, this.near!.camera).catch(() => {});
+  }
+  private paint(o: THREE.MeshStandardMaterialParameters) {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { uFog: this.nu.uFog, uFk: this.nu.uFk });
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vW9;')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvW9=(modelMatrix*vec4(transformed,1.)).xyz;',
+        );
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vW9; uniform vec3 uFog; uniform float uFk;',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          '#include <opaque_fragment>\ngl_FragColor.rgb=mix(uFog,gl_FragColor.rgb,exp(-distance(vW9,cameraPosition)*uFk));',
+        );
+    };
+    return m;
+  }
   private wetL = V();
   private build() {
-    const s = this.near!.scene, nu = this.nu; s.add(this.wet.group); s.add(this.sun, this.fill, this.sun.target);
-    { // Grass around you, which lies down in the wind
-      const N = 34000, R = 15, P: number[] = [], I: number[] = []; for (let k = 0; k <= 4; k++) for (const e of [-1, 1]) P.push(e * 0.5 * (1 - (k / 4) ** 1.7), k / 4, 0); for (let k = 0; k < 4; k++) { const a = k * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new THREE.InstancedBufferGeometry(), A = new Float32Array(N * 4); for (let i = 0; i < N; i++) A.set([Math.random() * R * 2, Math.random() * R * 2, Math.random(), Math.random()], i * 4); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4)); g.instanceCount = N;
-      this.grass = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: nu, side: THREE.DoubleSide, vertexShader: `attribute vec4 a; uniform float uT; uniform float uDry; uniform vec3 uWd,uCamP; varying float vY,vK; varying vec3 vW; void main(){ float R=${R.toFixed(1)}; vec2 o=uCamP.xz+mod(a.xy-uCamP.xz,2.*R)-R; float d=distance(o,uCamP.xz); float road=smoothstep(2.6,3.3,abs(o.x-6.)); float dry=step(.42,fract(sin(dot(floor(o*.55),vec2(12.99,78.2)))*43758.5)); float h=(.28+.42*a.z)*smoothstep(R,R*.25,d)*mix(road,(1.-dry)*smoothstep(1.2,.5,length(fract(o*.55)-.5)*2.4),uDry), ang=a.w*6.28; vec3 p=vec3(cos(ang),0.,sin(ang))*position.x*(.013+.012*a.z); float v=length(uWd.xz); vec2 w=uWd.xz/max(v,.1); float gust=.55+.45*sin(uT*(1.6+v*.05)-dot(o,w)*.45+a.z*2.)+.18*sin(uT*9.+a.w*30.)*min(v/18.,1.); float bend=min(1.35,v*.040*gust+.12); float t=position.y; p.y=h*sin(max(1.5708-bend*t,.12))*t; vec2 lean=w*h*t*sin(bend*t)+vec2(cos(ang*3.),sin(ang*3.))*h*t*t*.18; p.xz+=lean; p.xz+=o; vY=t; vK=a.z; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader: `varying float vY,vK; varying vec3 vW; uniform vec3 uFog,uAmb; uniform float uFk,uDry; void main(){ float y=clamp(vY,0.,1.), k=clamp(vK,0.,1.); vec3 c=mix(vec3(.035,.060,.014),mix(vec3(.13,.21,.040),vec3(.32,.29,.09),smoothstep(.55,1.,k)),y); c=mix(c,mix(vec3(.20,.14,.07),vec3(.52,.42,.24),y),uDry); c*=uAmb*1.5; c=mix(uFog,c,clamp(exp(-distance(vW,cameraPosition)*uFk),0.,1.)); gl_FragColor=vec4(clamp(c,0.,1.2),1.); }` })); this.grass.frustumCulled = false; s.add(this.grass); }
-    { const N = 2600, P = new Float32Array(N * 6), E = new Float32Array(N * 2); for (let i = 0; i < N; i++) { const x = Math.random() * 26, y = Math.random() * 16, z = Math.random() * 26; P.set([x, y, z, x, y, z], i * 6); E.set([0, 1], i * 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 1)); this.drops = new THREE.LineSegments(g, new THREE.ShaderMaterial({ uniforms: nu, transparent: true, depthWrite: false, vertexShader: 'attribute float e; uniform float uT,uAmt; uniform vec3 uWd,uCamP; varying float vA; void main(){ vec3 v=vec3(uWd.x*.85,-9.5,uWd.z*.85); vec3 q=position+v*uT; vec3 B=vec3(26.,16.,26.); vec3 p=uCamP+mod(q-uCamP,B)-B*.5; p+=v*e*.028; float r=fract(position.x*7.13); vA=step(r,uAmt)*smoothstep(13.,5.,length(p-uCamP))*(1.-e*.6); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float vA; uniform vec3 uAmb; void main(){ if(vA<.01) discard; gl_FragColor=vec4(uAmb*vec3(.62,.68,.74)+.03,clamp(vA,0.,1.)*.42); }' })); this.drops.frustumCulled = false; s.add(this.drops); }
-    { const N = 520, g = new THREE.IcosahedronGeometry(1, 1), A = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) A[i] = Math.random(); g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4)); this.stones = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ uniforms: { ...nu, uHail: { value: 0 } }, vertexShader: 'attribute vec4 a; uniform float uT,uHail; uniform vec3 uCamP,uWd; varying vec3 vN; varying float vD; void main(){ float R=13.; vec2 o=uCamP.xz+mod(a.xy*2.*R-uCamP.xz+uWd.xz*.0,2.*R)-R; float T=2.6, c=fract(uT/T+a.z); float t=c*T, fall=.55; float y; vec2 drift=vec2(0.); if(t<fall){ y=(1.-t/fall)*13.; drift=uWd.xz*.5*(t-fall); } else { float u=t-fall; float b=1.25+a.w; y=max(b*2.4*u-4.9*u*u,0.); if(y<=0.){ float u2=u-b*.49; y=max(b*1.0*u2-4.9*u2*u2,0.); } drift=vec2(cos(a.w*40.),sin(a.w*40.))*min(u,.7)*.7; } float s=(.010+.022*a.w*a.w)*step(a.w*.999,uHail)*smoothstep(1.,.93,c); vec3 p=vec3(o.x+drift.x,y+s,o.y+drift.y)+position*s*vec3(1.,.86,1.); vN=normal; vD=distance(p,uCamP); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying vec3 vN; varying float vD; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ vec3 c=vec3(.86,.92,.96)*uAmb*(.75+.6*vN.y); gl_FragColor=vec4(mix(uFog,c,exp(-vD*uFk)),1.); }' }), N); this.stones.frustumCulled = false; s.add(this.stones); }
-    { const N = 420, g = new THREE.PlaneGeometry(1, 0.5, 2, 1), A = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) A[i] = Math.random(); g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4)); this.leaves = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ uniforms: { ...nu, uBlow: { value: 0 } }, side: THREE.DoubleSide, vertexShader: 'attribute vec4 a; uniform float uT,uBlow; uniform vec3 uCamP,uWd; varying float vD,vK; mat2 R(float x){ return mat2(cos(x),-sin(x),sin(x),cos(x)); } void main(){ vec3 B=vec3(44.,11.,44.); vec3 q=a.xyz*B+vec3(uWd.x,0.,uWd.z)*uT*(.6+.35*a.w)+vec3(sin(uT*1.7+a.x*40.)*1.4,sin(uT*2.3+a.y*50.)*1.2,cos(uT*1.9+a.z*30.)*1.4); vec3 p=uCamP+mod(q-uCamP,B)-B*.5; p.y=mod(q.y,B.y); float s=(.03+.10*a.w*a.w)*step(a.x,uBlow); vec3 v=position*s; v.xy=R(uT*(4.+9.*a.y)+a.x*9.)*v.xy; v.yz=R(uT*(5.+8.*a.z))*v.yz; p+=v; vD=distance(p,uCamP); vK=a.w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float vD,vK; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ vec3 c=mix(vec3(.15,.19,.06),vec3(.30,.22,.12),vK)*uAmb*1.3; gl_FragColor=vec4(mix(uFog,c,exp(-vD*uFk)),1.); }' }), N); this.leaves.frustumCulled = false; s.add(this.leaves); }
-    const box = (w: number, t: number, d: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => { const g = new THREE.BoxGeometry(w, t, d); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))); g.translate(x, y, z); return g; }, bar = (a: THREE.Vector3, b: THREE.Vector3, r: number) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return g; }, j = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((g) => { const q = g.index ? g.toNonIndexed() : g; return q; }))!;
-    { const F = (this.farm = new THREE.Group()), red = this.paint({ color: 0x7c2015 }), white = this.paint({ color: 0xd8d4c8 }), wood = this.paint({ color: 0x6b5a48 }), tin = this.paint({ color: 0x8d939a, metalness: 0.5, roughness: 0.55, side: THREE.DoubleSide }), dark = this.paint({ color: 0x15110e }); this.barn = new THREE.Group(); this.barn.position.set(-26, 0, -34); this.barn.rotation.y = 0.45; const W = 11, L = 16, Hh = 5.4, gable = new THREE.Shape([[-W / 2, 0], [W / 2, 0], [W / 2, Hh], [W * 0.32, Hh + 3], [0, Hh + 4.6], [-W * 0.32, Hh + 3], [-W / 2, Hh]].map(([x, y]) => new THREE.Vector2(x, y))); const ends = [-1, 1].map((q) => { const g = new THREE.ExtrudeGeometry(gable, { depth: 0.16, bevelEnabled: false }); g.translate(0, 0, q * L / 2 - 0.08); g.deleteAttribute('uv'); return g; }), sides = [-1, 1].map((q) => { const g = box(0.16, Hh, L, q * W / 2, Hh / 2, 0); g.deleteAttribute('uv'); return g; }), batt = Array.from({ length: 34 }, (_, i) => [box(0.05, Hh, 0.07, W / 2 + 0.1, Hh / 2, -L / 2 + (i / 33) * L), box(0.05, Hh, 0.07, -W / 2 - 0.1, Hh / 2, -L / 2 + (i / 33) * L)]).flat().map((g) => { g.deleteAttribute('uv'); return g; }); this.barn.add(new THREE.Mesh(j([...ends, ...sides, ...batt]), red), new THREE.Mesh(j([box(0.24, Hh, 0.24, W / 2, Hh / 2, L / 2), box(0.24, Hh, 0.24, -W / 2, Hh / 2, L / 2), box(4.4, 0.22, 0.1, 0, 4.1, L / 2 + 0.14), box(0.22, 4, 0.1, -2.1, 2, L / 2 + 0.14), box(0.22, 4, 0.1, 2.1, 2, L / 2 + 0.14), box(0.18, 5.6, 0.08, 0, 2, L / 2 + 0.16, 0, 0, 0.8), box(0.18, 5.6, 0.08, 0, 2, L / 2 + 0.16, 0, 0, -0.8), box(1.5, 0.16, 0.1, 0, 7.2, L / 2 + 0.14), box(1.5, 0.16, 0.1, 0, 5.9, L / 2 + 0.14)]), white), new THREE.Mesh(j([box(1.3, 1.2, 0.06, 0, 6.55, L / 2 + 0.12)]), dark)); for (let i = 0; i < 9; i++) for (const q of [-1, 1]) for (const up of [0, 1]) { const a = up ? [W * 0.32, Hh + 3, 0, Hh + 4.6] : [W / 2 + 0.4, Hh - 0.4, W * 0.32, Hh + 3], l = Math.hypot(a[0] - a[2], a[1] - a[3]), g = box(l + 0.05, 0.05, L / 9 + 0.12, 0, 0, 0), m = new THREE.Mesh(g, tin), p = V(q * (a[0] + a[2]) / 2, (a[1] + a[3]) / 2 + 0.06, -L / 2 + (i + 0.5) * (L / 9)), e = new THREE.Euler(0, 0, -q * Math.atan2(a[3] - a[1], a[0] - a[2])); m.position.copy(p); m.rotation.copy(e); this.barn.add(m); this.panels.push({ m, p, q: e, v: V(), w: V(), free: false }); } F.add(this.barn);
-      this.mill = new THREE.Group(); this.mill.position.set(-11, 0, -27); const T = 11, legs: THREE.BufferGeometry[] = []; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) legs.push(bar(V(x * 1.4, 0, z * 1.4), V(x * 0.18, T, z * 0.18), 0.05)); for (let k = 0; k < 6; k++) { const y = (k / 6) * T, y2 = ((k + 1) / 6) * T, w = (u: number) => 1.4 + (0.18 - 1.4) * (u / T); for (let q = 0; q < 4; q++) { const c = [[1, 1], [1, -1], [-1, -1], [-1, 1]], a = c[q], b = c[(q + 1) % 4]; legs.push(bar(V(a[0] * w(y), y, a[1] * w(y)), V(b[0] * w(y2), y2, b[1] * w(y2)), 0.022), bar(V(a[0] * w(y2), y2, a[1] * w(y2)), V(b[0] * w(y2), y2, b[1] * w(y2)), 0.022)); } } this.mill.add(new THREE.Mesh(j(legs), wood)); const head = new THREE.Group(); head.position.y = T + 0.2; this.rotor = new THREE.Group(); this.rotor.position.z = 0.5; const bl: THREE.BufferGeometry[] = []; for (let i = 0; i < 18; i++) { const g = box(0.34, 1.35, 0.02, 0, 1.15, 0, 0, 0.5, 0); g.rotateZ((i / 18) * 6.2832); bl.push(g); } const ringG = new THREE.TorusGeometry(1.1, 0.02, 5, 40); this.rotor.add(new THREE.Mesh(j([...bl, ringG]), tin)); head.add(this.rotor, new THREE.Mesh(j([box(0.05, 0.1, 2.4, 0, 0, -0.9), box(0.03, 0.9, 1.1, 0, 0, -2.4)]), tin)); head.name = 'head'; this.mill.add(head); F.add(this.mill);
-      const fen: THREE.BufferGeometry[] = [], pol: THREE.BufferGeometry[] = []; for (let i = -22; i < 14; i++) { fen.push(new THREE.CylinderGeometry(0.055, 0.065, 1.25, 6).translate(10.8, 0.6, i * 4)); for (const y of [0.45, 0.8, 1.12]) fen.push(bar(V(10.8, y, i * 4), V(10.8, y, i * 4 + 4), 0.006)); } for (let i = -5; i < 4; i++) { pol.push(new THREE.CylinderGeometry(0.11, 0.15, 9, 8).translate(1.6, 4.5, i * 38), box(2.2, 0.12, 0.12, 1.6, 8.4, i * 38)); for (const x of [-0.95, 0.95]) { const c = new THREE.QuadraticBezierCurve3(V(1.6 + x, 8.5, i * 38), V(1.6 + x, 7.2, i * 38 + 19), V(1.6 + x, 8.5, i * 38 + 38)); pol.push(new THREE.TubeGeometry(c, 14, 0.012, 4)); } } F.add(new THREE.Mesh(j(fen), wood), new THREE.Mesh(j(pol), wood)); s.add(F); }
-    { const mud = this.paint({ color: 0x9a6f45 }), hole = this.paint({ color: 0x1b120b }), W: THREE.BufferGeometry[] = [], H: THREE.BufferGeometry[] = []; for (const [x, z, w, t, d, a] of [[-13, -24, 7, 3.1, 5, 0.3], [-21, -21, 5, 2.7, 5, 0.1], [12, -31, 8, 3.2, 5, -0.25], [21, -27, 4.5, 2.6, 4, -0.5], [-9, -44, 9, 3.4, 6, 0.1]]) { const add = (l: THREE.BufferGeometry[], g: THREE.BufferGeometry) => l.push(g.rotateY(a).translate(x, 0, z)); add(W, box(w, t, d, 0, t / 2, 0)); for (const q of [-1, 1]) { add(W, box(w + 0.1, 0.4, 0.25, 0, t + 0.15, q * (d / 2 - 0.1))); add(W, box(0.25, 0.4, d + 0.1, q * (w / 2 - 0.1), t + 0.15, 0)); } add(H, box(0.95, 1.95, 0.06, w * 0.12, 0.97, d / 2 + 0.01)); add(H, box(0.6, 0.5, 0.06, -w * 0.27, 1.7, d / 2 + 0.01)); for (let k = 0; k < 6; k++) add(W, new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6).rotateX(Math.PI / 2).translate(-w / 2 + ((k + 0.5) / 6) * w, t - 0.3, d / 2 + 0.2)); } this.huts.add(new THREE.Mesh(j(W), mud), new THREE.Mesh(j(H), hole)); s.add(this.huts); }
-    { this.palms = new THREE.Group(); const lf = new THREE.ShaderMaterial({ uniforms: nu, side: THREE.DoubleSide, vertexShader: 'attribute vec2 b; uniform float uT; uniform vec3 uWd; varying vec3 vW; varying vec2 vB; void main(){ vec4 w=modelMatrix*vec4(position,1.); float v=length(uWd.xz); vec2 d=uWd.xz/max(v,.1); float k=min(v*.035,1.5)*b.x; float q=sin(uT*(3.+v*.12)+w.x*2.+b.x*5.)*(.06+.004*v)*b.x; w.xz+=d*(k*1.7+q*3.); w.y+=q*2.-k*.5*max(0.,1.)*b.x; vW=w.xyz; vB=b; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying vec3 vW; varying vec2 vB; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ float cut=abs(vB.y-.5)*2.; if(cut>.1&&fract(vB.x*24.+cut*.9)<.30*cut+.10) discard; vec3 c=mix(vec3(.05,.10,.02),vec3(.17,.24,.05),vB.x)*uAmb*1.6; gl_FragColor=vec4(mix(uFog,c,exp(-distance(vW,cameraPosition)*uFk)),1.); }' }), tr: THREE.BufferGeometry[] = [], P: number[] = [], B: number[] = [], I: number[] = []; let a0 = 3; const r = () => { a0 = (a0 * 16807) % 2147483647; return a0 / 2147483647; }; for (let i = 0; i < 17; i++) { const x = i < 7 ? (i % 2 ? 1 : -1) * (7 + r() * 26) : (r() - 0.5) * 80, z = i < 7 ? -9 + r() * 9 : 8 + r() * 34, t = 7 + r() * 5, a = -1.57 + (r() - 0.5), le = 0.25 + r() * 0.2, at = (k: number) => V(x + Math.cos(a) * le * t * k * k, t * k - 0.3, z + Math.sin(a) * le * t * k * k); tr.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.33, 0.66, 1].map(at)), 12, 0.16, 7)); const top = at(1); for (let q = 0; q < 14; q++) { const b = (q / 14) * 6.28 + r(), len = 3 + r(), up = 0.75 - (q % 3) * 0.4; for (let k = 0; k <= 9; k++) { const f = k / 9, w = 0.42 * Math.sin(Math.PI * Math.min(1, f * 0.93 + 0.07)) + 0.02, d = len * f, y = up * d * 0.85 - 0.19 * d * d, cx = top.x + Math.cos(b) * d, cz = top.z + Math.sin(b) * d, o = P.length / 3; P.push(cx - Math.sin(b) * w, top.y + y - w * 0.5, cz + Math.cos(b) * w, cx, top.y + y, cz, cx + Math.sin(b) * w, top.y + y - w * 0.5, cz - Math.cos(b) * w); B.push(f, 0, f, 0.5, f, 1); if (k) I.push(o - 3, o, o - 2, o - 2, o, o + 1, o - 2, o + 1, o - 1, o - 1, o + 1, o + 2); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('b', new THREE.Float32BufferAttribute(B, 2)); g.setIndex(I); const m = new THREE.Mesh(g, lf); m.frustumCulled = false; this.palms.add(m, new THREE.Mesh(j(tr), this.paint({ color: 0x6d5a46 }))); s.add(this.palms); }
+    const s = this.near!.scene,
+      nu = this.nu;
+    s.add(this.wet.group);
+    s.add(this.sun, this.fill, this.sun.target);
+    {
+      // Grass around you, which lies down in the wind
+      const N = 34000,
+        R = 15,
+        P: number[] = [],
+        I: number[] = [];
+      for (let k = 0; k <= 4; k++) for (const e of [-1, 1]) P.push(e * 0.5 * (1 - (k / 4) ** 1.7), k / 4, 0);
+      for (let k = 0; k < 4; k++) {
+        const a = k * 2;
+        I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      const g = new THREE.InstancedBufferGeometry(),
+        A = new Float32Array(N * 4);
+      for (let i = 0; i < N; i++)
+        A.set([Math.random() * R * 2, Math.random() * R * 2, Math.random(), Math.random()], i * 4);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setIndex(I);
+      g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4));
+      g.instanceCount = N;
+      this.grass = new THREE.Mesh(
+        g,
+        new THREE.ShaderMaterial({
+          uniforms: nu,
+          side: THREE.DoubleSide,
+          vertexShader: `attribute vec4 a; uniform float uT; uniform float uDry; uniform vec3 uWd,uCamP; varying float vY,vK; varying vec3 vW; void main(){ float R=${R.toFixed(1)}; vec2 o=uCamP.xz+mod(a.xy-uCamP.xz,2.*R)-R; float d=distance(o,uCamP.xz); float road=smoothstep(2.6,3.3,abs(o.x-6.)); float dry=step(.42,fract(sin(dot(floor(o*.55),vec2(12.99,78.2)))*43758.5)); float h=(.28+.42*a.z)*smoothstep(R,R*.25,d)*mix(road,(1.-dry)*smoothstep(1.2,.5,length(fract(o*.55)-.5)*2.4),uDry), ang=a.w*6.28; vec3 p=vec3(cos(ang),0.,sin(ang))*position.x*(.013+.012*a.z); float v=length(uWd.xz); vec2 w=uWd.xz/max(v,.1); float gust=.55+.45*sin(uT*(1.6+v*.05)-dot(o,w)*.45+a.z*2.)+.18*sin(uT*9.+a.w*30.)*min(v/18.,1.); float bend=min(1.35,v*.040*gust+.12); float t=position.y; p.y=h*sin(max(1.5708-bend*t,.12))*t; vec2 lean=w*h*t*sin(bend*t)+vec2(cos(ang*3.),sin(ang*3.))*h*t*t*.18; p.xz+=lean; p.xz+=o; vY=t; vK=a.z; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+          fragmentShader: `varying float vY,vK; varying vec3 vW; uniform vec3 uFog,uAmb; uniform float uFk,uDry; void main(){ float y=clamp(vY,0.,1.), k=clamp(vK,0.,1.); vec3 c=mix(vec3(.035,.060,.014),mix(vec3(.13,.21,.040),vec3(.32,.29,.09),smoothstep(.55,1.,k)),y); c=mix(c,mix(vec3(.20,.14,.07),vec3(.52,.42,.24),y),uDry); c*=uAmb*1.5; c=mix(uFog,c,clamp(exp(-distance(vW,cameraPosition)*uFk),0.,1.)); gl_FragColor=vec4(clamp(c,0.,1.2),1.); }`,
+        }),
+      );
+      this.grass.frustumCulled = false;
+      s.add(this.grass);
+    }
+    {
+      const N = 2600,
+        P = new Float32Array(N * 6),
+        E = new Float32Array(N * 2);
+      for (let i = 0; i < N; i++) {
+        const x = Math.random() * 26,
+          y = Math.random() * 16,
+          z = Math.random() * 26;
+        P.set([x, y, z, x, y, z], i * 6);
+        E.set([0, 1], i * 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('e', new THREE.BufferAttribute(E, 1));
+      this.drops = new THREE.LineSegments(
+        g,
+        new THREE.ShaderMaterial({
+          uniforms: nu,
+          transparent: true,
+          depthWrite: false,
+          vertexShader:
+            'attribute float e; uniform float uT,uAmt; uniform vec3 uWd,uCamP; varying float vA; void main(){ vec3 v=vec3(uWd.x*.85,-9.5,uWd.z*.85); vec3 q=position+v*uT; vec3 B=vec3(26.,16.,26.); vec3 p=uCamP+mod(q-uCamP,B)-B*.5; p+=v*e*.028; float r=fract(position.x*7.13); vA=step(r,uAmt)*smoothstep(13.,5.,length(p-uCamP))*(1.-e*.6); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
+          fragmentShader:
+            'varying float vA; uniform vec3 uAmb; void main(){ if(vA<.01) discard; gl_FragColor=vec4(uAmb*vec3(.62,.68,.74)+.03,clamp(vA,0.,1.)*.42); }',
+        }),
+      );
+      this.drops.frustumCulled = false;
+      s.add(this.drops);
+    }
+    {
+      const N = 520,
+        g = new THREE.IcosahedronGeometry(1, 1),
+        A = new Float32Array(N * 4);
+      for (let i = 0; i < N * 4; i++) A[i] = Math.random();
+      g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4));
+      this.stones = new THREE.InstancedMesh(
+        g,
+        new THREE.ShaderMaterial({
+          uniforms: { ...nu, uHail: { value: 0 } },
+          vertexShader:
+            'attribute vec4 a; uniform float uT,uHail; uniform vec3 uCamP,uWd; varying vec3 vN; varying float vD; void main(){ float R=13.; vec2 o=uCamP.xz+mod(a.xy*2.*R-uCamP.xz+uWd.xz*.0,2.*R)-R; float T=2.6, c=fract(uT/T+a.z); float t=c*T, fall=.55; float y; vec2 drift=vec2(0.); if(t<fall){ y=(1.-t/fall)*13.; drift=uWd.xz*.5*(t-fall); } else { float u=t-fall; float b=1.25+a.w; y=max(b*2.4*u-4.9*u*u,0.); if(y<=0.){ float u2=u-b*.49; y=max(b*1.0*u2-4.9*u2*u2,0.); } drift=vec2(cos(a.w*40.),sin(a.w*40.))*min(u,.7)*.7; } float s=(.010+.022*a.w*a.w)*step(a.w*.999,uHail)*smoothstep(1.,.93,c); vec3 p=vec3(o.x+drift.x,y+s,o.y+drift.y)+position*s*vec3(1.,.86,1.); vN=normal; vD=distance(p,uCamP); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
+          fragmentShader:
+            'varying vec3 vN; varying float vD; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ vec3 c=vec3(.86,.92,.96)*uAmb*(.75+.6*vN.y); gl_FragColor=vec4(mix(uFog,c,exp(-vD*uFk)),1.); }',
+        }),
+        N,
+      );
+      this.stones.frustumCulled = false;
+      s.add(this.stones);
+    }
+    {
+      const N = 420,
+        g = new THREE.PlaneGeometry(1, 0.5, 2, 1),
+        A = new Float32Array(N * 4);
+      for (let i = 0; i < N * 4; i++) A[i] = Math.random();
+      g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4));
+      this.leaves = new THREE.InstancedMesh(
+        g,
+        new THREE.ShaderMaterial({
+          uniforms: { ...nu, uBlow: { value: 0 } },
+          side: THREE.DoubleSide,
+          vertexShader:
+            'attribute vec4 a; uniform float uT,uBlow; uniform vec3 uCamP,uWd; varying float vD,vK; mat2 R(float x){ return mat2(cos(x),-sin(x),sin(x),cos(x)); } void main(){ vec3 B=vec3(44.,11.,44.); vec3 q=a.xyz*B+vec3(uWd.x,0.,uWd.z)*uT*(.6+.35*a.w)+vec3(sin(uT*1.7+a.x*40.)*1.4,sin(uT*2.3+a.y*50.)*1.2,cos(uT*1.9+a.z*30.)*1.4); vec3 p=uCamP+mod(q-uCamP,B)-B*.5; p.y=mod(q.y,B.y); float s=(.03+.10*a.w*a.w)*step(a.x,uBlow); vec3 v=position*s; v.xy=R(uT*(4.+9.*a.y)+a.x*9.)*v.xy; v.yz=R(uT*(5.+8.*a.z))*v.yz; p+=v; vD=distance(p,uCamP); vK=a.w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
+          fragmentShader:
+            'varying float vD,vK; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ vec3 c=mix(vec3(.15,.19,.06),vec3(.30,.22,.12),vK)*uAmb*1.3; gl_FragColor=vec4(mix(uFog,c,exp(-vD*uFk)),1.); }',
+        }),
+        N,
+      );
+      this.leaves.frustumCulled = false;
+      s.add(this.leaves);
+    }
+    const box = (
+        w: number,
+        t: number,
+        d: number,
+        x: number,
+        y: number,
+        z: number,
+        rx = 0,
+        ry = 0,
+        rz = 0,
+      ) => {
+        const g = new THREE.BoxGeometry(w, t, d);
+        g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')));
+        g.translate(x, y, z);
+        return g;
+      },
+      bar = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
+        const d = b.clone().sub(a),
+          g = new THREE.CylinderGeometry(r, r, d.length(), 6);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()));
+        g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        return g;
+      },
+      j = (l: THREE.BufferGeometry[]) =>
+        mergeGeometries(
+          l.map((g) => {
+            const q = g.index ? g.toNonIndexed() : g;
+            return q;
+          }),
+        )!;
+    {
+      const F = (this.farm = new THREE.Group()),
+        red = this.paint({ color: 0x7c2015 }),
+        white = this.paint({ color: 0xd8d4c8 }),
+        wood = this.paint({ color: 0x6b5a48 }),
+        tin = this.paint({ color: 0x8d939a, metalness: 0.5, roughness: 0.55, side: THREE.DoubleSide }),
+        dark = this.paint({ color: 0x15110e });
+      this.barn = new THREE.Group();
+      this.barn.position.set(-26, 0, -34);
+      this.barn.rotation.y = 0.45;
+      const W = 11,
+        L = 16,
+        Hh = 5.4,
+        gable = new THREE.Shape(
+          [
+            [-W / 2, 0],
+            [W / 2, 0],
+            [W / 2, Hh],
+            [W * 0.32, Hh + 3],
+            [0, Hh + 4.6],
+            [-W * 0.32, Hh + 3],
+            [-W / 2, Hh],
+          ].map(([x, y]) => new THREE.Vector2(x, y)),
+        );
+      const ends = [-1, 1].map((q) => {
+          const g = new THREE.ExtrudeGeometry(gable, { depth: 0.16, bevelEnabled: false });
+          g.translate(0, 0, (q * L) / 2 - 0.08);
+          g.deleteAttribute('uv');
+          return g;
+        }),
+        sides = [-1, 1].map((q) => {
+          const g = box(0.16, Hh, L, (q * W) / 2, Hh / 2, 0);
+          g.deleteAttribute('uv');
+          return g;
+        }),
+        batt = Array.from({ length: 34 }, (_, i) => [
+          box(0.05, Hh, 0.07, W / 2 + 0.1, Hh / 2, -L / 2 + (i / 33) * L),
+          box(0.05, Hh, 0.07, -W / 2 - 0.1, Hh / 2, -L / 2 + (i / 33) * L),
+        ])
+          .flat()
+          .map((g) => {
+            g.deleteAttribute('uv');
+            return g;
+          });
+      this.barn.add(
+        new THREE.Mesh(j([...ends, ...sides, ...batt]), red),
+        new THREE.Mesh(
+          j([
+            box(0.24, Hh, 0.24, W / 2, Hh / 2, L / 2),
+            box(0.24, Hh, 0.24, -W / 2, Hh / 2, L / 2),
+            box(4.4, 0.22, 0.1, 0, 4.1, L / 2 + 0.14),
+            box(0.22, 4, 0.1, -2.1, 2, L / 2 + 0.14),
+            box(0.22, 4, 0.1, 2.1, 2, L / 2 + 0.14),
+            box(0.18, 5.6, 0.08, 0, 2, L / 2 + 0.16, 0, 0, 0.8),
+            box(0.18, 5.6, 0.08, 0, 2, L / 2 + 0.16, 0, 0, -0.8),
+            box(1.5, 0.16, 0.1, 0, 7.2, L / 2 + 0.14),
+            box(1.5, 0.16, 0.1, 0, 5.9, L / 2 + 0.14),
+          ]),
+          white,
+        ),
+        new THREE.Mesh(j([box(1.3, 1.2, 0.06, 0, 6.55, L / 2 + 0.12)]), dark),
+      );
+      for (let i = 0; i < 9; i++)
+        for (const q of [-1, 1])
+          for (const up of [0, 1]) {
+            const a = up ? [W * 0.32, Hh + 3, 0, Hh + 4.6] : [W / 2 + 0.4, Hh - 0.4, W * 0.32, Hh + 3],
+              l = Math.hypot(a[0] - a[2], a[1] - a[3]),
+              g = box(l + 0.05, 0.05, L / 9 + 0.12, 0, 0, 0),
+              m = new THREE.Mesh(g, tin),
+              p = V((q * (a[0] + a[2])) / 2, (a[1] + a[3]) / 2 + 0.06, -L / 2 + (i + 0.5) * (L / 9)),
+              e = new THREE.Euler(0, 0, -q * Math.atan2(a[3] - a[1], a[0] - a[2]));
+            m.position.copy(p);
+            m.rotation.copy(e);
+            this.barn.add(m);
+            this.panels.push({ m, p, q: e, v: V(), w: V(), free: false });
+          }
+      F.add(this.barn);
+      this.mill = new THREE.Group();
+      this.mill.position.set(-11, 0, -27);
+      const T = 11,
+        legs: THREE.BufferGeometry[] = [];
+      for (const [x, z] of [
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ])
+        legs.push(bar(V(x * 1.4, 0, z * 1.4), V(x * 0.18, T, z * 0.18), 0.05));
+      for (let k = 0; k < 6; k++) {
+        const y = (k / 6) * T,
+          y2 = ((k + 1) / 6) * T,
+          w = (u: number) => 1.4 + (0.18 - 1.4) * (u / T);
+        for (let q = 0; q < 4; q++) {
+          const c = [
+              [1, 1],
+              [1, -1],
+              [-1, -1],
+              [-1, 1],
+            ],
+            a = c[q],
+            b = c[(q + 1) % 4];
+          legs.push(
+            bar(V(a[0] * w(y), y, a[1] * w(y)), V(b[0] * w(y2), y2, b[1] * w(y2)), 0.022),
+            bar(V(a[0] * w(y2), y2, a[1] * w(y2)), V(b[0] * w(y2), y2, b[1] * w(y2)), 0.022),
+          );
+        }
+      }
+      this.mill.add(new THREE.Mesh(j(legs), wood));
+      const head = new THREE.Group();
+      head.position.y = T + 0.2;
+      this.rotor = new THREE.Group();
+      this.rotor.position.z = 0.5;
+      const bl: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 18; i++) {
+        const g = box(0.34, 1.35, 0.02, 0, 1.15, 0, 0, 0.5, 0);
+        g.rotateZ((i / 18) * 6.2832);
+        bl.push(g);
+      }
+      const ringG = new THREE.TorusGeometry(1.1, 0.02, 5, 40);
+      this.rotor.add(new THREE.Mesh(j([...bl, ringG]), tin));
+      head.add(
+        this.rotor,
+        new THREE.Mesh(j([box(0.05, 0.1, 2.4, 0, 0, -0.9), box(0.03, 0.9, 1.1, 0, 0, -2.4)]), tin),
+      );
+      head.name = 'head';
+      this.mill.add(head);
+      F.add(this.mill);
+      const fen: THREE.BufferGeometry[] = [],
+        pol: THREE.BufferGeometry[] = [];
+      for (let i = -22; i < 14; i++) {
+        fen.push(new THREE.CylinderGeometry(0.055, 0.065, 1.25, 6).translate(10.8, 0.6, i * 4));
+        for (const y of [0.45, 0.8, 1.12]) fen.push(bar(V(10.8, y, i * 4), V(10.8, y, i * 4 + 4), 0.006));
+      }
+      for (let i = -5; i < 4; i++) {
+        pol.push(
+          new THREE.CylinderGeometry(0.11, 0.15, 9, 8).translate(1.6, 4.5, i * 38),
+          box(2.2, 0.12, 0.12, 1.6, 8.4, i * 38),
+        );
+        for (const x of [-0.95, 0.95]) {
+          const c = new THREE.QuadraticBezierCurve3(
+            V(1.6 + x, 8.5, i * 38),
+            V(1.6 + x, 7.2, i * 38 + 19),
+            V(1.6 + x, 8.5, i * 38 + 38),
+          );
+          pol.push(new THREE.TubeGeometry(c, 14, 0.012, 4));
+        }
+      }
+      F.add(new THREE.Mesh(j(fen), wood), new THREE.Mesh(j(pol), wood));
+      s.add(F);
+    }
+    {
+      const mud = this.paint({ color: 0x9a6f45 }),
+        hole = this.paint({ color: 0x1b120b }),
+        W: THREE.BufferGeometry[] = [],
+        H: THREE.BufferGeometry[] = [];
+      for (const [x, z, w, t, d, a] of [
+        [-13, -24, 7, 3.1, 5, 0.3],
+        [-21, -21, 5, 2.7, 5, 0.1],
+        [12, -31, 8, 3.2, 5, -0.25],
+        [21, -27, 4.5, 2.6, 4, -0.5],
+        [-9, -44, 9, 3.4, 6, 0.1],
+      ]) {
+        const add = (l: THREE.BufferGeometry[], g: THREE.BufferGeometry) =>
+          l.push(g.rotateY(a).translate(x, 0, z));
+        add(W, box(w, t, d, 0, t / 2, 0));
+        for (const q of [-1, 1]) {
+          add(W, box(w + 0.1, 0.4, 0.25, 0, t + 0.15, q * (d / 2 - 0.1)));
+          add(W, box(0.25, 0.4, d + 0.1, q * (w / 2 - 0.1), t + 0.15, 0));
+        }
+        add(H, box(0.95, 1.95, 0.06, w * 0.12, 0.97, d / 2 + 0.01));
+        add(H, box(0.6, 0.5, 0.06, -w * 0.27, 1.7, d / 2 + 0.01));
+        for (let k = 0; k < 6; k++)
+          add(
+            W,
+            new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6)
+              .rotateX(Math.PI / 2)
+              .translate(-w / 2 + ((k + 0.5) / 6) * w, t - 0.3, d / 2 + 0.2),
+          );
+      }
+      this.huts.add(new THREE.Mesh(j(W), mud), new THREE.Mesh(j(H), hole));
+      s.add(this.huts);
+    }
+    {
+      this.palms = new THREE.Group();
+      const lf = new THREE.ShaderMaterial({
+          uniforms: nu,
+          side: THREE.DoubleSide,
+          vertexShader:
+            'attribute vec2 b; uniform float uT; uniform vec3 uWd; varying vec3 vW; varying vec2 vB; void main(){ vec4 w=modelMatrix*vec4(position,1.); float v=length(uWd.xz); vec2 d=uWd.xz/max(v,.1); float k=min(v*.035,1.5)*b.x; float q=sin(uT*(3.+v*.12)+w.x*2.+b.x*5.)*(.06+.004*v)*b.x; w.xz+=d*(k*1.7+q*3.); w.y+=q*2.-k*.5*max(0.,1.)*b.x; vW=w.xyz; vB=b; gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader:
+            'varying vec3 vW; varying vec2 vB; uniform vec3 uAmb,uFog; uniform float uFk; void main(){ float cut=abs(vB.y-.5)*2.; if(cut>.1&&fract(vB.x*24.+cut*.9)<.30*cut+.10) discard; vec3 c=mix(vec3(.05,.10,.02),vec3(.17,.24,.05),vB.x)*uAmb*1.6; gl_FragColor=vec4(mix(uFog,c,exp(-distance(vW,cameraPosition)*uFk)),1.); }',
+        }),
+        tr: THREE.BufferGeometry[] = [],
+        P: number[] = [],
+        B: number[] = [],
+        I: number[] = [];
+      let a0 = 3;
+      const r = () => {
+        a0 = (a0 * 16807) % 2147483647;
+        return a0 / 2147483647;
+      };
+      for (let i = 0; i < 17; i++) {
+        const x = i < 7 ? (i % 2 ? 1 : -1) * (7 + r() * 26) : (r() - 0.5) * 80,
+          z = i < 7 ? -9 + r() * 9 : 8 + r() * 34,
+          t = 7 + r() * 5,
+          a = -1.57 + (r() - 0.5),
+          le = 0.25 + r() * 0.2,
+          at = (k: number) =>
+            V(x + Math.cos(a) * le * t * k * k, t * k - 0.3, z + Math.sin(a) * le * t * k * k);
+        tr.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.33, 0.66, 1].map(at)), 12, 0.16, 7));
+        const top = at(1);
+        for (let q = 0; q < 14; q++) {
+          const b = (q / 14) * 6.28 + r(),
+            len = 3 + r(),
+            up = 0.75 - (q % 3) * 0.4;
+          for (let k = 0; k <= 9; k++) {
+            const f = k / 9,
+              w = 0.42 * Math.sin(Math.PI * Math.min(1, f * 0.93 + 0.07)) + 0.02,
+              d = len * f,
+              y = up * d * 0.85 - 0.19 * d * d,
+              cx = top.x + Math.cos(b) * d,
+              cz = top.z + Math.sin(b) * d,
+              o = P.length / 3;
+            P.push(
+              cx - Math.sin(b) * w,
+              top.y + y - w * 0.5,
+              cz + Math.cos(b) * w,
+              cx,
+              top.y + y,
+              cz,
+              cx + Math.sin(b) * w,
+              top.y + y - w * 0.5,
+              cz - Math.cos(b) * w,
+            );
+            B.push(f, 0, f, 0.5, f, 1);
+            if (k) I.push(o - 3, o, o - 2, o - 2, o, o + 1, o - 2, o + 1, o - 1, o - 1, o + 1, o + 2);
+          }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('b', new THREE.Float32BufferAttribute(B, 2));
+      g.setIndex(I);
+      const m = new THREE.Mesh(g, lf);
+      m.frustumCulled = false;
+      this.palms.add(m, new THREE.Mesh(j(tr), this.paint({ color: 0x6d5a46 })));
+      s.add(this.palms);
+    }
   }
-  go(id: StormId) { this.id = id; this.t = 0; this.phase = -1; this.ended = false; this.taken = -1; this.roofGone = false; this.now = { ...this.def.keys[0][3] }; this.pos.set(0, 1.7, 0); this.yaw = this.yawT = id === 'tornado' ? -0.35 : id === 'hurricane' ? 0.1 : 0; this.pitch = this.pitchT = 0.10; this.fresh = true; this.u.uMode.value = { tornado: 0, hurricane: 1, dust: 2 }[id]; (this.u.uSun.value as THREE.Vector3).set(...(id === 'tornado' ? [0.82, 0.26, 0.5] : id === 'hurricane' ? [-0.35, 0.62, 0.4] : [0.6, 0.42, 0.45]) as [number, number, number]).normalize(); for (const p of this.panels) { p.free = false; p.m.position.copy(p.p); p.m.rotation.copy(p.q); p.m.visible = true; } this.farm.visible = id === 'tornado'; this.grass.visible = id !== 'hurricane'; this.nu.uDry.value = id === 'dust' ? 1 : 0; this.huts.visible = id === 'dust'; this.palms.visible = id === 'hurricane'; this.ui?.title(this.def.where, this.def.name, this.def.line); this.ui?.api.seen(`storm:${id}`); this.ui?.end(null); }
-  drag(dx: number, dy: number) { this.yawT -= dx * 0.0036; this.pitchT = clamp(this.pitchT - dy * 0.0036, -1.2, 1.4); }
-  wheel(d: number) { this.camera.fov = clamp(this.camera.fov * Math.exp(d * 0.0006), 28, 80); }
+  go(id: StormId) {
+    this.id = id;
+    this.t = 0;
+    this.phase = -1;
+    this.ended = false;
+    this.taken = -1;
+    this.roofGone = false;
+    this.now = { ...this.def.keys[0][3] };
+    this.pos.set(0, 1.7, 0);
+    this.yaw = this.yawT = id === 'tornado' ? -0.35 : id === 'hurricane' ? 0.1 : 0;
+    this.pitch = this.pitchT = 0.1;
+    this.fresh = true;
+    this.u.uMode.value = { tornado: 0, hurricane: 1, dust: 2 }[id];
+    (this.u.uSun.value as THREE.Vector3)
+      .set(
+        ...((id === 'tornado'
+          ? [0.82, 0.26, 0.5]
+          : id === 'hurricane'
+            ? [-0.35, 0.62, 0.4]
+            : [0.6, 0.42, 0.45]) as [number, number, number]),
+      )
+      .normalize();
+    for (const p of this.panels) {
+      p.free = false;
+      p.m.position.copy(p.p);
+      p.m.rotation.copy(p.q);
+      p.m.visible = true;
+    }
+    this.farm.visible = id === 'tornado';
+    this.grass.visible = id !== 'hurricane';
+    this.nu.uDry.value = id === 'dust' ? 1 : 0;
+    this.huts.visible = id === 'dust';
+    this.palms.visible = id === 'hurricane';
+    this.ui?.title(this.def.where, this.def.name, this.def.line);
+    this.ui?.api.seen(`storm:${id}`);
+    this.ui?.end(null);
+  }
+  drag(dx: number, dy: number) {
+    this.yawT -= dx * 0.0036;
+    this.pitchT = clamp(this.pitchT - dy * 0.0036, -1.2, 1.4);
+  }
+  wheel(d: number) {
+    this.camera.fov = clamp(this.camera.fov * Math.exp(d * 0.0006), 28, 80);
+  }
   /** Goes to a moment of the storm. */
-  seek(t: number) { this.t = t; this.ended = false; this.taken = -1; let i = 0; while (i < this.def.keys.length - 1 && t >= this.def.keys[i + 1][0]) i++; this.now = { ...this.def.keys[i][3] }; this.phase = i - 1; if (t < 108) { this.roofGone = false; for (const p of this.panels) { p.free = false; p.m.position.copy(p.p); p.m.rotation.copy(p.q); p.m.visible = true; } } }
-  update(dt: number, time: number) {
-    const D = this.def, u = this.u, n = this.now, m = pushes(this); this.t = Math.min(D.secs, this.t + dt * this.speed); let i = 0; while (i < D.keys.length - 1 && this.t >= D.keys[i + 1][0]) i++; if (i > this.phase) { this.phase = i; const k = D.keys[i]; this.ui?.title(D.where, k[1], D.name); this.ui?.note(k[2], 12); } const g = D.keys[i][3], e = 1 - Math.exp(-dt * 0.42 * Math.max(1, this.speed)); for (const k of Object.keys(g) as (keyof typeof g)[]) n[k] += (g[k] - n[k]) * e; if (this.t >= D.secs && !this.ended) { this.ended = true; this.ui?.note(D.end, 14); this.ui?.api.seen('done:storm'); }
-    // The tornado wanders past, close to the farm
-    const F = this.fun, q = (this.t - 100) / 62, away = V(); if (this.id === 'tornado') { F.set(lerp(-620, 430, q) + Math.sin(this.t * 0.31) * 26, 0, lerp(-560, 40, smoothstep(q, -0.1, 0.62)) - 95 + Math.cos(this.t * 0.23) * 20 - smoothstep(q, 0.62, 1.3) * 420); if (q < -0.2) F.set(-900, 0, -900); } const T = this.id === 'tornado' ? n.fun : 0; away.set(this.pos.x - F.x, 0, this.pos.z - F.z); const fd = away.length(); u.uF.value.set(F.x, F.z, T, 26 + 14 * Math.sin(this.t * 0.17));
-    const gust = 0.72 + 0.28 * Math.sin(time * 0.9) * Math.sin(time * 0.37 + 1) + 0.12 * Math.sin(time * 3.1), dir = this.id === 'tornado' ? 2.3 : this.id === 'hurricane' ? 1.7 : 1.45; this.wind.set(Math.cos(dir) * n.wind * gust, 0, Math.sin(dir) * n.wind * gust); if (T > 0.3) { const s = Math.min(75, 5200 / Math.max(fd, 30)) * T, a = away.clone().normalize(); this.wind.add(V(-a.z, 0, a.x).multiplyScalar(s * 0.7)).addScaledVector(a, -s * 0.35); } this.nu.uWd.value.copy(this.wind); (u.uWd.value as THREE.Vector3).addScaledVector(V(this.wind.x, 0, this.wind.z), dt); const W = this.wind.length(); this.spin += dt;
-    // Walking against the wind
-    const k = 1 - Math.exp(-dt * 9); this.yaw += (this.yawT - this.yaw) * k; this.pitch += (this.pitchT - this.pitch) * k; const c = Math.cos(this.yaw), s = Math.sin(this.yaw), v = m.run ? 5.2 : 2; if (this.taken < 0) { const mx = (-s * m.f + c * m.s) * v, mz = (-c * m.f - s * m.s) * v, push = Math.max(0, W - 16) * 0.045; this.pos.x += (mx + (this.wind.x / Math.max(W, 1)) * push) * dt; this.pos.z += (mz + (this.wind.z / Math.max(W, 1)) * push) * dt; this.pos.x = clamp(this.pos.x, -160, 160); this.pos.z = clamp(this.pos.z, this.id === 'hurricane' ? -14 : -160, 160); const sp = Math.hypot(mx, mz) * dt * 0.62, o = Math.floor(this.stride); this.stride += sp; if (Math.floor(this.stride) !== o) this.onStep(); this.pos.y = 1.7 - Math.abs(Math.sin(this.stride * Math.PI)) * 0.03; for (const [x, z, R] of [[-26, -34, 11], [-11, -27, 2.2]]) if (this.id === 'tornado') { const dx = this.pos.x - x, dz = this.pos.z - z, d = Math.hypot(dx, dz); if (d < R) { this.pos.x = x + (dx / d) * R; this.pos.z = z + (dz / d) * R; } } if (T > 0.6 && fd < 44) { this.taken = 0; this.ui?.api.seen('done:taken'); this.ui?.api.sound('boom'); this.ui?.note('It has you. Never do this in real life.', 7); } }
-    else { this.taken += dt; const a = Math.atan2(this.pos.z - F.z, this.pos.x - F.x) + dt * (2.6 - this.taken * 0.12), R = 24 + this.taken * 5; this.pos.set(F.x + Math.cos(a) * R, 1.7 + this.taken ** 1.7 * 5.2, F.z + Math.sin(a) * R); this.yawT -= dt * 1.7; if (this.taken > 8.5) { this.taken = -1; this.pos.set(0, 1.7, 30); this.ui?.note('Some people have been carried along and lived. Most of the danger comes from what flies through the air.', 11); } }
-    const shake = clamp((W - 14) / 60, 0, 1) * 0.011 + (this.taken >= 0 ? 0.03 : 0), cam = this.camera; cam.position.copy(this.pos); cam.rotation.set(this.pitch + (Math.sin(time * 11.3) + Math.sin(time * 17.9)) * shake * 0.5, this.yaw + Math.sin(time * 9.1) * shake * 0.5, Math.sin(time * 7.3) * shake, 'YXZ');
-    // Lightning
-    this.flash *= Math.exp(-dt * 7); if (this.flash > 0.06 && this.taste.flash > 0.5 && Math.random() < dt * 9) this.flash = Math.min(1.5, this.flash * 1.8); if (n.bolt > 0.08 && (this.flashAt -= dt * n.bolt) < 0) { this.flashAt = 2 + Math.random() * 6; this.flash = 1.5 * this.taste.flash; const a = this.yaw + (Math.random() - 0.5) * 1.6, d = 500 + Math.random() * 3200; u.uFl.value.set(this.pos.x - Math.sin(a) * d, Math.random() * 90, this.pos.z - Math.cos(a) * d, 0); this.ui?.api.thunder(d / 343); } u.uFl.value.w = this.flash;
-    if (this.id === 'dust' && this.t < 80) n.dust = Math.max(n.dust, smoothstep(-(2700 - this.t * 40.9), -260, 20)); u.uW.value.set(n.cover, n.rain, n.light, n.dust); u.uX.value.set(n.fun, this.t, W, this.id === 'hurricane' ? smoothstep(n.fun, 0.05, 0.7) : 0); u.uFr.value = this.id === 'dust' ? lerp(2700, 0, clamp(this.t / 66, 0, 1)) - Math.max(0, this.t - 66) * 40 : lerp(3600, -1500, clamp(this.t / 52, 0, 1)); this.aim(dt, time);
-    // What stands near you
-    const nc = this.near!.camera as THREE.PerspectiveCamera; nc.fov = cam.fov; nc.aspect = cam.aspect; nc.position.copy(cam.position); nc.quaternion.copy(cam.quaternion); nc.updateProjectionMatrix(); nc.updateMatrixWorld(); const nu = this.nu; nu.uT.value = time; nu.uCamP.value.copy(cam.position); const lit = n.light * (1 - 0.35 * n.cover) + this.flash * 0.5, warm = this.id === 'dust' ? n.dust : 0; nu.uAmb.value.set(lit * lerp(1, 1.0, warm), lit * lerp(1, 0.62, warm), lit * lerp(1, 0.32, warm)); nu.uAmt.value = clamp(n.rain * 1.1, 0, 1); (this.stones.material as THREE.ShaderMaterial).uniforms.uHail.value = n.hail; (this.leaves.material as THREE.ShaderMaterial).uniforms.uBlow.value = clamp((W - 9) / 38, 0, 1) * (this.id === 'dust' ? 0.35 : 1); this.stones.visible = n.hail > 0.02; this.drops.visible = n.rain > 0.02 && this.taste.rain === 'simple'; { const g = 0.42 * lit; this.wet.update(dt, cam.position, { amount: this.taste.rain === 'real' ? n.rain : 0, wind: this.wind, light: this.wetL.set(0.82 * g, 0.9 * g, 0.98 * g), px: (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(200, innerHeight * nu.uPx.value) }); }
-    const grey = this.id === 'dust' ? [0.72, 0.42, 0.18] : this.id === 'hurricane' ? [0.44, 0.50, 0.53] : [0.42, 0.50, 0.48]; nu.uFog.value.set(grey[0] * lit, grey[1] * lit, grey[2] * lit).multiplyScalar(0.9); nu.uFk.value = 0.0004 + n.rain * 0.012 + n.dust * 0.17; this.sun.position.copy(u.uSun.value as THREE.Vector3).multiplyScalar(100).add(cam.position); this.sun.target.position.copy(cam.position); this.sun.target.updateMatrixWorld(); this.sun.intensity = 3 * smoothstep(n.light, 0.6, 1); this.fill.intensity = 2.5 * lit; this.exposure = lerp(1.45, 1, smoothstep(n.light, 0.25, 0.9)); this.rain = this.taste.rain === 'off' ? 0 : n.rain * 0.8;
-    const head = this.mill.getObjectByName('head')!; head.rotation.y += (Math.atan2(this.wind.x, this.wind.z) + Math.PI - head.rotation.y) * (1 - Math.exp(-dt * 0.8)); this.rotor.rotation.z += dt * Math.min(22, W * 0.42);
-    // The roof of the barn goes, sheet by sheet
-    if (this.id === 'tornado' && T > 0.6) { const b = this.barn.position, bd = Math.hypot(F.x - b.x, F.z - b.z); if (bd < 190 && !this.roofGone) { this.roofGone = true; this.ui?.api.sound('hit'); } } if (this.roofGone) { const inv = this.barn.matrixWorld.clone().invert(), Fl = F.clone().applyMatrix4(inv); this.panels.forEach((p, k2) => { if (!p.free && Math.random() < dt * 0.9 && k2 % 5) { p.free = true; p.v.set((Math.random() - 0.5) * 4, 9 + Math.random() * 8, (Math.random() - 0.5) * 4); p.w.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); } if (p.free && p.m.visible) { const d = p.m.position.clone().sub(Fl); d.y = 0; const R = Math.max(12, d.length()); d.normalize(); p.v.addScaledVector(V(-d.z, 0, d.x), dt * 1100 / R).addScaledVector(d, -dt * 900 / R); p.v.y += dt * (T > 0.4 ? 5 - p.m.position.y * 0.04 : -9); p.v.multiplyScalar(1 - dt * 0.35); p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += p.w.x * dt; p.m.rotation.y += p.w.y * dt; p.m.rotation.z += p.w.z * dt; if (p.m.position.y < 0.1) { p.m.position.y = 0.1; p.v.set(0, 0, 0); p.w.set(0, 0, 0); } if (p.m.position.length() > 900) p.m.visible = false; } }); }
+  seek(t: number) {
+    this.t = t;
+    this.ended = false;
+    this.taken = -1;
+    let i = 0;
+    while (i < this.def.keys.length - 1 && t >= this.def.keys[i + 1][0]) i++;
+    this.now = { ...this.def.keys[i][3] };
+    this.phase = i - 1;
+    if (t < 108) {
+      this.roofGone = false;
+      for (const p of this.panels) {
+        p.free = false;
+        p.m.position.copy(p.p);
+        p.m.rotation.copy(p.q);
+        p.m.visible = true;
+      }
+    }
   }
-  sources(): Src[] { const n = this.now, W = this.wind.length(), p = this.pos, up = p.clone().sub(V(this.wind.x, -2, this.wind.z).normalize().multiplyScalar(9)), l: Src[] = [{ key: 'wind', file: 'wind', p: up, vol: clamp(0.12 + W * 0.028, 0, 1.5), ref: 9, rate: clamp(0.8 + W * 0.009, 0.8, 1.4) }]; if (n.rain > 0.03) l.push({ key: 'rain', file: 'rain', p: up, vol: n.rain * 1.1, ref: 9 }); if (n.hail > 0.05) l.push({ key: 'hail', file: 'hail', p: V(p.x + 2, 0.2, p.z - 2), vol: n.hail * 0.7, ref: 3 }); if (this.id === 'tornado') { if (n.fun > 0.2) l.push({ key: 'roar', file: 'roar', p: this.fun.clone().setY(20), vol: 2.4 * n.fun, ref: 45 }); l.push({ key: 'mill', file: 'windmill', p: V(-11, 11, -27), vol: 0.5, ref: 6, rate: clamp(W * 0.06, 0.4, 2.4) }); } if (this.id === 'hurricane') l.push({ key: 'sea', file: 'waves', p: V(p.x, 0, -40), vol: 0.5 + W * 0.02, ref: 16 }); return l; }
+  update(dt: number, time: number) {
+    const D = this.def,
+      u = this.u,
+      n = this.now,
+      m = pushes(this);
+    this.t = Math.min(D.secs, this.t + dt * this.speed);
+    let i = 0;
+    while (i < D.keys.length - 1 && this.t >= D.keys[i + 1][0]) i++;
+    if (i > this.phase) {
+      this.phase = i;
+      const k = D.keys[i];
+      this.ui?.title(D.where, k[1], D.name);
+      this.ui?.note(k[2], 12);
+    }
+    const g = D.keys[i][3],
+      e = 1 - Math.exp(-dt * 0.42 * Math.max(1, this.speed));
+    for (const k of Object.keys(g) as (keyof typeof g)[]) n[k] += (g[k] - n[k]) * e;
+    if (this.t >= D.secs && !this.ended) {
+      this.ended = true;
+      this.ui?.note(D.end, 14);
+      this.ui?.api.seen('done:storm');
+    }
+    // The tornado wanders past, close to the farm
+    const F = this.fun,
+      q = (this.t - 100) / 62,
+      away = V();
+    if (this.id === 'tornado') {
+      F.set(
+        lerp(-620, 430, q) + Math.sin(this.t * 0.31) * 26,
+        0,
+        lerp(-560, 40, smoothstep(q, -0.1, 0.62)) -
+          95 +
+          Math.cos(this.t * 0.23) * 20 -
+          smoothstep(q, 0.62, 1.3) * 420,
+      );
+      if (q < -0.2) F.set(-900, 0, -900);
+    }
+    const T = this.id === 'tornado' ? n.fun : 0;
+    away.set(this.pos.x - F.x, 0, this.pos.z - F.z);
+    const fd = away.length();
+    u.uF.value.set(F.x, F.z, T, 26 + 14 * Math.sin(this.t * 0.17));
+    const gust = 0.72 + 0.28 * Math.sin(time * 0.9) * Math.sin(time * 0.37 + 1) + 0.12 * Math.sin(time * 3.1),
+      dir = this.id === 'tornado' ? 2.3 : this.id === 'hurricane' ? 1.7 : 1.45;
+    this.wind.set(Math.cos(dir) * n.wind * gust, 0, Math.sin(dir) * n.wind * gust);
+    if (T > 0.3) {
+      const s = Math.min(75, 5200 / Math.max(fd, 30)) * T,
+        a = away.clone().normalize();
+      this.wind.add(V(-a.z, 0, a.x).multiplyScalar(s * 0.7)).addScaledVector(a, -s * 0.35);
+    }
+    this.nu.uWd.value.copy(this.wind);
+    (u.uWd.value as THREE.Vector3).addScaledVector(V(this.wind.x, 0, this.wind.z), dt);
+    const W = this.wind.length();
+    this.spin += dt;
+    // Walking against the wind
+    const k = 1 - Math.exp(-dt * 9);
+    this.yaw += (this.yawT - this.yaw) * k;
+    this.pitch += (this.pitchT - this.pitch) * k;
+    const c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw),
+      v = m.run ? 5.2 : 2;
+    if (this.taken < 0) {
+      const mx = (-s * m.f + c * m.s) * v,
+        mz = (-c * m.f - s * m.s) * v,
+        push = Math.max(0, W - 16) * 0.045;
+      this.pos.x += (mx + (this.wind.x / Math.max(W, 1)) * push) * dt;
+      this.pos.z += (mz + (this.wind.z / Math.max(W, 1)) * push) * dt;
+      this.pos.x = clamp(this.pos.x, -160, 160);
+      this.pos.z = clamp(this.pos.z, this.id === 'hurricane' ? -14 : -160, 160);
+      const sp = Math.hypot(mx, mz) * dt * 0.62,
+        o = Math.floor(this.stride);
+      this.stride += sp;
+      if (Math.floor(this.stride) !== o) this.onStep();
+      this.pos.y = 1.7 - Math.abs(Math.sin(this.stride * Math.PI)) * 0.03;
+      for (const [x, z, R] of [
+        [-26, -34, 11],
+        [-11, -27, 2.2],
+      ])
+        if (this.id === 'tornado') {
+          const dx = this.pos.x - x,
+            dz = this.pos.z - z,
+            d = Math.hypot(dx, dz);
+          if (d < R) {
+            this.pos.x = x + (dx / d) * R;
+            this.pos.z = z + (dz / d) * R;
+          }
+        }
+      if (T > 0.6 && fd < 44) {
+        this.taken = 0;
+        this.ui?.api.seen('done:taken');
+        this.ui?.api.sound('boom');
+        this.ui?.note('It has you. Never do this in real life.', 7);
+      }
+    } else {
+      this.taken += dt;
+      const a = Math.atan2(this.pos.z - F.z, this.pos.x - F.x) + dt * (2.6 - this.taken * 0.12),
+        R = 24 + this.taken * 5;
+      this.pos.set(F.x + Math.cos(a) * R, 1.7 + this.taken ** 1.7 * 5.2, F.z + Math.sin(a) * R);
+      this.yawT -= dt * 1.7;
+      if (this.taken > 8.5) {
+        this.taken = -1;
+        this.pos.set(0, 1.7, 30);
+        this.ui?.note(
+          'Some people have been carried along and lived. Most of the danger comes from what flies through the air.',
+          11,
+        );
+      }
+    }
+    const shake = clamp((W - 14) / 60, 0, 1) * 0.011 + (this.taken >= 0 ? 0.03 : 0),
+      cam = this.camera;
+    cam.position.copy(this.pos);
+    cam.rotation.set(
+      this.pitch + (Math.sin(time * 11.3) + Math.sin(time * 17.9)) * shake * 0.5,
+      this.yaw + Math.sin(time * 9.1) * shake * 0.5,
+      Math.sin(time * 7.3) * shake,
+      'YXZ',
+    );
+    // Lightning
+    this.flash *= Math.exp(-dt * 7);
+    if (this.flash > 0.06 && this.taste.flash > 0.5 && Math.random() < dt * 9)
+      this.flash = Math.min(1.5, this.flash * 1.8);
+    if (n.bolt > 0.08 && (this.flashAt -= dt * n.bolt) < 0) {
+      this.flashAt = 2 + Math.random() * 6;
+      this.flash = 1.5 * this.taste.flash;
+      const a = this.yaw + (Math.random() - 0.5) * 1.6,
+        d = 500 + Math.random() * 3200;
+      u.uFl.value.set(this.pos.x - Math.sin(a) * d, Math.random() * 90, this.pos.z - Math.cos(a) * d, 0);
+      this.ui?.api.thunder(d / 343);
+    }
+    u.uFl.value.w = this.flash;
+    if (this.id === 'dust' && this.t < 80)
+      n.dust = Math.max(n.dust, smoothstep(-(2700 - this.t * 40.9), -260, 20));
+    u.uW.value.set(n.cover, n.rain, n.light, n.dust);
+    u.uX.value.set(n.fun, this.t, W, this.id === 'hurricane' ? smoothstep(n.fun, 0.05, 0.7) : 0);
+    u.uFr.value =
+      this.id === 'dust'
+        ? lerp(2700, 0, clamp(this.t / 66, 0, 1)) - Math.max(0, this.t - 66) * 40
+        : lerp(3600, -1500, clamp(this.t / 52, 0, 1));
+    this.aim(dt, time);
+    // What stands near you
+    const nc = this.near!.camera as THREE.PerspectiveCamera;
+    nc.fov = cam.fov;
+    nc.aspect = cam.aspect;
+    nc.position.copy(cam.position);
+    nc.quaternion.copy(cam.quaternion);
+    nc.updateProjectionMatrix();
+    nc.updateMatrixWorld();
+    const nu = this.nu;
+    nu.uT.value = time;
+    nu.uCamP.value.copy(cam.position);
+    const lit = n.light * (1 - 0.35 * n.cover) + this.flash * 0.5,
+      warm = this.id === 'dust' ? n.dust : 0;
+    nu.uAmb.value.set(lit * lerp(1, 1.0, warm), lit * lerp(1, 0.62, warm), lit * lerp(1, 0.32, warm));
+    nu.uAmt.value = clamp(n.rain * 1.1, 0, 1);
+    (this.stones.material as THREE.ShaderMaterial).uniforms.uHail.value = n.hail;
+    (this.leaves.material as THREE.ShaderMaterial).uniforms.uBlow.value =
+      clamp((W - 9) / 38, 0, 1) * (this.id === 'dust' ? 0.35 : 1);
+    this.stones.visible = n.hail > 0.02;
+    this.drops.visible = n.rain > 0.02 && this.taste.rain === 'simple';
+    {
+      const g = 0.42 * lit;
+      this.wet.update(dt, cam.position, {
+        amount: this.taste.rain === 'real' ? n.rain : 0,
+        wind: this.wind,
+        light: this.wetL.set(0.82 * g, 0.9 * g, 0.98 * g),
+        px: (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(200, innerHeight * nu.uPx.value),
+      });
+    }
+    const grey =
+      this.id === 'dust'
+        ? [0.72, 0.42, 0.18]
+        : this.id === 'hurricane'
+          ? [0.44, 0.5, 0.53]
+          : [0.42, 0.5, 0.48];
+    nu.uFog.value.set(grey[0] * lit, grey[1] * lit, grey[2] * lit).multiplyScalar(0.9);
+    nu.uFk.value = 0.0004 + n.rain * 0.012 + n.dust * 0.17;
+    this.sun.position
+      .copy(u.uSun.value as THREE.Vector3)
+      .multiplyScalar(100)
+      .add(cam.position);
+    this.sun.target.position.copy(cam.position);
+    this.sun.target.updateMatrixWorld();
+    this.sun.intensity = 3 * smoothstep(n.light, 0.6, 1);
+    this.fill.intensity = 2.5 * lit;
+    this.exposure = lerp(1.45, 1, smoothstep(n.light, 0.25, 0.9));
+    this.rain = this.taste.rain === 'off' ? 0 : n.rain * 0.8;
+    const head = this.mill.getObjectByName('head')!;
+    head.rotation.y +=
+      (Math.atan2(this.wind.x, this.wind.z) + Math.PI - head.rotation.y) * (1 - Math.exp(-dt * 0.8));
+    this.rotor.rotation.z += dt * Math.min(22, W * 0.42);
+    // The roof of the barn goes, sheet by sheet
+    if (this.id === 'tornado' && T > 0.6) {
+      const b = this.barn.position,
+        bd = Math.hypot(F.x - b.x, F.z - b.z);
+      if (bd < 190 && !this.roofGone) {
+        this.roofGone = true;
+        this.ui?.api.sound('hit');
+      }
+    }
+    if (this.roofGone) {
+      const inv = this.barn.matrixWorld.clone().invert(),
+        Fl = F.clone().applyMatrix4(inv);
+      this.panels.forEach((p, k2) => {
+        if (!p.free && Math.random() < dt * 0.9 && k2 % 5) {
+          p.free = true;
+          p.v.set((Math.random() - 0.5) * 4, 9 + Math.random() * 8, (Math.random() - 0.5) * 4);
+          p.w.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        }
+        if (p.free && p.m.visible) {
+          const d = p.m.position.clone().sub(Fl);
+          d.y = 0;
+          const R = Math.max(12, d.length());
+          d.normalize();
+          p.v.addScaledVector(V(-d.z, 0, d.x), (dt * 1100) / R).addScaledVector(d, (-dt * 900) / R);
+          p.v.y += dt * (T > 0.4 ? 5 - p.m.position.y * 0.04 : -9);
+          p.v.multiplyScalar(1 - dt * 0.35);
+          p.m.position.addScaledVector(p.v, dt);
+          p.m.rotation.x += p.w.x * dt;
+          p.m.rotation.y += p.w.y * dt;
+          p.m.rotation.z += p.w.z * dt;
+          if (p.m.position.y < 0.1) {
+            p.m.position.y = 0.1;
+            p.v.set(0, 0, 0);
+            p.w.set(0, 0, 0);
+          }
+          if (p.m.position.length() > 900) p.m.visible = false;
+        }
+      });
+    }
+  }
+  sources(): Src[] {
+    const n = this.now,
+      W = this.wind.length(),
+      p = this.pos,
+      up = p.clone().sub(V(this.wind.x, -2, this.wind.z).normalize().multiplyScalar(9)),
+      l: Src[] = [
+        {
+          key: 'wind',
+          file: 'wind',
+          p: up,
+          vol: clamp(0.12 + W * 0.028, 0, 1.5),
+          ref: 9,
+          rate: clamp(0.8 + W * 0.009, 0.8, 1.4),
+        },
+      ];
+    if (n.rain > 0.03) l.push({ key: 'rain', file: 'rain', p: up, vol: n.rain * 1.1, ref: 9 });
+    if (n.hail > 0.05)
+      l.push({ key: 'hail', file: 'hail', p: V(p.x + 2, 0.2, p.z - 2), vol: n.hail * 0.7, ref: 3 });
+    if (this.id === 'tornado') {
+      if (n.fun > 0.2)
+        l.push({ key: 'roar', file: 'roar', p: this.fun.clone().setY(20), vol: 2.4 * n.fun, ref: 45 });
+      l.push({
+        key: 'mill',
+        file: 'windmill',
+        p: V(-11, 11, -27),
+        vol: 0.5,
+        ref: 6,
+        rate: clamp(W * 0.06, 0.4, 2.4),
+      });
+    }
+    if (this.id === 'hurricane')
+      l.push({ key: 'sea', file: 'waves', p: V(p.x, 0, -40), vol: 0.5 + W * 0.02, ref: 16 });
+    return l;
+  }
   onJump: (k: StormId) => void = (k) => this.go(k);
-  private panel() { const ui = this.ui!; if (!this.open) { ui.panel(); return; } const D = this.def, c = choose<StormId>((Object.keys(STORMS) as StormId[]).map((k) => [k, STORMS[k].name]), this.id, (k) => this.onJump(k)); c.box.classList.add('one'); const s = slider('Time in the storm', 0, D.secs, 0.5, this.t, (v) => { let i = 0; while (i < D.keys.length - 1 && v >= D.keys[i + 1][0]) i++; return D.keys[i][1]; }, (v) => this.seek(v)); this.set = s.set; const w = choose<number>([[0, 'Hold this moment'], [1, 'Normal'], [2.5, 'Fast']], this.speed, (v) => { this.speed = v; }); ui.panel(h('p', 'Which storm', { className: 'cap' }), c.box, s.box, w.box); }
-  mount(ui: PlayUi) { this.ui = ui; this.go(this.id); ui.dock([{ text: 'Storm and time', icon: 'cloud', run: () => { this.open = !this.open; this.panel(); }, on: () => this.open }, { text: 'Look at it', icon: 'search', run: () => { const f = this.id === 'tornado' && this.now.fun > 0.1 ? Math.atan2(-(this.fun.x - this.pos.x), -(this.fun.z - this.pos.z)) : this.id === 'tornado' ? 0.7 : 0; this.yawT = f; this.pitchT = 0.16; } }, { text: 'Start again', run: () => { this.go(this.id); if (this.open) this.panel(); } }]); this.panel(); }
-  hud(ui: PlayUi) { const W = this.wind.length(), b = W < 5 ? 'calm' : W < 14 ? 'windy' : W < 25 ? 'storm' : W < 33 ? 'violent storm' : 'hurricane force'; ui.data([['Wind', `${Math.round((W * 3.6) / 5) * 5} km/h, ${b}`], ...(this.id === 'tornado' && this.now.fun > 0.3 ? [['Tornado', `${Math.round(Math.hypot(this.pos.x - this.fun.x, this.pos.z - this.fun.z) / 10) * 10} m away`] as [string, string]] : [])]); if (this.open && document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.t); if (this.open) { const on = document.querySelector<HTMLElement>('#pSide .seg [aria-pressed=true]'); if (on && on.dataset.v !== this.id) this.panel(); } }
+  private panel() {
+    const ui = this.ui!;
+    if (!this.open) {
+      ui.panel();
+      return;
+    }
+    const D = this.def,
+      c = choose<StormId>(
+        (Object.keys(STORMS) as StormId[]).map((k) => [k, STORMS[k].name]),
+        this.id,
+        (k) => this.onJump(k),
+      );
+    c.box.classList.add('one');
+    const s = slider(
+      'Time in the storm',
+      0,
+      D.secs,
+      0.5,
+      this.t,
+      (v) => {
+        let i = 0;
+        while (i < D.keys.length - 1 && v >= D.keys[i + 1][0]) i++;
+        return D.keys[i][1];
+      },
+      (v) => this.seek(v),
+    );
+    this.set = s.set;
+    const w = choose<number>(
+      [
+        [0, 'Hold this moment'],
+        [1, 'Normal'],
+        [2.5, 'Fast'],
+      ],
+      this.speed,
+      (v) => {
+        this.speed = v;
+      },
+    );
+    ui.panel(h('p', 'Which storm', { className: 'cap' }), c.box, s.box, w.box);
+  }
+  mount(ui: PlayUi) {
+    this.ui = ui;
+    this.go(this.id);
+    ui.dock([
+      {
+        text: 'Storm and time',
+        icon: 'cloud',
+        run: () => {
+          this.open = !this.open;
+          this.panel();
+        },
+        on: () => this.open,
+      },
+      {
+        text: 'Look at it',
+        icon: 'search',
+        run: () => {
+          const f =
+            this.id === 'tornado' && this.now.fun > 0.1
+              ? Math.atan2(-(this.fun.x - this.pos.x), -(this.fun.z - this.pos.z))
+              : this.id === 'tornado'
+                ? 0.7
+                : 0;
+          this.yawT = f;
+          this.pitchT = 0.16;
+        },
+      },
+      {
+        text: 'Start again',
+        run: () => {
+          this.go(this.id);
+          if (this.open) this.panel();
+        },
+      },
+    ]);
+    this.panel();
+  }
+  hud(ui: PlayUi) {
+    const W = this.wind.length(),
+      b = W < 5 ? 'calm' : W < 14 ? 'windy' : W < 25 ? 'storm' : W < 33 ? 'violent storm' : 'hurricane force';
+    ui.data([
+      ['Wind', `${Math.round((W * 3.6) / 5) * 5} km/h, ${b}`],
+      ...(this.id === 'tornado' && this.now.fun > 0.3
+        ? [
+            [
+              'Tornado',
+              `${Math.round(Math.hypot(this.pos.x - this.fun.x, this.pos.z - this.fun.z) / 10) * 10} m away`,
+            ] as [string, string],
+          ]
+        : []),
+    ]);
+    if (this.open && document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.t);
+    if (this.open) {
+      const on = document.querySelector<HTMLElement>('#pSide .seg [aria-pressed=true]');
+      if (on && on.dataset.v !== this.id) this.panel();
+    }
+  }
 }
 const FRAG = /* glsl */ `
 uniform sampler3D tCl; uniform sampler2D tG; uniform vec4 uW,uX,uF,uFl; uniform vec3 uSun,uWd; uniform float uMode,uFr;

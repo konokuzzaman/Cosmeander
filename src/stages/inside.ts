@@ -4,50 +4,354 @@ import { INTERIORS } from '../data/interiors';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 /** Kind of stuff in each layer: 0 crust, 1 slow hot rock, 2 liquid metal, 3 solid metal, 4 gas, 5 metallic hydrogen, 6 fuzzy core, 7 hot dense fluid, 8 boiling gas of the Sun, 9 light leaking out, 10 fusion */
-type Way = { stuff: number[]; tex?: string; air: [number, number, number]; field: number; tilt: number; quake?: boolean; name: string; at: [depth: number, celsius: number, gpa: number][] };
+type Way = {
+  stuff: number[];
+  tex?: string;
+  air: [number, number, number];
+  field: number;
+  tilt: number;
+  quake?: boolean;
+  name: string;
+  at: [depth: number, celsius: number, gpa: number][];
+};
 /** Depth as a share of the way down, with temperature and pressure. Rounded from published models; the deeper, the less certain. */
 export const WAYS: Record<string, Way> = {
-  sun: { name: 'The Sun', stuff: [8, 9, 10], tex: 'sun', air: [1, 0.45, 0.12], field: 0.7, tilt: 7, at: [[0, 5500, 1e-5], [0.05, 3e5, 4], [0.287, 2e6, 5600], [0.5, 3.9e6, 6e5], [0.75, 7.5e6, 5e6], [1, 1.57e7, 2.5e7]] },
-  mercury: { name: 'Mercury', stuff: [1, 2, 3], tex: 'mercury', air: [0, 0, 0], field: 0.25, tilt: 0, at: [[0, 167, 0], [0.17, 1650, 5.5], [0.59, 2000, 28], [1, 2200, 40]] },
-  venus: { name: 'Venus', stuff: [0, 1, 2], air: [0.9, 0.62, 0.25], field: 0, tilt: 0, at: [[0, 464, 0.0093], [0.006, 1000, 1], [0.1, 1650, 20], [0.47, 3600, 115], [1, 5000, 280]] },
-  earth: { name: 'Earth', stuff: [0, 1, 1, 2, 3], tex: 'earth', air: [0.25, 0.5, 1], field: 1, tilt: 10, quake: true, at: [[0, 15, 0.0001], [0.0055, 600, 1], [0.1036, 1600, 24], [0.44, 2700, 125], [0.454, 3800, 136], [0.808, 5200, 329], [1, 5400, 364]] },
-  mars: { name: 'Mars', stuff: [0, 1, 2, 2, 3], tex: 'mars', air: [0.55, 0.3, 0.18], field: 0, tilt: 0, quake: true, at: [[0, -63, 0.000001], [0.015, 500, 0.6], [0.45, 1700, 18], [0.51, 1900, 20], [1, 2200, 40]] },
-  jupiter: { name: 'Jupiter', stuff: [4, 5, 6], tex: 'jupiter', air: [0.7, 0.55, 0.4], field: 1.6, tilt: 10, at: [[0, -108, 0.0001], [0.01, 700, 0.6], [0.2, 5500, 200], [0.53, 13000, 1700], [1, 20000, 4000]] },
-  saturn: { name: 'Saturn', stuff: [4, 5, 6], tex: 'saturn', air: [0.7, 0.6, 0.35], field: 1.2, tilt: 0, at: [[0, -139, 0.0001], [0.02, 700, 0.5], [0.38, 5300, 200], [0.43, 6000, 280], [1, 11000, 1200]] },
-  uranus: { name: 'Uranus', stuff: [4, 7, 1], tex: 'uranus', air: [0.4, 0.75, 0.8], field: 1, tilt: 59, at: [[0, -197, 0.0001], [0.2, 2200, 20], [0.8, 4700, 450], [1, 5500, 800]] },
-  neptune: { name: 'Neptune', stuff: [4, 7, 1], tex: 'neptune', air: [0.25, 0.42, 1], field: 1, tilt: 47, at: [[0, -201, 0.0001], [0.19, 2300, 20], [0.72, 4600, 420], [1, 5100, 750]] },
+  sun: {
+    name: 'The Sun',
+    stuff: [8, 9, 10],
+    tex: 'sun',
+    air: [1, 0.45, 0.12],
+    field: 0.7,
+    tilt: 7,
+    at: [
+      [0, 5500, 1e-5],
+      [0.05, 3e5, 4],
+      [0.287, 2e6, 5600],
+      [0.5, 3.9e6, 6e5],
+      [0.75, 7.5e6, 5e6],
+      [1, 1.57e7, 2.5e7],
+    ],
+  },
+  mercury: {
+    name: 'Mercury',
+    stuff: [1, 2, 3],
+    tex: 'mercury',
+    air: [0, 0, 0],
+    field: 0.25,
+    tilt: 0,
+    at: [
+      [0, 167, 0],
+      [0.17, 1650, 5.5],
+      [0.59, 2000, 28],
+      [1, 2200, 40],
+    ],
+  },
+  venus: {
+    name: 'Venus',
+    stuff: [0, 1, 2],
+    air: [0.9, 0.62, 0.25],
+    field: 0,
+    tilt: 0,
+    at: [
+      [0, 464, 0.0093],
+      [0.006, 1000, 1],
+      [0.1, 1650, 20],
+      [0.47, 3600, 115],
+      [1, 5000, 280],
+    ],
+  },
+  earth: {
+    name: 'Earth',
+    stuff: [0, 1, 1, 2, 3],
+    tex: 'earth',
+    air: [0.25, 0.5, 1],
+    field: 1,
+    tilt: 10,
+    quake: true,
+    at: [
+      [0, 15, 0.0001],
+      [0.0055, 600, 1],
+      [0.1036, 1600, 24],
+      [0.44, 2700, 125],
+      [0.454, 3800, 136],
+      [0.808, 5200, 329],
+      [1, 5400, 364],
+    ],
+  },
+  mars: {
+    name: 'Mars',
+    stuff: [0, 1, 2, 2, 3],
+    tex: 'mars',
+    air: [0.55, 0.3, 0.18],
+    field: 0,
+    tilt: 0,
+    quake: true,
+    at: [
+      [0, -63, 0.000001],
+      [0.015, 500, 0.6],
+      [0.45, 1700, 18],
+      [0.51, 1900, 20],
+      [1, 2200, 40],
+    ],
+  },
+  jupiter: {
+    name: 'Jupiter',
+    stuff: [4, 5, 6],
+    tex: 'jupiter',
+    air: [0.7, 0.55, 0.4],
+    field: 1.6,
+    tilt: 10,
+    at: [
+      [0, -108, 0.0001],
+      [0.01, 700, 0.6],
+      [0.2, 5500, 200],
+      [0.53, 13000, 1700],
+      [1, 20000, 4000],
+    ],
+  },
+  saturn: {
+    name: 'Saturn',
+    stuff: [4, 5, 6],
+    tex: 'saturn',
+    air: [0.7, 0.6, 0.35],
+    field: 1.2,
+    tilt: 0,
+    at: [
+      [0, -139, 0.0001],
+      [0.02, 700, 0.5],
+      [0.38, 5300, 200],
+      [0.43, 6000, 280],
+      [1, 11000, 1200],
+    ],
+  },
+  uranus: {
+    name: 'Uranus',
+    stuff: [4, 7, 1],
+    tex: 'uranus',
+    air: [0.4, 0.75, 0.8],
+    field: 1,
+    tilt: 59,
+    at: [
+      [0, -197, 0.0001],
+      [0.2, 2200, 20],
+      [0.8, 4700, 450],
+      [1, 5500, 800],
+    ],
+  },
+  neptune: {
+    name: 'Neptune',
+    stuff: [4, 7, 1],
+    tex: 'neptune',
+    air: [0.25, 0.42, 1],
+    field: 1,
+    tilt: 47,
+    at: [
+      [0, -201, 0.0001],
+      [0.19, 2300, 20],
+      [0.72, 4600, 420],
+      [1, 5100, 750],
+    ],
+  },
 };
-const T = new THREE.Vector3(), F = new THREE.Vector3(), G = new THREE.Vector3(), EL = 0.36;
+const T = new THREE.Vector3(),
+  F = new THREE.Vector3(),
+  G = new THREE.Vector3(),
+  EL = 0.36;
 
 /** One world cut open, and a slow trip along the cut, from the surface to the centre. */
 export class Inside extends QuadStage {
-  id = ''; depth = 0; goal = 0; falling = false; field = false; onChange: () => void = () => {}; private yaw = 0.72; private pitch = 0.3; private yawT = 0.72; private pitchT = 0.3; private zoom = 1; private zoomT = 1; private k = 0; private f = 0; private quakeAt = -1; private maps = new Map<string, THREE.Texture>(); private white: THREE.DataTexture; private clock = 0;
+  id = '';
+  depth = 0;
+  goal = 0;
+  falling = false;
+  field = false;
+  onChange: () => void = () => {};
+  private yaw = 0.72;
+  private pitch = 0.3;
+  private yawT = 0.72;
+  private pitchT = 0.3;
+  private zoom = 1;
+  private zoomT = 1;
+  private k = 0;
+  private f = 0;
+  private quakeAt = -1;
+  private maps = new Map<string, THREE.Texture>();
+  private white: THREE.DataTexture;
+  private clock = 0;
   constructor(noise: THREE.Data3DTexture, sky: THREE.CubeTexture) {
-    super(); this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.white.needsUpdate = true; this.camera.near = 0.01; this.bloom = 0.5; this.resolution = 0.9; this.blend = 0.55;
-    Object.assign(this.u, { tMap: { value: this.white }, uR: { value: new Float32Array(5) }, uK: { value: new Int32Array(5) }, uC: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uN: { value: 3 }, uAir: { value: new THREE.Vector3() }, uStar: { value: 0 }, uHasMap: { value: 1 }, uOpen: { value: 0 }, uField: { value: 0 }, uTilt: { value: 0 }, uWave: { value: -1 }, uMark: { value: new THREE.Vector3() }, uMarkK: { value: 0 }, uLiquid: { value: 0 }, uSun: { value: new THREE.Vector3(0.62, 0.42, 0.66).normalize() } });
-    this.u.tN.value = noise; this.u.tSky.value = sky; this.quad.material = this.material(FRAG); this.camera.fov = 40;
+    super();
+    this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    this.white.needsUpdate = true;
+    this.camera.near = 0.01;
+    this.bloom = 0.5;
+    this.resolution = 0.9;
+    this.blend = 0.55;
+    Object.assign(this.u, {
+      tMap: { value: this.white },
+      uR: { value: new Float32Array(5) },
+      uK: { value: new Int32Array(5) },
+      uC: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) },
+      uN: { value: 3 },
+      uAir: { value: new THREE.Vector3() },
+      uStar: { value: 0 },
+      uHasMap: { value: 1 },
+      uOpen: { value: 0 },
+      uField: { value: 0 },
+      uTilt: { value: 0 },
+      uWave: { value: -1 },
+      uMark: { value: new THREE.Vector3() },
+      uMarkK: { value: 0 },
+      uLiquid: { value: 0 },
+      uSun: { value: new THREE.Vector3(0.62, 0.42, 0.66).normalize() },
+    });
+    this.u.tN.value = noise;
+    this.u.tSky.value = sky;
+    this.quad.material = this.material(FRAG);
+    this.camera.fov = 40;
   }
-  get way() { return WAYS[this.id]; } get layers() { return INTERIORS[this.id].layers; } get R() { return this.layers[0][1]; }
+  get way() {
+    return WAYS[this.id];
+  }
+  get layers() {
+    return INTERIORS[this.id].layers;
+  }
+  get R() {
+    return this.layers[0][1];
+  }
   open(id: string) {
-    this.id = id; this.depth = this.goal = 0; this.k = 0; this.falling = false; this.zoom = this.zoomT = 1; this.quakeAt = -1; this.yaw = this.yawT = 0.72; this.pitch = this.pitchT = 0.3; const u = this.u, w = this.way, L = this.layers, c = new THREE.Color(); this.fresh = true;
-    L.forEach(([, km, col], i) => { (u.uR.value as Float32Array)[i] = km / this.R; (u.uK.value as Int32Array)[i] = w.stuff[i]; c.set(col); (u.uC.value as THREE.Vector3[])[i].set(c.r, c.g, c.b); }); u.uN.value = L.length; u.uAir.value.set(...w.air); u.uStar.value = id === 'sun' ? 1 : 0; u.uTilt.value = (w.tilt * Math.PI) / 180; const lq = w.stuff.indexOf(2); u.uLiquid.value = lq >= 0 ? L[lq][1] / this.R : 0;
-    u.uHasMap.value = w.tex ? 1 : 0; if (w.tex) { let t = this.maps.get(w.tex); if (!t) { t = new THREE.TextureLoader().load(`./textures/${w.tex}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; this.maps.set(w.tex, t); } u.tMap.value = t; } else u.tMap.value = this.white; if (!w.field) this.field = false; this.onChange();
+    this.id = id;
+    this.depth = this.goal = 0;
+    this.k = 0;
+    this.falling = false;
+    this.zoom = this.zoomT = 1;
+    this.quakeAt = -1;
+    this.yaw = this.yawT = 0.72;
+    this.pitch = this.pitchT = 0.3;
+    const u = this.u,
+      w = this.way,
+      L = this.layers,
+      c = new THREE.Color();
+    this.fresh = true;
+    L.forEach(([, km, col], i) => {
+      (u.uR.value as Float32Array)[i] = km / this.R;
+      (u.uK.value as Int32Array)[i] = w.stuff[i];
+      c.set(col);
+      (u.uC.value as THREE.Vector3[])[i].set(c.r, c.g, c.b);
+    });
+    u.uN.value = L.length;
+    u.uAir.value.set(...w.air);
+    u.uStar.value = id === 'sun' ? 1 : 0;
+    u.uTilt.value = (w.tilt * Math.PI) / 180;
+    const lq = w.stuff.indexOf(2);
+    u.uLiquid.value = lq >= 0 ? L[lq][1] / this.R : 0;
+    u.uHasMap.value = w.tex ? 1 : 0;
+    if (w.tex) {
+      let t = this.maps.get(w.tex);
+      if (!t) {
+        t = new THREE.TextureLoader().load(`./textures/${w.tex}.jpg`);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = THREE.RepeatWrapping;
+        t.anisotropy = 8;
+        this.maps.set(w.tex, t);
+      }
+      u.tMap.value = t;
+    } else u.tMap.value = this.white;
+    if (!w.field) this.field = false;
+    this.onChange();
   }
   /** Which layer we are in, how deep, how hot and under what pressure. */
-  get here() { const d = this.depth, L = this.layers, r = (1 - d) * this.R; let i = 0; for (let k = 0; k < L.length; k++) if (r <= L[k][1] + 1e-6) i = k; const A = this.way.at; let j = 0; while (j < A.length - 2 && A[j + 1][0] < d) j++; const [d0, t0, p0] = A[j], [d1, t1, p1] = A[j + 1], f = clamp((d - d0) / (d1 - d0), 0, 1); return { layer: i, km: d * this.R, c: this.id === 'sun' ? Math.exp(lerp(Math.log(t0), Math.log(t1), f)) : lerp(t0, t1, f), gpa: Math.exp(lerp(Math.log(Math.max(p0, 1e-7)), Math.log(p1), Math.pow(f, 0.6))) }; }
-  quake() { this.quakeAt = this.clock; }
-  drag(dx: number, dy: number) { this.yawT = clamp(this.yawT - dx * 0.006, 0.12, 1.45); this.pitchT = clamp(this.pitchT + dy * 0.005, -0.9, 1.1); }
-  wheel(d: number) { this.zoomT = clamp(this.zoomT * Math.exp(d * 0.0011), 0.3, 1.5); }
-  private at(r: number, out: THREE.Vector3) { return out.set(Math.cos(EL) * r, Math.sin(EL) * r, 0); }
+  get here() {
+    const d = this.depth,
+      L = this.layers,
+      r = (1 - d) * this.R;
+    let i = 0;
+    for (let k = 0; k < L.length; k++) if (r <= L[k][1] + 1e-6) i = k;
+    const A = this.way.at;
+    let j = 0;
+    while (j < A.length - 2 && A[j + 1][0] < d) j++;
+    const [d0, t0, p0] = A[j],
+      [d1, t1, p1] = A[j + 1],
+      f = clamp((d - d0) / (d1 - d0), 0, 1);
+    return {
+      layer: i,
+      km: d * this.R,
+      c: this.id === 'sun' ? Math.exp(lerp(Math.log(t0), Math.log(t1), f)) : lerp(t0, t1, f),
+      gpa: Math.exp(lerp(Math.log(Math.max(p0, 1e-7)), Math.log(p1), Math.pow(f, 0.6))),
+    };
+  }
+  quake() {
+    this.quakeAt = this.clock;
+  }
+  drag(dx: number, dy: number) {
+    this.yawT = clamp(this.yawT - dx * 0.006, 0.12, 1.45);
+    this.pitchT = clamp(this.pitchT + dy * 0.005, -0.9, 1.1);
+  }
+  wheel(d: number) {
+    this.zoomT = clamp(this.zoomT * Math.exp(d * 0.0011), 0.3, 1.5);
+  }
+  private at(r: number, out: THREE.Vector3) {
+    return out.set(Math.cos(EL) * r, Math.sin(EL) * r, 0);
+  }
   update(dt: number, time: number) {
-    if (!this.id) return; this.clock += dt; if (this.falling) { this.goal = Math.min(1, this.goal + dt / 42); if (this.goal >= 1) this.falling = false; this.onChange(); } this.depth += (this.goal - this.depth) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(this.goal - this.depth) < 1e-5) this.depth = this.goal;
-    const e = 1 - Math.exp(-dt * 6); this.yaw += (this.yawT - this.yaw) * e; this.pitch += (this.pitchT - this.pitch) * e; this.zoom += (this.zoomT - this.zoom) * e; this.k += ((this.goal > 0.0005 ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 1.5)); const k = smoothstep(this.k, 0, 1), u = this.u; this.f += ((this.field ? 1 : 0) - this.f) * (1 - Math.exp(-dt * 2));
-    const r = 1 - this.depth, wide = this.camera.aspect < 0.9 ? 1.7 : 1, far = 3.9 * this.zoom * wide * (1 + 0.55 * this.f * (1 - k)), close = lerp(0.62, 0.85, smoothstep(this.depth, 0.6, 1)) * this.zoom * wide, dist = Math.exp(lerp(Math.log(far), Math.log(close), k)), yaw = lerp(this.yaw, (this.yaw - 0.72) * 0.7 + 0.22, k), pitch = lerp(this.pitch, (this.pitch - 0.3) * 0.7 + 0.12, k);
-    this.at(r, T).multiplyScalar(k); F.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); this.camera.position.copy(T).addScaledVector(F, dist); this.camera.up.set(-Math.sin(EL) * 0.35 * k * 0, 1, 0); this.camera.lookAt(T);
-    const last = this.layers[this.layers.length - 1][1] / this.R; u.uOpen.value = smoothstep(this.depth, 1 - last - 0.06, 1 - last + 0.04) * k; u.uField.value = this.f * (this.way.field || 0); u.uWave.value = this.quakeAt < 0 ? -1 : (this.clock - this.quakeAt) * 0.17; if (u.uWave.value > 3.4) this.quakeAt = -1; u.uMark.value.copy(this.at(r, G)).setZ(0.004); u.uMarkK.value = k; this.aim(dt, time);
+    if (!this.id) return;
+    this.clock += dt;
+    if (this.falling) {
+      this.goal = Math.min(1, this.goal + dt / 42);
+      if (this.goal >= 1) this.falling = false;
+      this.onChange();
+    }
+    this.depth += (this.goal - this.depth) * (1 - Math.exp(-dt * 3.5));
+    if (Math.abs(this.goal - this.depth) < 1e-5) this.depth = this.goal;
+    const e = 1 - Math.exp(-dt * 6);
+    this.yaw += (this.yawT - this.yaw) * e;
+    this.pitch += (this.pitchT - this.pitch) * e;
+    this.zoom += (this.zoomT - this.zoom) * e;
+    this.k += ((this.goal > 0.0005 ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 1.5));
+    const k = smoothstep(this.k, 0, 1),
+      u = this.u;
+    this.f += ((this.field ? 1 : 0) - this.f) * (1 - Math.exp(-dt * 2));
+    const r = 1 - this.depth,
+      wide = this.camera.aspect < 0.9 ? 1.7 : 1,
+      far = 3.9 * this.zoom * wide * (1 + 0.55 * this.f * (1 - k)),
+      close = lerp(0.62, 0.85, smoothstep(this.depth, 0.6, 1)) * this.zoom * wide,
+      dist = Math.exp(lerp(Math.log(far), Math.log(close), k)),
+      yaw = lerp(this.yaw, (this.yaw - 0.72) * 0.7 + 0.22, k),
+      pitch = lerp(this.pitch, (this.pitch - 0.3) * 0.7 + 0.12, k);
+    this.at(r, T).multiplyScalar(k);
+    F.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    this.camera.position.copy(T).addScaledVector(F, dist);
+    this.camera.up.set(-Math.sin(EL) * 0.35 * k * 0, 1, 0);
+    this.camera.lookAt(T);
+    const last = this.layers[this.layers.length - 1][1] / this.R;
+    u.uOpen.value = smoothstep(this.depth, 1 - last - 0.06, 1 - last + 0.04) * k;
+    u.uField.value = this.f * (this.way.field || 0);
+    u.uWave.value = this.quakeAt < 0 ? -1 : (this.clock - this.quakeAt) * 0.17;
+    if (u.uWave.value > 3.4) this.quakeAt = -1;
+    u.uMark.value.copy(this.at(r, G)).setZ(0.004);
+    u.uMarkK.value = k;
+    this.aim(dt, time);
   }
   /** Where to write the names of the layers, in shares of the window. */
-  labels() { const L = this.layers, k = 1 - smoothstep(this.k, 0.02, 0.4), out: { t: string; x: number; y: number; o: number }[] = []; if (k <= 0) return out; L.forEach(([n, km], i) => { const lo = L[i + 1]?.[1] ?? 0, last = i === L.length - 1, m = last ? 0.0 : (km + Math.max(lo, 0)) / 2 / this.R, a = 0.08 + i * 0.36; T.set(Math.cos(a) * m, Math.sin(a) * m, last ? lo : 0.01); if (last) T.set(0.35, 0.1, 0.5).normalize().multiplyScalar(km / this.R); T.project(this.camera); out.push({ t: n, x: (T.x - this.shift * 2) * 0.5 + 0.5, y: 0.5 - T.y * 0.5, o: k }); }); return out; }
+  labels() {
+    const L = this.layers,
+      k = 1 - smoothstep(this.k, 0.02, 0.4),
+      out: { t: string; x: number; y: number; o: number }[] = [];
+    if (k <= 0) return out;
+    L.forEach(([n, km], i) => {
+      const lo = L[i + 1]?.[1] ?? 0,
+        last = i === L.length - 1,
+        m = last ? 0.0 : (km + Math.max(lo, 0)) / 2 / this.R,
+        a = 0.08 + i * 0.36;
+      T.set(Math.cos(a) * m, Math.sin(a) * m, last ? lo : 0.01);
+      if (last)
+        T.set(0.35, 0.1, 0.5)
+          .normalize()
+          .multiplyScalar(km / this.R);
+      T.project(this.camera);
+      out.push({ t: n, x: (T.x - this.shift * 2) * 0.5 + 0.5, y: 0.5 - T.y * 0.5, o: k });
+    });
+    return out;
+  }
 }
 
 const FRAG = /* glsl */ `

@@ -1,6 +1,28 @@
 import { heat, type Exo, type Skin, type SystemDef } from '../data/systems';
-const h = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', o: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) => { const n = Object.assign(document.createElement(tag), { textContent: text }, o); n.append(...kids); return n; };
-const GASES = new Set<Skin>(['gas', 'hot', 'neptune', 'puff', 'iron', 'mirror', 'sand', 'ember', 'dive', 'steam', 'cloud']), BARE = new Set<Skin>(['dead', 'metal']);
+const h = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text = '',
+  o: Partial<HTMLElementTagNameMap[K]> = {},
+  ...kids: (Node | string)[]
+) => {
+  const n = Object.assign(document.createElement(tag), { textContent: text }, o);
+  n.append(...kids);
+  return n;
+};
+const GASES = new Set<Skin>([
+    'gas',
+    'hot',
+    'neptune',
+    'puff',
+    'iron',
+    'mirror',
+    'sand',
+    'ember',
+    'dive',
+    'steam',
+    'cloud',
+  ]),
+  BARE = new Set<Skin>(['dead', 'metal']);
 
 // --- the sky over a planet of another star ------------------------------------
 const VIEW = `precision highp float; uniform vec2 uR; uniform float uT,uHaze,uGas,uBare,uSea,uLava,uSeed,uIce; uniform vec3 uL,uLC,uUp,uLow,uA,uB,uC; uniform vec4 uS[3]; uniform vec3 uSC[3]; uniform vec4 uP[7]; uniform vec3 uPA[7],uPB[7]; uniform int uNS,uNP;
@@ -18,27 +40,305 @@ void main(){ vec2 u=(gl_FragCoord.xy-.5*uR)/uR.x; vec3 d=normalize(vec3(u.x,u.y+
   for(int i=0;i<3;i++){ if(i>=uNS) break; vec4 P=uS[i]; vec2 v=u-P.xy; float r=length(v)/P.z, k=P.z/px, mu=sqrt(max(1.-r*r,0.)); float spot=smoothstep(.60,.72,fb(v/P.z*2.2+float(i)*3.+4.,5)); vec3 col=pow(uSC[i],vec3(2.1))*(.35+.75*pow(mu,.6))*(1.-spot*.5)*1.6+.03; c=mix(c,col,smoothstep(1.+1./k,1.-1./k,r)); S+=pow(uSC[i],vec3(1.3))*P.w*(exp(-max(r-1.,0.)*2.4)*.30*step(1.,r)+.0010/(dot(v,v)+.0009))*(uBare>.5?.35:1.); } c+=S; }
  c=c*1.5; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(.4545)); gl_FragColor=vec4(c+(h(gl_FragCoord.xy)-.5)/255.,1.); }`;
 export function theirSky(page: HTMLElement, d: SystemDef, first: Exo) {
-  let p = first, raf = 0; const wrap = h('div', '', { className: 'skybox' }), cv = h('canvas', '', { className: 'play sky' }), us = h('i'), tags = h('div'), note = h('p'), row = h('div', '', { className: 'row' }); cv.setAttribute('aria-label', 'The sky over this planet'); wrap.append(cv, h('span', '', {}, us, 'Our Sun, as we see it'), tags);
-  const g = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true }); let U: (n: string) => WebGLUniformLocation | null = () => null; if (g) { const sh = (k: number, s: string) => { const o = g.createShader(k)!; g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); return o; }, pr = g.createProgram()!; g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, VIEW)); g.linkProgram(pr); g.useProgram(pr); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, 'a'); g.vertexAttribPointer(g.getAttribLocation(pr, 'a'), 2, g.FLOAT, false, 0, 0); U = (n) => g.getUniformLocation(pr, n); }
-  const deg = (r: number, a: number) => 2 * Math.asin(Math.min(0.98, (r * 0.00465) / a)) * 57.2958, WIDE = 62, lin = (c: string) => [1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2); let sun = [0.12, 0.05];
+  let p = first,
+    raf = 0;
+  const wrap = h('div', '', { className: 'skybox' }),
+    cv = h('canvas', '', { className: 'play sky' }),
+    us = h('i'),
+    tags = h('div'),
+    note = h('p'),
+    row = h('div', '', { className: 'row' });
+  cv.setAttribute('aria-label', 'The sky over this planet');
+  wrap.append(cv, h('span', '', {}, us, 'Our Sun, as we see it'), tags);
+  const g = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  let U: (n: string) => WebGLUniformLocation | null = () => null;
+  if (g) {
+    const sh = (k: number, s: string) => {
+        const o = g.createShader(k)!;
+        g.shaderSource(o, s);
+        g.compileShader(o);
+        if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o));
+        return o;
+      },
+      pr = g.createProgram()!;
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }'));
+    g.attachShader(pr, sh(g.FRAGMENT_SHADER, VIEW));
+    g.linkProgram(pr);
+    g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.bindAttribLocation(pr, 0, 'a');
+    g.vertexAttribPointer(g.getAttribLocation(pr, 'a'), 2, g.FLOAT, false, 0, 0);
+    U = (n) => g.getUniformLocation(pr, n);
+  }
+  const deg = (r: number, a: number) => 2 * Math.asin(Math.min(0.98, (r * 0.00465) / a)) * 57.2958,
+    WIDE = 62,
+    lin = (c: string) => [1, 3, 5].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2);
+  let sun = [0.12, 0.05];
   const set = () => {
-    const S = d.suns[0], gas = GASES.has(p.skin), bare = BARE.has(p.skin) || (p.r < 0.7 && !gas), raw = heat(S.t), top = Math.max(...raw), light = raw.map((v) => v / top), L2 = light.map((v) => 0.35 + 0.65 * v), q = p.c.map(lin), lum = (S.r * S.r * (S.t / 5772) ** 4) / (p.a * p.a), day = 0.35 + 0.65 * Math.min(1, lum ** 0.3), mul = (a: number[], b: number[], k: number) => a.map((v, i) => v * b[i] * k), size = deg(S.r, p.a) / WIDE / 2, sy = Math.min(0.085, 0.12 - size * 0.2); sun = [0.13, sy];
-    const suns: number[][] = [[...sun, Math.max(size, 0.0012), size < 0.0012 ? 0.6 : 1]], sc = [light]; if (d.suns[1]) { const s = d.suns[1], pair = !d.apart && d.id !== 'alphacen'; suns.push(pair ? [sun[0] - Math.min(0.3, (((s.a ?? 0.1) + (S.a ?? 0)) / p.a) * 57.3 / WIDE), sun[1] + 0.012, Math.max(0.0012, deg(s.r, p.a) / WIDE / 2), 0.6] : [-0.2, 0.13, 0.0012, 0.16]); const c = heat(s.t), m = Math.max(...c); sc.push(c.map((v) => v / m)); if (d.suns[2]) { suns.push([-0.17, 0.142, 0.0011, 0.12]); sc.push(sc[1]); } }
-    const near = d.planets.filter((o) => o !== p).map((o, i) => { const gap = Math.abs(o.a - p.a), w = (2 * Math.atan((o.r * 6371) / (gap * 1.496e8)) * 57.3) / WIDE / 2; return { o, x: -0.43 + ((i * 0.137 + 0.04) % 0.46), y: 0.02 + ((i * 0.061 + 0.03) % 0.13), w: Math.max(w, 0.0008), ph: o.a < p.a ? 2.1 : 0.7 }; }).slice(0, 7);
-    tags.replaceChildren(...near.filter((o) => o.w > 0.0012).map(({ o, x, y, w }) => { const n = h('span', o.name.replace(d.name, '').trim() || o.name); n.style.cssText = `left:calc(${(x + 0.5 + w) * 100}% + 5px);top:calc(50% - ${(y * 100).toFixed(2)}cqw - 9px)`; return n; }));
-    if (!g) return; const f = (n: string, v: number) => g.uniform1f(U(n), v), v3 = (n: string, v: number[]) => g.uniform3f(U(n), v[0], v[1], v[2]), hot = p.skin === 'lava', haze = gas ? mul(q[1], L2, 0.24 * day) : hot ? [0.16, 0.05, 0.022] : mul([0.62, 0.68, 0.78], L2, 0.34 * day), up = gas ? mul(q[2], L2, 0.30 * day) : hot ? [0.05, 0.018, 0.012] : mul([0.05, 0.16, 0.5], L2, 0.6 * day);
-    f('uGas', gas ? 1 : 0); f('uBare', bare ? 1 : 0); f('uSea', p.skin === 'ocean' || p.skin === 'eye' ? 1 : 0); f('uLava', hot ? 1 : 0); f('uIce', p.skin === 'ice' ? 1 : 0); f('uSeed', (p.a * 3.7 + p.r * 1.31 + d.ly * 0.013) % 7); f('uHaze', gas ? 0.019 : hot ? 0.006 : 0.0048); v3('uLC', L2.map((v) => v * (0.55 + 0.6 * day))); v3('uUp', bare ? [0, 0, 0] : up); v3('uLow', bare ? [0, 0, 0] : haze); const mix = q[0].map((v, i) => v * 0.7 + 0.3 * ((q[0][0] + q[0][1] + q[0][2]) / 3) * (i === 0 ? 1.1 : 1)); v3('uA', mix); v3('uB', q[1]); v3('uC', q[2]); const l = [sun[0], Math.max(0.06, sun[1] + 0.115), -0.832], ln = Math.hypot(...l); v3('uL', l.map((v) => v / ln)); g.uniform1i(U('uNS'), suns.length); g.uniform4fv(U('uS'), new Float32Array(12).map((_, i) => suns[i >> 2]?.[i % 4] ?? 0)); g.uniform3fv(U('uSC'), new Float32Array(9).map((_, i) => sc[Math.floor(i / 3)]?.[i % 3] ?? 0)); g.uniform1i(U('uNP'), near.length); g.uniform4fv(U('uP'), new Float32Array(28).map((_, i) => { const o = near[i >> 2]; return o ? [o.x, o.y, o.w, o.ph][i % 4] : 0; })); for (const [n, k] of [['uPA', 0], ['uPB', 1]] as const) g.uniform3fv(U(n), new Float32Array(21).map((_, i) => { const o = near[Math.floor(i / 3)]; return o ? lin(o.o.c[k])[i % 3] : 0; }));
+    const S = d.suns[0],
+      gas = GASES.has(p.skin),
+      bare = BARE.has(p.skin) || (p.r < 0.7 && !gas),
+      raw = heat(S.t),
+      top = Math.max(...raw),
+      light = raw.map((v) => v / top),
+      L2 = light.map((v) => 0.35 + 0.65 * v),
+      q = p.c.map(lin),
+      lum = (S.r * S.r * (S.t / 5772) ** 4) / (p.a * p.a),
+      day = 0.35 + 0.65 * Math.min(1, lum ** 0.3),
+      mul = (a: number[], b: number[], k: number) => a.map((v, i) => v * b[i] * k),
+      size = deg(S.r, p.a) / WIDE / 2,
+      sy = Math.min(0.085, 0.12 - size * 0.2);
+    sun = [0.13, sy];
+    const suns: number[][] = [[...sun, Math.max(size, 0.0012), size < 0.0012 ? 0.6 : 1]],
+      sc = [light];
+    if (d.suns[1]) {
+      const s = d.suns[1],
+        pair = !d.apart && d.id !== 'alphacen';
+      suns.push(
+        pair
+          ? [
+              sun[0] - Math.min(0.3, ((((s.a ?? 0.1) + (S.a ?? 0)) / p.a) * 57.3) / WIDE),
+              sun[1] + 0.012,
+              Math.max(0.0012, deg(s.r, p.a) / WIDE / 2),
+              0.6,
+            ]
+          : [-0.2, 0.13, 0.0012, 0.16],
+      );
+      const c = heat(s.t),
+        m = Math.max(...c);
+      sc.push(c.map((v) => v / m));
+      if (d.suns[2]) {
+        suns.push([-0.17, 0.142, 0.0011, 0.12]);
+        sc.push(sc[1]);
+      }
+    }
+    const near = d.planets
+      .filter((o) => o !== p)
+      .map((o, i) => {
+        const gap = Math.abs(o.a - p.a),
+          w = (2 * Math.atan((o.r * 6371) / (gap * 1.496e8)) * 57.3) / WIDE / 2;
+        return {
+          o,
+          x: -0.43 + ((i * 0.137 + 0.04) % 0.46),
+          y: 0.02 + ((i * 0.061 + 0.03) % 0.13),
+          w: Math.max(w, 0.0008),
+          ph: o.a < p.a ? 2.1 : 0.7,
+        };
+      })
+      .slice(0, 7);
+    tags.replaceChildren(
+      ...near
+        .filter((o) => o.w > 0.0012)
+        .map(({ o, x, y, w }) => {
+          const n = h('span', o.name.replace(d.name, '').trim() || o.name);
+          n.style.cssText = `left:calc(${(x + 0.5 + w) * 100}% + 5px);top:calc(50% - ${(y * 100).toFixed(2)}cqw - 9px)`;
+          return n;
+        }),
+    );
+    if (!g) return;
+    const f = (n: string, v: number) => g.uniform1f(U(n), v),
+      v3 = (n: string, v: number[]) => g.uniform3f(U(n), v[0], v[1], v[2]),
+      hot = p.skin === 'lava',
+      haze = gas
+        ? mul(q[1], L2, 0.24 * day)
+        : hot
+          ? [0.16, 0.05, 0.022]
+          : mul([0.62, 0.68, 0.78], L2, 0.34 * day),
+      up = gas
+        ? mul(q[2], L2, 0.3 * day)
+        : hot
+          ? [0.05, 0.018, 0.012]
+          : mul([0.05, 0.16, 0.5], L2, 0.6 * day);
+    f('uGas', gas ? 1 : 0);
+    f('uBare', bare ? 1 : 0);
+    f('uSea', p.skin === 'ocean' || p.skin === 'eye' ? 1 : 0);
+    f('uLava', hot ? 1 : 0);
+    f('uIce', p.skin === 'ice' ? 1 : 0);
+    f('uSeed', (p.a * 3.7 + p.r * 1.31 + d.ly * 0.013) % 7);
+    f('uHaze', gas ? 0.019 : hot ? 0.006 : 0.0048);
+    v3(
+      'uLC',
+      L2.map((v) => v * (0.55 + 0.6 * day)),
+    );
+    v3('uUp', bare ? [0, 0, 0] : up);
+    v3('uLow', bare ? [0, 0, 0] : haze);
+    const mix = q[0].map((v, i) => v * 0.7 + 0.3 * ((q[0][0] + q[0][1] + q[0][2]) / 3) * (i === 0 ? 1.1 : 1));
+    v3('uA', mix);
+    v3('uB', q[1]);
+    v3('uC', q[2]);
+    const l = [sun[0], Math.max(0.06, sun[1] + 0.115), -0.832],
+      ln = Math.hypot(...l);
+    v3(
+      'uL',
+      l.map((v) => v / ln),
+    );
+    g.uniform1i(U('uNS'), suns.length);
+    g.uniform4fv(
+      U('uS'),
+      new Float32Array(12).map((_, i) => suns[i >> 2]?.[i % 4] ?? 0),
+    );
+    g.uniform3fv(
+      U('uSC'),
+      new Float32Array(9).map((_, i) => sc[Math.floor(i / 3)]?.[i % 3] ?? 0),
+    );
+    g.uniform1i(U('uNP'), near.length);
+    g.uniform4fv(
+      U('uP'),
+      new Float32Array(28).map((_, i) => {
+        const o = near[i >> 2];
+        return o ? [o.x, o.y, o.w, o.ph][i % 4] : 0;
+      }),
+    );
+    for (const [n, k] of [
+      ['uPA', 0],
+      ['uPB', 1],
+    ] as const)
+      g.uniform3fv(
+        U(n),
+        new Float32Array(21).map((_, i) => {
+          const o = near[Math.floor(i / 3)];
+          return o ? lin(o.o.c[k])[i % 3] : 0;
+        }),
+      );
   };
-  let ms = 0, scale = 1, was = 0; const draw = (now: number) => { raf = requestAnimationFrame(draw); if (!g || now - was < 30) return; ms = ms * 0.9 + Math.min(200, now - was) * 0.1; was = now; if (ms > 60 && scale > 0.5) { scale -= 0.1; ms = 34; } const b = cv.getBoundingClientRect(), pr = Math.min(devicePixelRatio, 1.5) * scale, W = Math.round(b.width * pr), H = Math.round(b.height * pr); if (!W) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; g.viewport(0, 0, W, H); } g.uniform2f(U('uR'), W, H); g.uniform1f(U('uT'), now / 1000); g.drawArrays(g.TRIANGLES, 0, 3); us.style.width = us.style.height = `${(0.533 / WIDE) * b.width}px`; };
-  const say = () => { const k = deg(d.suns[0].r, p.a) / 0.533, lum = (d.suns[0].r ** 2 * (d.suns[0].t / 5772) ** 4) / p.a ** 2, l = `${k > 1.15 ? `The sun looks ${k > 10 ? Math.round(k) : k.toFixed(1)} times wider than ours` : k < 0.85 ? `The sun looks ${k < 0.1 ? 'like a bright point' : `${(1 / k).toFixed(1)} times smaller than ours`}` : 'The sun looks about as wide as ours'}, and brings ${lum > 1.15 ? `${lum > 10 ? Math.round(lum).toLocaleString('en') : lum.toFixed(1)} times as much light and heat` : lum < 0.85 ? `${Math.max(1, Math.round(lum * 100))}% of the light and heat` : 'about the same light and heat'}.`; note.textContent = `${l} ${p.p < 60 ? 'This world probably always turns the same side to it, so it never sets here.' : ''} ${GASES.has(p.skin) ? 'There may be no ground. This is a view from between the clouds.' : BARE.has(p.skin) ? 'With hardly any air, stars are out by day.' : ''}`.replace(/\s+/g, ' ').trim(); page.querySelector('h2')!.textContent = `The sky over ${p.name}`; for (const n of row.children) n.setAttribute('aria-pressed', String((n as HTMLElement).dataset.p === p.id)); set(); };
-  for (const o of d.planets) { const n = h('button', o.name.startsWith(d.name) && o.name.length > d.name.length ? o.name.slice(d.name.length).trim() : o.name, { onclick: () => { p = o; say(); } }); n.dataset.p = o.id; row.append(n); } if (d.planets.length < 2) row.hidden = true; page.append(h('h2', 'The sky'), row, wrap, note, h('p', 'The suns and planets have their true size in this sky, and we see the other planets at their closest. Ground, clouds and the colour of the air are imagined.', { className: 'soft' })); say(); raf = requestAnimationFrame(draw); return () => { cancelAnimationFrame(raf); g?.getExtension('WEBGL_lose_context')?.loseContext(); };
+  let ms = 0,
+    scale = 1,
+    was = 0;
+  const draw = (now: number) => {
+    raf = requestAnimationFrame(draw);
+    if (!g || now - was < 30) return;
+    ms = ms * 0.9 + Math.min(200, now - was) * 0.1;
+    was = now;
+    if (ms > 60 && scale > 0.5) {
+      scale -= 0.1;
+      ms = 34;
+    }
+    const b = cv.getBoundingClientRect(),
+      pr = Math.min(devicePixelRatio, 1.5) * scale,
+      W = Math.round(b.width * pr),
+      H = Math.round(b.height * pr);
+    if (!W) return;
+    if (cv.width !== W || cv.height !== H) {
+      cv.width = W;
+      cv.height = H;
+      g.viewport(0, 0, W, H);
+    }
+    g.uniform2f(U('uR'), W, H);
+    g.uniform1f(U('uT'), now / 1000);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    us.style.width = us.style.height = `${(0.533 / WIDE) * b.width}px`;
+  };
+  const say = () => {
+    const k = deg(d.suns[0].r, p.a) / 0.533,
+      lum = (d.suns[0].r ** 2 * (d.suns[0].t / 5772) ** 4) / p.a ** 2,
+      l = `${k > 1.15 ? `The sun looks ${k > 10 ? Math.round(k) : k.toFixed(1)} times wider than ours` : k < 0.85 ? `The sun looks ${k < 0.1 ? 'like a bright point' : `${(1 / k).toFixed(1)} times smaller than ours`}` : 'The sun looks about as wide as ours'}, and brings ${lum > 1.15 ? `${lum > 10 ? Math.round(lum).toLocaleString('en') : lum.toFixed(1)} times as much light and heat` : lum < 0.85 ? `${Math.max(1, Math.round(lum * 100))}% of the light and heat` : 'about the same light and heat'}.`;
+    note.textContent =
+      `${l} ${p.p < 60 ? 'This world probably always turns the same side to it, so it never sets here.' : ''} ${GASES.has(p.skin) ? 'There may be no ground. This is a view from between the clouds.' : BARE.has(p.skin) ? 'With hardly any air, stars are out by day.' : ''}`
+        .replace(/\s+/g, ' ')
+        .trim();
+    page.querySelector('h2')!.textContent = `The sky over ${p.name}`;
+    for (const n of row.children)
+      n.setAttribute('aria-pressed', String((n as HTMLElement).dataset.p === p.id));
+    set();
+  };
+  for (const o of d.planets) {
+    const n = h(
+      'button',
+      o.name.startsWith(d.name) && o.name.length > d.name.length
+        ? o.name.slice(d.name.length).trim()
+        : o.name,
+      {
+        onclick: () => {
+          p = o;
+          say();
+        },
+      },
+    );
+    n.dataset.p = o.id;
+    row.append(n);
+  }
+  if (d.planets.length < 2) row.hidden = true;
+  page.append(
+    h('h2', 'The sky'),
+    row,
+    wrap,
+    note,
+    h(
+      'p',
+      'The suns and planets have their true size in this sky, and we see the other planets at their closest. Ground, clouds and the colour of the air are imagined.',
+      { className: 'soft' },
+    ),
+  );
+  say();
+  raf = requestAnimationFrame(draw);
+  return () => {
+    cancelAnimationFrame(raf);
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+  };
 }
 
 // --- the music of the orbits --------------------------------------------------
 /** One note for each turn of a planet. The notes keep the real ratios of the years. */
 export class OrbitSong {
-  private c: AudioContext | null = null; private out: GainNode | null = null; on = false; private f = new Map<string, number>();
-  start(d: SystemDef) { this.on = true; this.c ??= new AudioContext(); void this.c.resume(); if (!this.out) { const c = this.c, g = (this.out = c.createGain()), dl = c.createDelay(1), fb = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0.5; dl.delayTime.value = 0.34; fb.gain.value = 0.42; lp.frequency.value = 2600; g.connect(lp).connect(c.destination); g.connect(dl).connect(fb).connect(dl); fb.connect(lp); } const long = Math.max(...d.planets.map((p) => p.p)); this.f = new Map(d.planets.map((p) => { let f = (130.8 * long) / p.p; while (f > 1100) f /= 2; return [p.id, f]; })); }
-  note(id: string) { const c = this.c, f = this.f.get(id); if (!this.on || !c || !f) return; const t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.34, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + 2.4); g.connect(this.out!); for (const [m, v] of [[1, 1], [2, 0.32], [3.01, 0.14], [5.02, 0.05]]) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = f * m; q.gain.value = v; o.connect(q).connect(g); o.start(t); o.stop(t + 2.5); } }
-  stop() { this.on = false; }
+  private c: AudioContext | null = null;
+  private out: GainNode | null = null;
+  on = false;
+  private f = new Map<string, number>();
+  start(d: SystemDef) {
+    this.on = true;
+    this.c ??= new AudioContext();
+    void this.c.resume();
+    if (!this.out) {
+      const c = this.c,
+        g = (this.out = c.createGain()),
+        dl = c.createDelay(1),
+        fb = c.createGain(),
+        lp = c.createBiquadFilter();
+      g.gain.value = 0.5;
+      dl.delayTime.value = 0.34;
+      fb.gain.value = 0.42;
+      lp.frequency.value = 2600;
+      g.connect(lp).connect(c.destination);
+      g.connect(dl).connect(fb).connect(dl);
+      fb.connect(lp);
+    }
+    const long = Math.max(...d.planets.map((p) => p.p));
+    this.f = new Map(
+      d.planets.map((p) => {
+        let f = (130.8 * long) / p.p;
+        while (f > 1100) f /= 2;
+        return [p.id, f];
+      }),
+    );
+  }
+  note(id: string) {
+    const c = this.c,
+      f = this.f.get(id);
+    if (!this.on || !c || !f) return;
+    const t = c.currentTime,
+      g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.34, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 2.4);
+    g.connect(this.out!);
+    for (const [m, v] of [
+      [1, 1],
+      [2, 0.32],
+      [3.01, 0.14],
+      [5.02, 0.05],
+    ]) {
+      const o = c.createOscillator(),
+        q = c.createGain();
+      o.frequency.value = f * m;
+      q.gain.value = v;
+      o.connect(q).connect(g);
+      o.start(t);
+      o.stop(t + 2.5);
+    }
+  }
+  stop() {
+    this.on = false;
+  }
 }

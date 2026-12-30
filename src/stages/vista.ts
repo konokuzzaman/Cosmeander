@@ -8,45 +8,261 @@ const { clamp, degToRad: rad } = THREE.MathUtils;
 type C3 = [number, number, number];
 /** Everything about one view from the ground. Any two looks can be blended. Angles are in degrees; azimuth 0 is straight ahead. */
 export interface Look {
-  sunAz: number; sunAlt: number; sunR: number; sunC: C3; sunL: number;
-  skyA: C3; skyB: C3; stars: number; cloud: number; cloudC: C3; fog: number;
-  g1: C3; g2: C3; rock: C3; relief: number; snow: number; lava: number; green: number;
-  water: number; waterC: C3; ice: number;
-  moonAz: number; moonAlt: number; moonR: number; moonL: number;
-  meteors: number; ash: number; gal: number; glow: C3;
+  sunAz: number;
+  sunAlt: number;
+  sunR: number;
+  sunC: C3;
+  sunL: number;
+  skyA: C3;
+  skyB: C3;
+  stars: number;
+  cloud: number;
+  cloudC: C3;
+  fog: number;
+  g1: C3;
+  g2: C3;
+  rock: C3;
+  relief: number;
+  snow: number;
+  lava: number;
+  green: number;
+  water: number;
+  waterC: C3;
+  ice: number;
+  moonAz: number;
+  moonAlt: number;
+  moonR: number;
+  moonL: number;
+  meteors: number;
+  ash: number;
+  gal: number;
+  glow: C3;
 }
 export const DAYLIGHT: Look = {
-  sunAz: 112, sunAlt: 30, sunR: 0.27, sunC: [1, 0.93, 0.82], sunL: 1, skyA: [0.10, 0.26, 0.62], skyB: [0.50, 0.66, 0.86], stars: 0, cloud: 0.42, cloudC: [1, 1, 1], fog: 0.00011,
-  g1: [0.13, 0.17, 0.055], g2: [0.24, 0.22, 0.10], rock: [0.27, 0.25, 0.23], relief: 1, snow: 0.35, lava: 0, green: 0.5, water: 0, waterC: [0.015, 0.06, 0.09], ice: 0, moonAz: -30, moonAlt: 32, moonR: 0.26, moonL: 0.25, meteors: 0, ash: 0, gal: 0, glow: [0, 0, 0],
+  sunAz: 112,
+  sunAlt: 30,
+  sunR: 0.27,
+  sunC: [1, 0.93, 0.82],
+  sunL: 1,
+  skyA: [0.1, 0.26, 0.62],
+  skyB: [0.5, 0.66, 0.86],
+  stars: 0,
+  cloud: 0.42,
+  cloudC: [1, 1, 1],
+  fog: 0.00011,
+  g1: [0.13, 0.17, 0.055],
+  g2: [0.24, 0.22, 0.1],
+  rock: [0.27, 0.25, 0.23],
+  relief: 1,
+  snow: 0.35,
+  lava: 0,
+  green: 0.5,
+  water: 0,
+  waterC: [0.015, 0.06, 0.09],
+  ice: 0,
+  moonAz: -30,
+  moonAlt: 32,
+  moonR: 0.26,
+  moonL: 0.25,
+  meteors: 0,
+  ash: 0,
+  gal: 0,
+  glow: [0, 0, 0],
 };
 export const look = (o: Partial<Look>, base = DAYLIGHT): Look => ({ ...base, ...o });
-export function blend(a: Look, b: Look, k: number): Look { const o = {} as Record<string, unknown>; for (const n of Object.keys(a) as (keyof Look)[]) { const x = a[n], y = b[n]; o[n] = typeof x === 'number' ? (n === 'sunR' || n === 'moonR' ? Math.exp(Math.log(x) + (Math.log(y as number) - Math.log(x)) * k) : x + ((y as number) - x) * k) : (x as C3).map((v, i) => v + ((y as C3)[i] - v) * k); } return o as unknown as Look; }
+export function blend(a: Look, b: Look, k: number): Look {
+  const o = {} as Record<string, unknown>;
+  for (const n of Object.keys(a) as (keyof Look)[]) {
+    const x = a[n],
+      y = b[n];
+    o[n] =
+      typeof x === 'number'
+        ? n === 'sunR' || n === 'moonR'
+          ? Math.exp(Math.log(x) + (Math.log(y as number) - Math.log(x)) * k)
+          : x + ((y as number) - x) * k
+        : (x as C3).map((v, i) => v + ((y as C3)[i] - v) * k);
+  }
+  return o as unknown as Look;
+}
 
 /** Standing on the ground: mountains, water, sky and weather, for any age or world. */
 export class Vista extends QuadStage {
-  look: Look = DAYLIGHT; yaw = 0; pitch = 0.02; private yawT = 0; private pitchT = 0.02; private fovT = 62; sunDir = new THREE.Vector3(); eye = 3.4; private map!: THREE.WebGLRenderTarget; shake = 0; still = 0;
-  constructor(private r: THREE.WebGLRenderer, sky: THREE.CubeTexture) {
-    super(); this.camera.fov = 62; this.exposure = 1; this.bloom = 0.4; this.blend = 0.5; this.u.tSky.value = sky; const v3 = () => ({ value: new THREE.Vector3() }), f = (v = 0) => ({ value: v });
-    Object.assign(this.u, { tH: { value: null }, tNz: { value: null }, uSun: v3(), uSunC: v3(), uSkyA: v3(), uSkyB: v3(), uCloudC: v3(), uG1: v3(), uG2: v3(), uRock: v3(), uWaterC: v3(), uGlow: v3(), uMoon: v3(), uSunR: f(), uSunL: f(1), uStars: f(), uCloud: f(), uFog: f(), uRelief: f(1), uSnow: f(), uLava: f(), uGreen: f(), uWater: f(), uIce: f(), uMoonR: f(0.005), uMoonL: f(), uMet: f(), uAsh: f(), uGal: f(), uNv: v3(), uNvC: v3(), uNvR: f(0), uNvB: f(0), uNvG: f(0), uNvL: f(0), uSh: f(0), uShA: f(0), uShC: v3(), uBurn: f(0) });
+  look: Look = DAYLIGHT;
+  yaw = 0;
+  pitch = 0.02;
+  private yawT = 0;
+  private pitchT = 0.02;
+  private fovT = 62;
+  sunDir = new THREE.Vector3();
+  eye = 3.4;
+  private map!: THREE.WebGLRenderTarget;
+  shake = 0;
+  still = 0;
+  constructor(
+    private r: THREE.WebGLRenderer,
+    sky: THREE.CubeTexture,
+  ) {
+    super();
+    this.camera.fov = 62;
+    this.exposure = 1;
+    this.bloom = 0.4;
+    this.blend = 0.5;
+    this.u.tSky.value = sky;
+    const v3 = () => ({ value: new THREE.Vector3() }),
+      f = (v = 0) => ({ value: v });
+    Object.assign(this.u, {
+      tH: { value: null },
+      tNz: { value: null },
+      uSun: v3(),
+      uSunC: v3(),
+      uSkyA: v3(),
+      uSkyB: v3(),
+      uCloudC: v3(),
+      uG1: v3(),
+      uG2: v3(),
+      uRock: v3(),
+      uWaterC: v3(),
+      uGlow: v3(),
+      uMoon: v3(),
+      uSunR: f(),
+      uSunL: f(1),
+      uStars: f(),
+      uCloud: f(),
+      uFog: f(),
+      uRelief: f(1),
+      uSnow: f(),
+      uLava: f(),
+      uGreen: f(),
+      uWater: f(),
+      uIce: f(),
+      uMoonR: f(0.005),
+      uMoonL: f(),
+      uMet: f(),
+      uAsh: f(),
+      uGal: f(),
+      uNv: v3(),
+      uNvC: v3(),
+      uNvR: f(0),
+      uNvB: f(0),
+      uNvG: f(0),
+      uNvL: f(0),
+      uSh: f(0),
+      uShA: f(0),
+      uShC: v3(),
+      uBurn: f(0),
+    });
   }
   private ready() {
-    if (this.map) return; const nz = noiseVolume(this.r); this.u.tNz.value = this.u.tN.value = nz; this.map = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false }); const t = this.map.texture; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
-    const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: QUAD_VERT, fragmentShader: `varying vec2 vUv; float h2(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*.1031+.07); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } vec2 g2(vec2 p,float n){ float a=h2(p,n)*6.28318; return vec2(cos(a),sin(a)); }
+    if (this.map) return;
+    const nz = noiseVolume(this.r);
+    this.u.tNz.value = this.u.tN.value = nz;
+    this.map = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, depthBuffer: false });
+    const t = this.map.texture;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    const m = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: QUAD_VERT,
+        fragmentShader: `varying vec2 vUv; float h2(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*.1031+.07); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } vec2 g2(vec2 p,float n){ float a=h2(p,n)*6.28318; return vec2(cos(a),sin(a)); }
       float pn(vec2 p,float n){ vec2 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(dot(g2(i,n),f),dot(g2(i+vec2(1,0),n),f-vec2(1,0)),u.x),mix(dot(g2(i+vec2(0,1),n),f-vec2(0,1)),dot(g2(i+1.,n),f-1.),u.x),u.y)*1.5; }
       float H(vec2 p){ float a=.5,s=0.,w=1.,f=4.; for(int i=0;i<8;i++){ float r=1.-abs(pn(p*f+float(i)*3.7*0.,f)); r*=r; s+=r*a*w; w=clamp(r*1.6,0.,1.); a*=.5; f*=2.; } return s; }
       float F(vec2 p){ float a=.5,s=0.,f=4.; for(int i=0;i<8;i++){ s+=a*pn(p*f,f); a*=.5; f*=2.; } return s*.5+.5; }
-      void main(){ gl_FragColor=vec4(H(vUv),F(vUv),F(vUv+vec2(.37,.61)),1.); }` }), q = new FullScreenQuad(m); this.r.setRenderTarget(this.map); q.render(this.r); this.r.setRenderTarget(null); m.dispose(); this.u.tH.value = t; this.quad.material = this.material(SHADER);
+      void main(){ gl_FragColor=vec4(H(vUv),F(vUv),F(vUv+vec2(.37,.61)),1.); }`,
+      }),
+      q = new FullScreenQuad(m);
+    this.r.setRenderTarget(this.map);
+    q.render(this.r);
+    this.r.setRenderTarget(null);
+    m.dispose();
+    this.u.tH.value = t;
+    this.quad.material = this.material(SHADER);
   }
-  async warm() { this.ready(); const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material); q.frustumCulled = false; s.add(q); this.r.setRenderTarget(this.weave.target); const p = this.r.compileAsync(s, this.camera); this.r.setRenderTarget(null); await p.catch(() => {}); }
-  face(yaw: number, pitch: number, now = false) { this.yawT = yaw; this.pitchT = pitch; if (now) { this.yaw = yaw; this.pitch = pitch; this.fresh = true; } }
-  drag(dx: number, dy: number) { const k = this.camera.fov / innerHeight * 0.0175; this.yawT += dx * k; this.pitchT = clamp(this.pitchT + dy * k, -1.1, 1.5); this.still = 0; }
-  wheel(d: number) { this.fovT = clamp(this.fovT * Math.exp(d * 0.0009), 12, 82); }
-  dir(az: number, alt: number, out = new THREE.Vector3()) { const a = rad(az), h = rad(alt); return out.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)); }
+  async warm() {
+    this.ready();
+    const s = new THREE.Scene(),
+      q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material);
+    q.frustumCulled = false;
+    s.add(q);
+    this.r.setRenderTarget(this.weave.target);
+    const p = this.r.compileAsync(s, this.camera);
+    this.r.setRenderTarget(null);
+    await p.catch(() => {});
+  }
+  face(yaw: number, pitch: number, now = false) {
+    this.yawT = yaw;
+    this.pitchT = pitch;
+    if (now) {
+      this.yaw = yaw;
+      this.pitch = pitch;
+      this.fresh = true;
+    }
+  }
+  drag(dx: number, dy: number) {
+    const k = (this.camera.fov / innerHeight) * 0.0175;
+    this.yawT += dx * k;
+    this.pitchT = clamp(this.pitchT + dy * k, -1.1, 1.5);
+    this.still = 0;
+  }
+  wheel(d: number) {
+    this.fovT = clamp(this.fovT * Math.exp(d * 0.0009), 12, 82);
+  }
+  dir(az: number, alt: number, out = new THREE.Vector3()) {
+    const a = rad(az),
+      h = rad(alt);
+    return out.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
+  }
   update(dt: number, time: number) {
-    this.ready(); const L = this.look, u = this.u, e = 1 - Math.exp(-dt * 7), c = this.camera; this.yaw += (this.yawT - this.yaw) * e; this.pitch += (this.pitchT - this.pitch) * e; c.fov += (this.fovT - c.fov) * e; c.updateProjectionMatrix(); this.still += dt; this.shake *= Math.exp(-dt * 1.2);
-    c.position.set(0, 3 + this.eye, 0); c.rotation.set(this.pitch + Math.sin(time * 47) * this.shake * 0.004, this.yaw + Math.sin(time * 39) * this.shake * 0.004, Math.sin(time * 31) * this.shake * 0.003, 'YXZ');
-    this.dir(L.sunAz, L.sunAlt, this.sunDir); u.uSun.value.copy(this.sunDir); this.dir(L.moonAz, L.moonAlt, u.uMoon.value); const s = (n: string, v: C3) => (u[n].value as THREE.Vector3).set(...v);
-    s('uSunC', L.sunC); s('uSkyA', L.skyA); s('uSkyB', L.skyB); s('uCloudC', L.cloudC); s('uG1', L.g1); s('uG2', L.g2); s('uRock', L.rock); s('uWaterC', L.waterC); s('uGlow', L.glow); u.uSunR.value = rad(L.sunR); u.uSunL.value = L.sunL; u.uStars.value = L.stars; u.uCloud.value = L.cloud; u.uFog.value = L.fog; u.uRelief.value = L.relief; u.uSnow.value = L.snow; u.uLava.value = L.lava; u.uGreen.value = L.green; u.uWater.value = L.water; u.uIce.value = L.ice; u.uMoonR.value = rad(L.moonR); u.uMoonL.value = L.moonL; u.uMet.value = L.meteors; u.uAsh.value = L.ash; u.uGal.value = L.gal;
+    this.ready();
+    const L = this.look,
+      u = this.u,
+      e = 1 - Math.exp(-dt * 7),
+      c = this.camera;
+    this.yaw += (this.yawT - this.yaw) * e;
+    this.pitch += (this.pitchT - this.pitch) * e;
+    c.fov += (this.fovT - c.fov) * e;
+    c.updateProjectionMatrix();
+    this.still += dt;
+    this.shake *= Math.exp(-dt * 1.2);
+    c.position.set(0, 3 + this.eye, 0);
+    c.rotation.set(
+      this.pitch + Math.sin(time * 47) * this.shake * 0.004,
+      this.yaw + Math.sin(time * 39) * this.shake * 0.004,
+      Math.sin(time * 31) * this.shake * 0.003,
+      'YXZ',
+    );
+    this.dir(L.sunAz, L.sunAlt, this.sunDir);
+    u.uSun.value.copy(this.sunDir);
+    this.dir(L.moonAz, L.moonAlt, u.uMoon.value);
+    const s = (n: string, v: C3) => (u[n].value as THREE.Vector3).set(...v);
+    s('uSunC', L.sunC);
+    s('uSkyA', L.skyA);
+    s('uSkyB', L.skyB);
+    s('uCloudC', L.cloudC);
+    s('uG1', L.g1);
+    s('uG2', L.g2);
+    s('uRock', L.rock);
+    s('uWaterC', L.waterC);
+    s('uGlow', L.glow);
+    u.uSunR.value = rad(L.sunR);
+    u.uSunL.value = L.sunL;
+    u.uStars.value = L.stars;
+    u.uCloud.value = L.cloud;
+    u.uFog.value = L.fog;
+    u.uRelief.value = L.relief;
+    u.uSnow.value = L.snow;
+    u.uLava.value = L.lava;
+    u.uGreen.value = L.green;
+    u.uWater.value = L.water;
+    u.uIce.value = L.ice;
+    u.uMoonR.value = rad(L.moonR);
+    u.uMoonL.value = L.moonL;
+    u.uMet.value = L.meteors;
+    u.uAsh.value = L.ash;
+    u.uGal.value = L.gal;
     this.aim(dt, time);
   }
 }

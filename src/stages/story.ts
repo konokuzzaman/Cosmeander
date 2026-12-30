@@ -12,92 +12,404 @@ const { clamp, smoothstep } = THREE.MathUtils;
 
 /** Animated stories on a timeline that can be paused and scrubbed. */
 export class Story extends QuadStage {
-  def: StoryDef = STORIES[0]; t = 0; playing = false; speed = 1;
-  onEnd: () => void = () => {}; onLeave: () => void = () => {};
+  def: StoryDef = STORIES[0];
+  t = 0;
+  playing = false;
+  speed = 1;
+  onEnd: () => void = () => {};
+  onLeave: () => void = () => {};
   private mats = new Map<string, THREE.ShaderMaterial>();
-  private dist = 3; private distT = 3; private yaw = 0; private pitch = 0; private yawV = 0; private pitchV = 0;
-  private stars = new Collision(); private maps = new Map<string, Promise<THREE.Texture>>(); private pics = new Map<string, THREE.Texture>(); private ageWas = NaN;
+  private dist = 3;
+  private distT = 3;
+  private yaw = 0;
+  private pitch = 0;
+  private yawV = 0;
+  private pitchV = 0;
+  private stars = new Collision();
+  private maps = new Map<string, Promise<THREE.Texture>>();
+  private pics = new Map<string, THREE.Texture>();
+  private ageWas = NaN;
   /** Use the detailed maps. */
   sharp = false;
   /** A value that changes along the story, read from points of [position, value]. */
-  static read(pts: [number, number][], t: number) { let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++; const [a, x] = pts[i], [b, y] = pts[i + 1]; return x + (y - x) * clamp((t - a) / (b - a), 0, 1); }
+  static read(pts: [number, number][], t: number) {
+    let i = 0;
+    while (i < pts.length - 2 && t > pts[i + 1][0]) i++;
+    const [a, x] = pts[i],
+      [b, y] = pts[i + 1];
+    return x + (y - x) * clamp((t - a) / (b - a), 0, 1);
+  }
   /** Turns every block of land to where it was. Million years ago; below zero is the future. */
   private place(age: number) {
-    if (age === this.ageWas) return; this.ageWas = age; let i = 0; while (i < AGES.length - 2 && age > AGES[i + 1]) i++; const k = clamp((age - AGES[i]) / (AGES[i + 1] - AGES[i]), 0, 1), m = new THREE.Matrix4();
-    TURNS.forEach((q, n) => { QA.set(q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3], q[i * 4]).normalize(); QB.set(q[i * 4 + 5], q[i * 4 + 6], q[i * 4 + 7], q[i * 4 + 4]).normalize(); QA.slerp(QB, k); if (n === 3) this.u.uHit.value.set(Math.cos(21.3 * D2R) * Math.cos(-89.5 * D2R), Math.sin(21.3 * D2R), -Math.cos(21.3 * D2R) * Math.sin(-89.5 * D2R)).applyQuaternion(QA); this.u.uR.value[n].setFromMatrix4(m.makeRotationFromQuaternion(QA.invert())); });
+    if (age === this.ageWas) return;
+    this.ageWas = age;
+    let i = 0;
+    while (i < AGES.length - 2 && age > AGES[i + 1]) i++;
+    const k = clamp((age - AGES[i]) / (AGES[i + 1] - AGES[i]), 0, 1),
+      m = new THREE.Matrix4();
+    TURNS.forEach((q, n) => {
+      QA.set(q[i * 4 + 1], q[i * 4 + 2], q[i * 4 + 3], q[i * 4]).normalize();
+      QB.set(q[i * 4 + 5], q[i * 4 + 6], q[i * 4 + 7], q[i * 4 + 4]).normalize();
+      QA.slerp(QB, k);
+      if (n === 3)
+        this.u.uHit.value
+          .set(
+            Math.cos(21.3 * D2R) * Math.cos(-89.5 * D2R),
+            Math.sin(21.3 * D2R),
+            -Math.cos(21.3 * D2R) * Math.sin(-89.5 * D2R),
+          )
+          .applyQuaternion(QA);
+      this.u.uR.value[n].setFromMatrix4(m.makeRotationFromQuaternion(QA.invert()));
+    });
     this.u.uNow.value = 1 - smoothstep(Math.abs(age), 4, 45);
   }
-  private tourY = 0; private tourP = 0;
+  private tourY = 0;
+  private tourP = 0;
   /** The camera follows the land, on top of what the visitor does. */
-  private follow() { const w = this.def.tour; if (!w) return; const y = Story.read(w.map((q) => [q[0], q[1]]), this.t), p = Story.read(w.map((q) => [q[0], q[2]]), this.t); this.yaw += y - this.tourY; this.pitch = clamp(this.pitch + p - this.tourP, -1.5, 1.5); this.tourY = y; this.tourP = p; }
+  private follow() {
+    const w = this.def.tour;
+    if (!w) return;
+    const y = Story.read(
+        w.map((q) => [q[0], q[1]]),
+        this.t,
+      ),
+      p = Story.read(
+        w.map((q) => [q[0], q[2]]),
+        this.t,
+      );
+    this.yaw += y - this.tourY;
+    this.pitch = clamp(this.pitch + p - this.tourP, -1.5, 1.5);
+    this.tourY = y;
+    this.tourP = p;
+  }
   /** Where a named thing is on screen, 0..1. */
-  spot(at: [number, number, number], out: THREE.Vector3) { out.set(...at).project(this.camera); out.x = out.x * 0.5 + 0.5 - this.shift; out.y = 0.5 - out.y * 0.5; return out; }
+  spot(at: [number, number, number], out: THREE.Vector3) {
+    out.set(...at).project(this.camera);
+    out.x = out.x * 0.5 + 0.5 - this.shift;
+    out.y = 0.5 - out.y * 0.5;
+    return out;
+  }
   constructor(noise: THREE.Texture, sky: THREE.CubeTexture) {
-    super(); this.u.tN.value = noise; this.u.tSky.value = sky; this.u.uPhase = { value: 0 }; this.u.tMap = { value: null }; Object.assign(this.u, { tAux: { value: null }, tPl: { value: null }, tPlL: { value: null }, uR: { value: Array.from({ length: 20 }, () => new THREE.Matrix3()) }, uHit: { value: new THREE.Vector3(0, 0, 1) }, uNow: { value: 1 }, uSkyM: { value: new THREE.Matrix3() }, uOri: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1, 0)) } });
-    this.scene.add(this.stars.points); this.quad.material = this.mat('bigbang');
+    super();
+    this.u.tN.value = noise;
+    this.u.tSky.value = sky;
+    this.u.uPhase = { value: 0 };
+    this.u.tMap = { value: null };
+    Object.assign(this.u, {
+      tAux: { value: null },
+      tPl: { value: null },
+      tPlL: { value: null },
+      uR: { value: Array.from({ length: 20 }, () => new THREE.Matrix3()) },
+      uHit: { value: new THREE.Vector3(0, 0, 1) },
+      uNow: { value: 1 },
+      uSkyM: { value: new THREE.Matrix3() },
+      uOri: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1, 0)) },
+    });
+    this.scene.add(this.stars.points);
+    this.quad.material = this.mat('bigbang');
   }
-  set px(v: number) { this.stars.mat.uniforms.uPx.value = v; }
-  private mat(id: string) { let m = this.mats.get(id); if (!m) this.mats.set(id, (m = this.material(`uniform float uPhase; uniform sampler2D tMap; ${COMMON}${EXTRA}${SHADERS[id] ?? SHADERS2[id] ?? SHADERS3[id]}${MAIN}`))); return m; }
+  set px(v: number) {
+    this.stars.mat.uniforms.uPx.value = v;
+  }
+  private mat(id: string) {
+    let m = this.mats.get(id);
+    if (!m)
+      this.mats.set(
+        id,
+        (m = this.material(
+          `uniform float uPhase; uniform sampler2D tMap; ${COMMON}${EXTRA}${SHADERS[id] ?? SHADERS2[id] ?? SHADERS3[id]}${MAIN}`,
+        )),
+      );
+    return m;
+  }
   async ready(id: string, r: THREE.WebGLRenderer) {
-    const d = STORIES.find((q) => q.id === id)!, L = new THREE.TextureLoader(), name = id === 'earthlife' ? 'earth' : d.map;
-    const get = (file: string, srgb: boolean) => { let t = this.maps.get(file); if (!t) this.maps.set(file, (t = L.loadAsync(`./textures/${file}`).then(async (q) => { if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.wrapS = THREE.RepeatWrapping; q.anisotropy = 8; await gentle.send(q); return q; }))); return t; };
-    if (name) this.pics.set(id, await get(this.sharp && !d.ages ? `hd/${name}.webp` : `${name}.jpg`, true)); if (d.aux) this.u.tAux.value = await get(this.sharp ? 'hd/earth_aux.webp' : 'earth_aux.jpg', false);
-    if (d.ages && !this.u.tPl.value) { const t = await L.loadAsync('./textures/plates.png'); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; const l = t.clone(); l.magFilter = l.minFilter = THREE.LinearFilter; l.needsUpdate = true; this.u.tPl.value = t; this.u.tPlL.value = l; }
-    if (id === 'betelgeuse') { const b = fromEquatorial(88.793, 7.407), z = fromEquatorial(88.793, 7.407 + 48.65), y = z.clone(), s = b.clone().addScaledVector(z, -b.dot(z)).normalize().negate(), x = new THREE.Vector3().crossVectors(y, s); this.u.uSkyM.value.set(x.x, y.x, s.x, x.y, y.y, s.y, x.z, y.z, s.z); ORION.forEach(([ra, de], i) => { const q = fromEquatorial(ra, de); this.u.uOri.value[i].set(q.dot(x), q.dot(y), q.dot(s)); }); }
-    const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat(id)); q.frustumCulled = false; s.add(q); r.setRenderTarget(this.weave.target); const p = r.compileAsync(s, this.camera); r.setRenderTarget(null); await p.catch(() => {});
+    const d = STORIES.find((q) => q.id === id)!,
+      L = new THREE.TextureLoader(),
+      name = id === 'earthlife' ? 'earth' : d.map;
+    const get = (file: string, srgb: boolean) => {
+      let t = this.maps.get(file);
+      if (!t)
+        this.maps.set(
+          file,
+          (t = L.loadAsync(`./textures/${file}`).then(async (q) => {
+            if (srgb) q.colorSpace = THREE.SRGBColorSpace;
+            q.wrapS = THREE.RepeatWrapping;
+            q.anisotropy = 8;
+            await gentle.send(q);
+            return q;
+          })),
+        );
+      return t;
+    };
+    if (name) this.pics.set(id, await get(this.sharp && !d.ages ? `hd/${name}.webp` : `${name}.jpg`, true));
+    if (d.aux) this.u.tAux.value = await get(this.sharp ? 'hd/earth_aux.webp' : 'earth_aux.jpg', false);
+    if (d.ages && !this.u.tPl.value) {
+      const t = await L.loadAsync('./textures/plates.png');
+      t.magFilter = t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      const l = t.clone();
+      l.magFilter = l.minFilter = THREE.LinearFilter;
+      l.needsUpdate = true;
+      this.u.tPl.value = t;
+      this.u.tPlL.value = l;
+    }
+    if (id === 'betelgeuse') {
+      const b = fromEquatorial(88.793, 7.407),
+        z = fromEquatorial(88.793, 7.407 + 48.65),
+        y = z.clone(),
+        s = b.clone().addScaledVector(z, -b.dot(z)).normalize().negate(),
+        x = new THREE.Vector3().crossVectors(y, s);
+      this.u.uSkyM.value.set(x.x, y.x, s.x, x.y, y.y, s.y, x.z, y.z, s.z);
+      ORION.forEach(([ra, de], i) => {
+        const q = fromEquatorial(ra, de);
+        this.u.uOri.value[i].set(q.dot(x), q.dot(y), q.dot(s));
+      });
+    }
+    const s = new THREE.Scene(),
+      q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat(id));
+    q.frustumCulled = false;
+    s.add(q);
+    r.setRenderTarget(this.weave.target);
+    const p = r.compileAsync(s, this.camera);
+    r.setRenderTarget(null);
+    await p.catch(() => {});
   }
-  open(id: string) { this.def = STORIES.find((d) => d.id === id)!; this.quad.material = this.mat(id); this.t = 0; this.u.tMap.value = this.pics.get(id) ?? null; this.camera.fov = (this.def.fov ?? 46) * (this.camera.aspect < 0.8 ? 1.4 : 1); if (this.def.ages) this.place(Story.read(this.def.ages, 0)); this.playing = true; this.dist = this.def.dist * 1.25; this.distT = this.def.dist; this.yaw = this.def.yaw; this.pitch = this.def.pitch; this.tourY = this.yaw; this.tourP = this.pitch; this.fresh = true; if (id === 'impact') { const h = this.u.uHit.value; this.yaw = Math.atan2(h.x, h.z) + 0.55; this.pitch = Math.asin(h.y) + 0.22; } if (id === 'collision') this.stars.reset(); }
-  seek(t: number) { this.t = clamp(t, 0, 1); this.fresh = true; if (this.def.id === 'collision') this.stars.seek(this.t); }
-  get step() { let k = 0; this.def.steps.forEach((s, i) => { if (this.t >= s[0]) k = i; }); return k; }
-  drag(dx: number, dy: number) { this.yawV -= dx * 0.011; this.pitchV += dy * 0.009; }
-  wheel(d: number) { this.distT = clamp(this.distT * Math.exp(d * 0.0011), 1.4, 13); if (this.distT > 12 && d > 0) { this.distT = this.def.dist; this.onLeave(); } }
+  open(id: string) {
+    this.def = STORIES.find((d) => d.id === id)!;
+    this.quad.material = this.mat(id);
+    this.t = 0;
+    this.u.tMap.value = this.pics.get(id) ?? null;
+    this.camera.fov = (this.def.fov ?? 46) * (this.camera.aspect < 0.8 ? 1.4 : 1);
+    if (this.def.ages) this.place(Story.read(this.def.ages, 0));
+    this.playing = true;
+    this.dist = this.def.dist * 1.25;
+    this.distT = this.def.dist;
+    this.yaw = this.def.yaw;
+    this.pitch = this.def.pitch;
+    this.tourY = this.yaw;
+    this.tourP = this.pitch;
+    this.fresh = true;
+    if (id === 'impact') {
+      const h = this.u.uHit.value;
+      this.yaw = Math.atan2(h.x, h.z) + 0.55;
+      this.pitch = Math.asin(h.y) + 0.22;
+    }
+    if (id === 'collision') this.stars.reset();
+  }
+  seek(t: number) {
+    this.t = clamp(t, 0, 1);
+    this.fresh = true;
+    if (this.def.id === 'collision') this.stars.seek(this.t);
+  }
+  get step() {
+    let k = 0;
+    this.def.steps.forEach((s, i) => {
+      if (this.t >= s[0]) k = i;
+    });
+    return k;
+  }
+  drag(dx: number, dy: number) {
+    this.yawV -= dx * 0.011;
+    this.pitchV += dy * 0.009;
+  }
+  wheel(d: number) {
+    this.distT = clamp(this.distT * Math.exp(d * 0.0011), 1.4, 13);
+    if (this.distT > 12 && d > 0) {
+      this.distT = this.def.dist;
+      this.onLeave();
+    }
+  }
   /** Orbits per second of the black holes, for their sound. */
   chirp = 0;
   update(dt: number, time: number) {
-    if (this.playing) { this.t += (dt / this.def.secs) * this.speed; if (this.t >= 1) { this.t = 1; this.playing = false; this.onEnd(); } }
-    const s = this.def.id; this.u.uAge.value = this.t; this.blend = s === 'merger' || s === 'moonbirth' || s === 'kilonova' || s === 'rings' ? 0.65 : 0.4; if (this.def.ages) this.place(Story.read(this.def.ages, this.t));
-    if (s === 'merger') { const left = Math.max(0, 0.72 - this.t); this.u.uPhase.value = -Math.pow(left, 0.625) * 95; this.chirp = left > 0 ? Math.pow(left + 0.004, -0.375) : 0; } else if (s === 'kilonova') { const left = Math.max(0, 0.385 - this.t); this.u.uPhase.value = -Math.pow(left, 0.625) * 150; this.chirp = left > 0 ? Math.pow(left + 0.004, -0.375) * 1.5 : 0; } else this.chirp = 0;
-    this.stars.points.visible = s === 'collision'; if (s === 'collision') this.stars.run(this.t);
-    this.dist = Math.exp(Math.log(this.dist) + (Math.log(this.distT) - Math.log(this.dist)) * (1 - Math.exp(-dt * 1.5)));
-    this.yaw += (this.yawV * 6 + (s === 'earthlife' || s === 'moonbirth' || this.def.still ? 0 : 0.02)) * dt; this.pitch = clamp(this.pitch + this.pitchV * dt * 6, s === 'betelgeuse' ? -1.35 : -1.5, s === 'betelgeuse' ? 0.35 : 1.5); this.follow(); this.yawV *= Math.exp(-dt * 4); this.pitchV *= Math.exp(-dt * 4);
-    const c = this.camera; c.position.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(this.dist); c.lookAt(0, 0, 0); c.near = 0.05; c.far = 60;
-    c.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight); this.aim(dt, time); if (s === 'collision') c.setViewOffset(innerWidth, innerHeight, this.shift * innerWidth, 0, innerWidth, innerHeight);
+    if (this.playing) {
+      this.t += (dt / this.def.secs) * this.speed;
+      if (this.t >= 1) {
+        this.t = 1;
+        this.playing = false;
+        this.onEnd();
+      }
+    }
+    const s = this.def.id;
+    this.u.uAge.value = this.t;
+    this.blend = s === 'merger' || s === 'moonbirth' || s === 'kilonova' || s === 'rings' ? 0.65 : 0.4;
+    if (this.def.ages) this.place(Story.read(this.def.ages, this.t));
+    if (s === 'merger') {
+      const left = Math.max(0, 0.72 - this.t);
+      this.u.uPhase.value = -Math.pow(left, 0.625) * 95;
+      this.chirp = left > 0 ? Math.pow(left + 0.004, -0.375) : 0;
+    } else if (s === 'kilonova') {
+      const left = Math.max(0, 0.385 - this.t);
+      this.u.uPhase.value = -Math.pow(left, 0.625) * 150;
+      this.chirp = left > 0 ? Math.pow(left + 0.004, -0.375) * 1.5 : 0;
+    } else this.chirp = 0;
+    this.stars.points.visible = s === 'collision';
+    if (s === 'collision') this.stars.run(this.t);
+    this.dist = Math.exp(
+      Math.log(this.dist) + (Math.log(this.distT) - Math.log(this.dist)) * (1 - Math.exp(-dt * 1.5)),
+    );
+    this.yaw += (this.yawV * 6 + (s === 'earthlife' || s === 'moonbirth' || this.def.still ? 0 : 0.02)) * dt;
+    this.pitch = clamp(
+      this.pitch + this.pitchV * dt * 6,
+      s === 'betelgeuse' ? -1.35 : -1.5,
+      s === 'betelgeuse' ? 0.35 : 1.5,
+    );
+    this.follow();
+    this.yawV *= Math.exp(-dt * 4);
+    this.pitchV *= Math.exp(-dt * 4);
+    const c = this.camera;
+    c.position
+      .set(
+        Math.sin(this.yaw) * Math.cos(this.pitch),
+        Math.sin(this.pitch),
+        Math.cos(this.yaw) * Math.cos(this.pitch),
+      )
+      .multiplyScalar(this.dist);
+    c.lookAt(0, 0, 0);
+    c.near = 0.05;
+    c.far = 60;
+    c.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight);
+    this.aim(dt, time);
+    if (s === 'collision')
+      c.setViewOffset(innerWidth, innerHeight, this.shift * innerWidth, 0, innerWidth, innerHeight);
   }
 }
 
 /** Two galaxies of test stars, pulled by two heavy centres that spiral together. */
 class Collision {
-  private n = 60000; private p = new Float32Array(this.n * 3); private v = new Float32Array(this.n * 3); private c = new Float32Array(this.n * 4); private g = new THREE.BufferGeometry(); private k = 0;
-  private a = { p: new THREE.Vector3(), v: new THREE.Vector3() }; private b = { p: new THREE.Vector3(), v: new THREE.Vector3() };
-  mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 1 } }, vertexShader: `attribute vec4 c; uniform float uPx; varying vec3 vC; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; float s=(6.5+13.*c.w)/max(-q.z,.2); gl_PointSize=clamp(s,1.6,5.)*uPx; vC=c.rgb*(.20+1.1*c.w)*clamp(5./max(-q.z,1.5),.5,1.5); }`, fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*exp(-r*r*3.5),1.); }` });
+  private n = 60000;
+  private p = new Float32Array(this.n * 3);
+  private v = new Float32Array(this.n * 3);
+  private c = new Float32Array(this.n * 4);
+  private g = new THREE.BufferGeometry();
+  private k = 0;
+  private a = { p: new THREE.Vector3(), v: new THREE.Vector3() };
+  private b = { p: new THREE.Vector3(), v: new THREE.Vector3() };
+  mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uPx: { value: 1 } },
+    vertexShader: `attribute vec4 c; uniform float uPx; varying vec3 vC; void main(){ vec4 q=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; float s=(6.5+13.*c.w)/max(-q.z,.2); gl_PointSize=clamp(s,1.6,5.)*uPx; vC=c.rgb*(.20+1.1*c.w)*clamp(5./max(-q.z,1.5),.5,1.5); }`,
+    fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vC*exp(-r*r*3.5),1.); }`,
+  });
   points = new THREE.Points(this.g, this.mat);
   private static STEPS = 1500;
-  constructor() { this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); this.g.setAttribute('c', new THREE.BufferAttribute(this.c, 4)); this.points.frustumCulled = false; this.points.renderOrder = 2; this.reset(); }
+  constructor() {
+    this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3));
+    this.g.setAttribute('c', new THREE.BufferAttribute(this.c, 4));
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 2;
+    this.reset();
+  }
   reset() {
-    let s = 7; const R = () => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s / 2147483647; }; this.k = 0;
-    this.a.p.set(-1.9, 0.15, -0.55); this.a.v.set(0.52, -0.02, 0.10); this.b.p.set(1.9, -0.15, 0.55); this.b.v.set(-0.52, 0.02, -0.10);
-    const tilt = [new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0, 0.25)), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0.4, 0.3))], q = new THREE.Vector3(), w = new THREE.Vector3();
+    let s = 7;
+    const R = () => {
+      s = (Math.imul(s, 48271) >>> 0) % 2147483647;
+      return s / 2147483647;
+    };
+    this.k = 0;
+    this.a.p.set(-1.9, 0.15, -0.55);
+    this.a.v.set(0.52, -0.02, 0.1);
+    this.b.p.set(1.9, -0.15, 0.55);
+    this.b.v.set(-0.52, 0.02, -0.1);
+    const tilt = [
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0, 0.25)),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0.4, 0.3)),
+      ],
+      q = new THREE.Vector3(),
+      w = new THREE.Vector3();
     for (let i = 0; i < this.n; i++) {
-      const g = i % 2, core = R() < 0.24, r = core ? 0.02 + 0.13 * Math.sqrt(-Math.log(1 - R() * 0.98)) : 0.1 + 0.95 * Math.pow(R(), 0.72), arm = R() < 0.72 && !core;
-      const th = arm ? Math.log(r / 0.1) * 2.6 + (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.75 : R() * 6.2832, y = (R() - 0.5) * (core ? 0.12 : 0.025);
-      q.set(Math.cos(th) * r, y, Math.sin(th) * r); const sp = Math.sqrt(r * r * 1.55 / Math.pow(r * r + 0.03, 1.5) * 0.62 + 0.18 * r / (r + 0.25)); w.set(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sp * 0.8);
-      q.applyQuaternion(tilt[g]).add(g ? this.b.p : this.a.p); w.applyQuaternion(tilt[g]).add(g ? this.b.v : this.a.v); q.toArray(this.p, i * 3); w.toArray(this.v, i * 3);
-      const m = Math.pow(R(), 9), hot = arm && R() < 0.45; this.c.set(core ? [1, 0.76, 0.48, m * 0.5] : hot ? (g ? [0.55, 0.72, 1, m] : [0.62, 0.7, 1, m]) : R() < 0.05 ? [1, 0.35, 0.5, m + 0.05] : [1, 0.86, 0.7, m * 0.7], i * 4);
+      const g = i % 2,
+        core = R() < 0.24,
+        r = core ? 0.02 + 0.13 * Math.sqrt(-Math.log(1 - R() * 0.98)) : 0.1 + 0.95 * Math.pow(R(), 0.72),
+        arm = R() < 0.72 && !core;
+      const th = arm
+          ? Math.log(r / 0.1) * 2.6 + (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.75
+          : R() * 6.2832,
+        y = (R() - 0.5) * (core ? 0.12 : 0.025);
+      q.set(Math.cos(th) * r, y, Math.sin(th) * r);
+      const sp = Math.sqrt(((r * r * 1.55) / Math.pow(r * r + 0.03, 1.5)) * 0.62 + (0.18 * r) / (r + 0.25));
+      w.set(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sp * 0.8);
+      q.applyQuaternion(tilt[g]).add(g ? this.b.p : this.a.p);
+      w.applyQuaternion(tilt[g]).add(g ? this.b.v : this.a.v);
+      q.toArray(this.p, i * 3);
+      w.toArray(this.v, i * 3);
+      const m = Math.pow(R(), 9),
+        hot = arm && R() < 0.45;
+      this.c.set(
+        core
+          ? [1, 0.76, 0.48, m * 0.5]
+          : hot
+            ? g
+              ? [0.55, 0.72, 1, m]
+              : [0.62, 0.7, 1, m]
+            : R() < 0.05
+              ? [1, 0.35, 0.5, m + 0.05]
+              : [1, 0.86, 0.7, m * 0.7],
+        i * 4,
+      );
     }
     this.g.getAttribute('c').needsUpdate = this.g.getAttribute('position').needsUpdate = true;
   }
-  seek(t: number) { if (t * Collision.STEPS < this.k) this.reset(); this.run(t, 1e9); }
+  seek(t: number) {
+    if (t * Collision.STEPS < this.k) this.reset();
+    this.run(t, 1e9);
+  }
   run(t: number, max = 4) {
-    const goal = Math.floor(t * Collision.STEPS), h = 0.0115, d = new THREE.Vector3(), { a, b } = this; let n = 0;
+    const goal = Math.floor(t * Collision.STEPS),
+      h = 0.0115,
+      d = new THREE.Vector3(),
+      { a, b } = this;
+    let n = 0;
     while (this.k < goal && n++ < max) {
-      this.k++; d.subVectors(b.p, a.p); const r2 = d.lengthSq() + 0.09, f = 0.62 * 1.55 / (r2 * Math.sqrt(r2)) + 0.18 / (r2 + 0.25); a.v.addScaledVector(d, f * h); b.v.addScaledVector(d, -f * h);
+      this.k++;
+      d.subVectors(b.p, a.p);
+      const r2 = d.lengthSq() + 0.09,
+        f = (0.62 * 1.55) / (r2 * Math.sqrt(r2)) + 0.18 / (r2 + 0.25);
+      a.v.addScaledVector(d, f * h);
+      b.v.addScaledVector(d, -f * h);
       // Drag from the dark matter that surrounds them.
-      const near = 0.42 / (1 + r2 * 1.1), rel = d.subVectors(b.v, a.v).multiplyScalar(near * h * 0.5); a.v.add(rel); b.v.sub(rel); a.p.addScaledVector(a.v, h); b.p.addScaledVector(b.v, h);
-      const { p, v } = this, ax = a.p.x, ay = a.p.y, az = a.p.z, bx = b.p.x, by = b.p.y, bz = b.p.z;
+      const near = 0.42 / (1 + r2 * 1.1),
+        rel = d.subVectors(b.v, a.v).multiplyScalar(near * h * 0.5);
+      a.v.add(rel);
+      b.v.sub(rel);
+      a.p.addScaledVector(a.v, h);
+      b.p.addScaledVector(b.v, h);
+      const { p, v } = this,
+        ax = a.p.x,
+        ay = a.p.y,
+        az = a.p.z,
+        bx = b.p.x,
+        by = b.p.y,
+        bz = b.p.z;
       for (let i = 0, j = 0; i < this.n; i++, j += 3) {
-        const x = p[j], y = p[j + 1], z = p[j + 2]; let X = ax - x, Y = ay - y, Z = az - z, q = X * X + Y * Y + Z * Z + 0.03, m = (0.62 / (q * Math.sqrt(q)) + 0.18 / (q + 0.25)) * h, vx = v[j] + X * m, vy = v[j + 1] + Y * m, vz = v[j + 2] + Z * m;
-        X = bx - x; Y = by - y; Z = bz - z; q = X * X + Y * Y + Z * Z + 0.03; m = (0.62 / (q * Math.sqrt(q)) + 0.18 / (q + 0.25)) * h; vx += X * m; vy += Y * m; vz += Z * m;
-        v[j] = vx; v[j + 1] = vy; v[j + 2] = vz; p[j] = x + vx * h; p[j + 1] = y + vy * h; p[j + 2] = z + vz * h;
+        const x = p[j],
+          y = p[j + 1],
+          z = p[j + 2];
+        let X = ax - x,
+          Y = ay - y,
+          Z = az - z,
+          q = X * X + Y * Y + Z * Z + 0.03,
+          m = (0.62 / (q * Math.sqrt(q)) + 0.18 / (q + 0.25)) * h,
+          vx = v[j] + X * m,
+          vy = v[j + 1] + Y * m,
+          vz = v[j + 2] + Z * m;
+        X = bx - x;
+        Y = by - y;
+        Z = bz - z;
+        q = X * X + Y * Y + Z * Z + 0.03;
+        m = (0.62 / (q * Math.sqrt(q)) + 0.18 / (q + 0.25)) * h;
+        vx += X * m;
+        vy += Y * m;
+        vz += Z * m;
+        v[j] = vx;
+        v[j + 1] = vy;
+        v[j + 2] = vz;
+        p[j] = x + vx * h;
+        p[j + 1] = y + vy * h;
+        p[j + 2] = z + vz * h;
       }
     }
     if (n) this.g.getAttribute('position').needsUpdate = true;
@@ -105,7 +417,19 @@ class Collision {
 }
 export const ease = smoothstep;
 /** Betelgeuse, Bellatrix, the belt, Saiph, Rigel, Meissa. */
-const ORION = [[88.793, 7.407], [81.283, 6.35], [85.19, -1.943], [84.053, -1.202], [83.002, -0.299], [86.939, -9.67], [78.634, -8.202], [83.784, 9.934]]; const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), D2R = Math.PI / 180;
+const ORION = [
+  [88.793, 7.407],
+  [81.283, 6.35],
+  [85.19, -1.943],
+  [84.053, -1.202],
+  [83.002, -0.299],
+  [86.939, -9.67],
+  [78.634, -8.202],
+  [83.784, 9.934],
+];
+const QA = new THREE.Quaternion(),
+  QB = new THREE.Quaternion(),
+  D2R = Math.PI / 180;
 
 const EXTRA = /* glsl */ `
 #define A uAge

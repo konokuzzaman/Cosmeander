@@ -4,47 +4,344 @@ import { QuadStage } from '../lib/quadstage';
 import { noiseVolume } from '../lib/noisevolume';
 
 const { clamp, smoothstep } = THREE.MathUtils;
-interface Level { name: string; kind: string; text: string; /** Width of the view on arrival, in metres. */ w: number; /** Camera distance on arrival and before the next step. */ far: number; near: number; mist: [number, number, number]; look: [number, number]; how: string; expo?: number }
+interface Level {
+  name: string;
+  kind: string;
+  text: string;
+  /** Width of the view on arrival, in metres. */ w: number;
+  /** Camera distance on arrival and before the next step. */ far: number;
+  near: number;
+  mist: [number, number, number];
+  look: [number, number];
+  how: string;
+  expo?: number;
+}
 /** From the skin of your hand down to the smallest thing anyone has measured. */
 export const LEVELS: Level[] = [
-  { name: 'Your fingertip', kind: '1 centimetre', text: 'These ridges formed before you were born and never change. The small holes are sweat pores. Each fingertip has hundreds of them.', w: 1.2e-2, far: 15, near: 1.2, mist: [0.42, 0.13, 0.08], look: [0.5, 0.62], how: 'Real shape and size. Colour as in a photo through a magnifying glass.' },
-  { name: 'Inside a small blood vessel', kind: '50 thousandths of a millimetre', text: 'Red blood cells carry oxygen. You have about 25 million million of them, and each one goes once around your body in a minute. The big pale one is a white blood cell, on the hunt for germs.', w: 7e-5, far: 34, near: 8.6, mist: [0.36, 0.10, 0.10], look: [0.4, 0.12], how: 'Real shapes and sizes. In reality it is more crowded and too murky to see far.' },
-  { name: 'Inside a cell', kind: '1 hundredth of a millimetre', text: 'The large ball is the nucleus, where your plan is kept. The orange beans are mitochondria. They turn food into power. Long ago they were free-living bacteria.', w: 1.1e-5, far: 11, near: 3.75, mist: [0.05, 0.17, 0.22], look: [0.6, 0.25], how: 'Real parts and sizes, in false colours. A real cell is packed far more tightly.' },
-  { name: 'In the nucleus', kind: '1 thousandth of a millimetre', text: 'Here lies your DNA. Two metres of it, folded into a ball far too small to see. If you laid out all the DNA in your body, it would reach to the Sun and back many times.', w: 9e-7, far: 13, near: 3.2, mist: [0.09, 0.07, 0.24], look: [0.2, 0.15], how: 'The way the threads are folded is still being studied. This is a simple model.' },
-  { name: 'DNA on its spools', kind: '30 millionths of a millimetre', text: 'DNA is wound around little balls of protein, like thread on a spool. Each spool holds 147 steps of it. Tight thread is switched off, loose thread can be read.', w: 5e-8, far: 34, near: 13, mist: [0.05, 0.13, 0.22], look: [0.7, 0.3], how: 'Shape and size from X-ray pictures of crystals. The colours are invented, since things this small have none.' },
-  { name: 'The double helix', kind: '2 millionths of a millimetre', text: 'Every ball is one atom. White-grey is carbon, blue nitrogen, red oxygen and orange phosphorus. The steps in the middle are the letters A, T, G and C. You have 3 thousand million of them, twice.', w: 5.5e-9, far: 5.6, near: 2.0, mist: [0.03, 0.08, 0.17], look: [0.3, 0.12], how: 'The size, the turn and the steps are right. The atoms are placed in a simplified way, and hydrogen is left out.' },
-  { name: 'A carbon atom', kind: '1 ten-millionth of a millimetre', text: 'An atom has no surface. The cloud shows where its six electrons can be found: the brighter, the more often. Almost all the rest is empty. This atom was made inside a star.', w: 3.6e-10, far: 8.2, near: 0.22, mist: [0.02, 0.04, 0.12], look: [0.5, 0.3], how: 'The cloud is calculated from quantum physics. The bright grain in the middle is drawn thousands of times too large, or you could not see it.' },
-  { name: 'The nucleus of the atom', kind: '1 million-millionth of a centimetre', text: 'Six protons and six neutrons. If the atom were as large as a football stadium, this would be a pea in the middle. And yet it holds 99.97 percent of all the weight.', w: 1.4e-14, far: 9.5, near: 2.7, mist: [0.17, 0.06, 0.03], look: [0.4, 0.2], how: 'Number and sizes are right. Real protons and neutrons are fuzzy and overlap, and the colours are only marks.' },
-  { name: 'Inside a proton', kind: '1 million-millionth of a millimetre', text: 'Three quarks, held together by a force that grows when you pull. Around them, pairs of particles appear and vanish without end. This energy is 99 percent of your weight. Quarks themselves have no size that anyone could measure.', w: 2.6e-15, far: 4.4, near: 1.5, mist: [0.05, 0.02, 0.10], look: [0.3, 0.25], how: 'Nobody can see this. It is a picture of what the theory says, and the theory has been tested very well.' },
+  {
+    name: 'Your fingertip',
+    kind: '1 centimetre',
+    text: 'These ridges formed before you were born and never change. The small holes are sweat pores. Each fingertip has hundreds of them.',
+    w: 1.2e-2,
+    far: 15,
+    near: 1.2,
+    mist: [0.42, 0.13, 0.08],
+    look: [0.5, 0.62],
+    how: 'Real shape and size. Colour as in a photo through a magnifying glass.',
+  },
+  {
+    name: 'Inside a small blood vessel',
+    kind: '50 thousandths of a millimetre',
+    text: 'Red blood cells carry oxygen. You have about 25 million million of them, and each one goes once around your body in a minute. The big pale one is a white blood cell, on the hunt for germs.',
+    w: 7e-5,
+    far: 34,
+    near: 8.6,
+    mist: [0.36, 0.1, 0.1],
+    look: [0.4, 0.12],
+    how: 'Real shapes and sizes. In reality it is more crowded and too murky to see far.',
+  },
+  {
+    name: 'Inside a cell',
+    kind: '1 hundredth of a millimetre',
+    text: 'The large ball is the nucleus, where your plan is kept. The orange beans are mitochondria. They turn food into power. Long ago they were free-living bacteria.',
+    w: 1.1e-5,
+    far: 11,
+    near: 3.75,
+    mist: [0.05, 0.17, 0.22],
+    look: [0.6, 0.25],
+    how: 'Real parts and sizes, in false colours. A real cell is packed far more tightly.',
+  },
+  {
+    name: 'In the nucleus',
+    kind: '1 thousandth of a millimetre',
+    text: 'Here lies your DNA. Two metres of it, folded into a ball far too small to see. If you laid out all the DNA in your body, it would reach to the Sun and back many times.',
+    w: 9e-7,
+    far: 13,
+    near: 3.2,
+    mist: [0.09, 0.07, 0.24],
+    look: [0.2, 0.15],
+    how: 'The way the threads are folded is still being studied. This is a simple model.',
+  },
+  {
+    name: 'DNA on its spools',
+    kind: '30 millionths of a millimetre',
+    text: 'DNA is wound around little balls of protein, like thread on a spool. Each spool holds 147 steps of it. Tight thread is switched off, loose thread can be read.',
+    w: 5e-8,
+    far: 34,
+    near: 13,
+    mist: [0.05, 0.13, 0.22],
+    look: [0.7, 0.3],
+    how: 'Shape and size from X-ray pictures of crystals. The colours are invented, since things this small have none.',
+  },
+  {
+    name: 'The double helix',
+    kind: '2 millionths of a millimetre',
+    text: 'Every ball is one atom. White-grey is carbon, blue nitrogen, red oxygen and orange phosphorus. The steps in the middle are the letters A, T, G and C. You have 3 thousand million of them, twice.',
+    w: 5.5e-9,
+    far: 5.6,
+    near: 2.0,
+    mist: [0.03, 0.08, 0.17],
+    look: [0.3, 0.12],
+    how: 'The size, the turn and the steps are right. The atoms are placed in a simplified way, and hydrogen is left out.',
+  },
+  {
+    name: 'A carbon atom',
+    kind: '1 ten-millionth of a millimetre',
+    text: 'An atom has no surface. The cloud shows where its six electrons can be found: the brighter, the more often. Almost all the rest is empty. This atom was made inside a star.',
+    w: 3.6e-10,
+    far: 8.2,
+    near: 0.22,
+    mist: [0.02, 0.04, 0.12],
+    look: [0.5, 0.3],
+    how: 'The cloud is calculated from quantum physics. The bright grain in the middle is drawn thousands of times too large, or you could not see it.',
+  },
+  {
+    name: 'The nucleus of the atom',
+    kind: '1 million-millionth of a centimetre',
+    text: 'Six protons and six neutrons. If the atom were as large as a football stadium, this would be a pea in the middle. And yet it holds 99.97 percent of all the weight.',
+    w: 1.4e-14,
+    far: 9.5,
+    near: 2.7,
+    mist: [0.17, 0.06, 0.03],
+    look: [0.4, 0.2],
+    how: 'Number and sizes are right. Real protons and neutrons are fuzzy and overlap, and the colours are only marks.',
+  },
+  {
+    name: 'Inside a proton',
+    kind: '1 million-millionth of a millimetre',
+    text: 'Three quarks, held together by a force that grows when you pull. Around them, pairs of particles appear and vanish without end. This energy is 99 percent of your weight. Quarks themselves have no size that anyone could measure.',
+    w: 2.6e-15,
+    far: 4.4,
+    near: 1.5,
+    mist: [0.05, 0.02, 0.1],
+    look: [0.3, 0.25],
+    how: 'Nobody can see this. It is a picture of what the theory says, and the theory has been tested very well.',
+  },
 ];
 /** A trip into your own hand, forty million million times smaller. */
 export class Shrink extends QuadStage implements Play {
-  keys = new Set<string>(); stick = { x: 0, y: 0 }; level = 0; f = 0; private goal = 0; auto = true; private yaw = 0.5; private pitch = 0.5; private yawT = 0.5; private pitchT = 0.5; private ui: PlayUi | null = null; private mats: THREE.ShaderMaterial[] = []; private set: ((v: number) => void) | null = null; private hold = 0; private made = false;
-  constructor(private r: THREE.WebGLRenderer) { super(); this.camera.fov = 50; this.bloom = 0.5; Object.assign(this.u, { uF: { value: 0 }, uHaze: { value: new THREE.Vector4() } }); }
-  protected get focus() { return this.camera.position.length() * 0.8; }
-  async warm() { if (this.made) return; this.made = true; this.u.tN.value = noiseVolume(this.r); this.mats = LEVELS.map((_, i) => this.material(`#define LV ${i}\n${FRAG}`)); this.quad.material = this.mats[0]; const s = new THREE.Scene(), g = new THREE.PlaneGeometry(2, 2); for (const m of this.mats) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; s.add(q); } await this.r.compileAsync(s, this.camera).catch(() => {}); }
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  level = 0;
+  f = 0;
+  private goal = 0;
+  auto = true;
+  private yaw = 0.5;
+  private pitch = 0.5;
+  private yawT = 0.5;
+  private pitchT = 0.5;
+  private ui: PlayUi | null = null;
+  private mats: THREE.ShaderMaterial[] = [];
+  private set: ((v: number) => void) | null = null;
+  private hold = 0;
+  private made = false;
+  constructor(private r: THREE.WebGLRenderer) {
+    super();
+    this.camera.fov = 50;
+    this.bloom = 0.5;
+    Object.assign(this.u, { uF: { value: 0 }, uHaze: { value: new THREE.Vector4() } });
+  }
+  protected get focus() {
+    return this.camera.position.length() * 0.8;
+  }
+  async warm() {
+    if (this.made) return;
+    this.made = true;
+    this.u.tN.value = noiseVolume(this.r);
+    this.mats = LEVELS.map((_, i) => this.material(`#define LV ${i}\n${FRAG}`));
+    this.quad.material = this.mats[0];
+    const s = new THREE.Scene(),
+      g = new THREE.PlaneGeometry(2, 2);
+    for (const m of this.mats) {
+      const q = new THREE.Mesh(g, m);
+      q.frustumCulled = false;
+      s.add(q);
+    }
+    await this.r.compileAsync(s, this.camera).catch(() => {});
+  }
   /** All the way as one number: 2.5 is half through the third step. */
-  get way() { return this.level + this.f; }
-  jump(v: number, say = true) { v = clamp(v, 0, LEVELS.length - 0.001); const l = Math.floor(v), was = this.level; this.level = l; this.f = v - l; this.goal = v; if (l !== was || say) this.enter(); this.hold = 0; }
-  private enter() { const L = LEVELS[this.level]; this.quad.material = this.mats[this.level] ?? this.quad.material; this.fresh = true; this.yaw = this.yawT = L.look[0]; this.pitch = this.pitchT = L.look[1]; this.exposure = L.expo ?? 1; this.ui?.title(L.kind, L.name, L.how); this.ui?.note(L.text, 16); this.hold = 0; if (this.level === LEVELS.length - 1) this.ui?.api.seen('done:shrink'); this.ui?.api.sound('gate'); }
-  drag(dx: number, dy: number) { this.yawT -= dx * 0.005; this.pitchT = clamp(this.pitchT + dy * 0.005, this.level ? -1.35 : 0.22, 1.4); }
-  wheel(d: number) { this.auto = false; this.goal = clamp(this.goal - d * 0.0009, 0, LEVELS.length - 0.001); }
+  get way() {
+    return this.level + this.f;
+  }
+  jump(v: number, say = true) {
+    v = clamp(v, 0, LEVELS.length - 0.001);
+    const l = Math.floor(v),
+      was = this.level;
+    this.level = l;
+    this.f = v - l;
+    this.goal = v;
+    if (l !== was || say) this.enter();
+    this.hold = 0;
+  }
+  private enter() {
+    const L = LEVELS[this.level];
+    this.quad.material = this.mats[this.level] ?? this.quad.material;
+    this.fresh = true;
+    this.yaw = this.yawT = L.look[0];
+    this.pitch = this.pitchT = L.look[1];
+    this.exposure = L.expo ?? 1;
+    this.ui?.title(L.kind, L.name, L.how);
+    this.ui?.note(L.text, 16);
+    this.hold = 0;
+    if (this.level === LEVELS.length - 1) this.ui?.api.seen('done:shrink');
+    this.ui?.api.sound('gate');
+  }
+  drag(dx: number, dy: number) {
+    this.yawT -= dx * 0.005;
+    this.pitchT = clamp(this.pitchT + dy * 0.005, this.level ? -1.35 : 0.22, 1.4);
+  }
+  wheel(d: number) {
+    this.auto = false;
+    this.goal = clamp(this.goal - d * 0.0009, 0, LEVELS.length - 0.001);
+  }
   update(dt: number, time: number) {
-    const m = pushes(this), N = LEVELS.length; if (m.f || m.s) { this.goal = clamp(this.goal + m.f * dt * 0.35, 0, N - 0.001); this.yawT -= m.s * dt; if (m.f) this.auto = false; } this.hold += dt; if (this.auto && !(this.level === N - 1 && this.f > 0.5)) { const f = this.f, sp = f < 0.12 ? 0.035 : f < 0.7 ? 0.05 : 0.16; if (this.hold > 0.5) this.goal = Math.min(N - 0.45, Math.max(this.goal, this.way) + dt * sp); }
-    let v = this.way + (this.goal - this.way) * (1 - Math.exp(-dt * 3.5)); v = clamp(v, this.way - dt * 0.9, this.way + dt * 0.9); const l = clamp(Math.floor(v), 0, N - 1); this.f = v - l; if (l !== this.level) { this.level = l; this.enter(); }
-    const L = LEVELS[this.level], k = 1 - Math.exp(-dt * 7); this.yawT += dt * 0.035; this.yaw += (this.yawT - this.yaw) * k; this.pitch += (this.pitchT - this.pitch) * k; const e = smoothstep(this.f, 0, 1) * 0.35 + this.f * 0.65, D = L.far * (L.near / L.far) ** e, c = Math.cos(this.pitch); this.camera.position.set(Math.sin(this.yaw) * c * D, Math.sin(this.pitch) * D, Math.cos(this.yaw) * c * D); this.camera.up.set(0, 1, 0); this.camera.lookAt(0, 0, 0);
+    const m = pushes(this),
+      N = LEVELS.length;
+    if (m.f || m.s) {
+      this.goal = clamp(this.goal + m.f * dt * 0.35, 0, N - 0.001);
+      this.yawT -= m.s * dt;
+      if (m.f) this.auto = false;
+    }
+    this.hold += dt;
+    if (this.auto && !(this.level === N - 1 && this.f > 0.5)) {
+      const f = this.f,
+        sp = f < 0.12 ? 0.035 : f < 0.7 ? 0.05 : 0.16;
+      if (this.hold > 0.5) this.goal = Math.min(N - 0.45, Math.max(this.goal, this.way) + dt * sp);
+    }
+    let v = this.way + (this.goal - this.way) * (1 - Math.exp(-dt * 3.5));
+    v = clamp(v, this.way - dt * 0.9, this.way + dt * 0.9);
+    const l = clamp(Math.floor(v), 0, N - 1);
+    this.f = v - l;
+    if (l !== this.level) {
+      this.level = l;
+      this.enter();
+    }
+    const L = LEVELS[this.level],
+      k = 1 - Math.exp(-dt * 7);
+    this.yawT += dt * 0.035;
+    this.yaw += (this.yawT - this.yaw) * k;
+    this.pitch += (this.pitchT - this.pitch) * k;
+    const e = smoothstep(this.f, 0, 1) * 0.35 + this.f * 0.65,
+      D = L.far * (L.near / L.far) ** e,
+      c = Math.cos(this.pitch);
+    this.camera.position.set(
+      Math.sin(this.yaw) * c * D,
+      Math.sin(this.pitch) * D,
+      Math.cos(this.yaw) * c * D,
+    );
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(0, 0, 0);
     // Mist hides the step from one world to the next
-    const up = this.level ? 1 - smoothstep(this.f, 0, 0.10) : 0, dn = this.level < N - 1 ? smoothstep(this.f, 0.88, 1) : 0, M = LEVELS[Math.min(N - 1, this.level + (dn > 0 ? 1 : 0))].mist; (this.u.uHaze.value as THREE.Vector4).set(M[0], M[1], M[2], Math.max(up, dn)); this.u.uF.value = this.f; this.aim(dt, time);
+    const up = this.level ? 1 - smoothstep(this.f, 0, 0.1) : 0,
+      dn = this.level < N - 1 ? smoothstep(this.f, 0.88, 1) : 0,
+      M = LEVELS[Math.min(N - 1, this.level + (dn > 0 ? 1 : 0))].mist;
+    (this.u.uHaze.value as THREE.Vector4).set(M[0], M[1], M[2], Math.max(up, dn));
+    this.u.uF.value = this.f;
+    this.aim(dt, time);
   }
   /** Width of what you see, in metres. */
-  get width() { const a = LEVELS[this.level].w, b = LEVELS[this.level + 1]?.w ?? 6e-16; return a * (b / a) ** this.f; }
+  get width() {
+    const a = LEVELS[this.level].w,
+      b = LEVELS[this.level + 1]?.w ?? 6e-16;
+    return a * (b / a) ** this.f;
+  }
   onOut: () => void = () => {};
   mount(ui: PlayUi) {
-    this.ui = ui; this.level = -1; this.jump(this.goal); this.auto = true; const s = slider('How far in', 0, LEVELS.length - 0.01, 0.005, this.way, (v) => LEVELS[Math.floor(v)].name, (v) => { this.auto = false; this.goal = v; if (Math.abs(v - this.way) > 0.9) this.jump(v); }); this.set = s.set;
-    const list = h('div', '', { className: 'steps' }, ...LEVELS.map((l, i) => h('button', l.name, { onclick: () => { this.auto = true; this.jump(i ? i + 0.02 : 0); } }))); ui.panel(s.box, list);
-    ui.dock([{ text: 'Shrink by itself', icon: 'play', run: () => { this.auto = !this.auto; }, on: () => this.auto }, { text: 'Smaller', icon: 'plus', main: true, run: () => { this.auto = false; this.goal = Math.min(LEVELS.length - 0.45, Math.floor(this.goal + 0.98) + 0.35); }, hide: () => this.goal > LEVELS.length - 1 }, { text: 'Bigger', icon: 'minus', run: () => { this.auto = false; if (this.goal < 0.5) this.onOut(); else this.goal = Math.max(0, Math.ceil(this.goal - 0.98) - 0.65); } }]);
+    this.ui = ui;
+    this.level = -1;
+    this.jump(this.goal);
+    this.auto = true;
+    const s = slider(
+      'How far in',
+      0,
+      LEVELS.length - 0.01,
+      0.005,
+      this.way,
+      (v) => LEVELS[Math.floor(v)].name,
+      (v) => {
+        this.auto = false;
+        this.goal = v;
+        if (Math.abs(v - this.way) > 0.9) this.jump(v);
+      },
+    );
+    this.set = s.set;
+    const list = h(
+      'div',
+      '',
+      { className: 'steps' },
+      ...LEVELS.map((l, i) =>
+        h('button', l.name, {
+          onclick: () => {
+            this.auto = true;
+            this.jump(i ? i + 0.02 : 0);
+          },
+        }),
+      ),
+    );
+    ui.panel(s.box, list);
+    ui.dock([
+      {
+        text: 'Shrink by itself',
+        icon: 'play',
+        run: () => {
+          this.auto = !this.auto;
+        },
+        on: () => this.auto,
+      },
+      {
+        text: 'Smaller',
+        icon: 'plus',
+        main: true,
+        run: () => {
+          this.auto = false;
+          this.goal = Math.min(LEVELS.length - 0.45, Math.floor(this.goal + 0.98) + 0.35);
+        },
+        hide: () => this.goal > LEVELS.length - 1,
+      },
+      {
+        text: 'Bigger',
+        icon: 'minus',
+        run: () => {
+          this.auto = false;
+          if (this.goal < 0.5) this.onOut();
+          else this.goal = Math.max(0, Math.ceil(this.goal - 0.98) - 0.65);
+        },
+      },
+    ]);
   }
-  hud(ui: PlayUi) { const w = this.width, n = 1.75 / w, e = Math.floor(Math.log10(n)), sm = w > 1e-3 ? `${(w * 1e3).toFixed(1)} mm` : w > 1e-6 ? `${(w * 1e6).toPrecision(2)} micrometres` : w > 1e-9 ? `${(w * 1e9).toPrecision(2)} nanometres` : w > 1e-12 ? `${(w * 1e12).toPrecision(2)} picometres` : `${(w * 1e15).toPrecision(2)} femtometres`; const words = n < 1e3 ? `${Math.round(n / 10) * 10} times` : n < 1e6 ? `${Math.round(n / 1e3)} thousand times` : n < 1e9 ? `${Math.round(n / 1e6)} million times` : n < 1e12 ? `${Math.round(n / 1e9)} thousand million times` : `1 with ${e} zeros`; ui.data([['You see', `${sm} across`], ['Smaller than you', words]]); if (document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.way); document.querySelectorAll('#pSide .steps button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.level))); }
+  hud(ui: PlayUi) {
+    const w = this.width,
+      n = 1.75 / w,
+      e = Math.floor(Math.log10(n)),
+      sm =
+        w > 1e-3
+          ? `${(w * 1e3).toFixed(1)} mm`
+          : w > 1e-6
+            ? `${(w * 1e6).toPrecision(2)} micrometres`
+            : w > 1e-9
+              ? `${(w * 1e9).toPrecision(2)} nanometres`
+              : w > 1e-12
+                ? `${(w * 1e12).toPrecision(2)} picometres`
+                : `${(w * 1e15).toPrecision(2)} femtometres`;
+    const words =
+      n < 1e3
+        ? `${Math.round(n / 10) * 10} times`
+        : n < 1e6
+          ? `${Math.round(n / 1e3)} thousand times`
+          : n < 1e9
+            ? `${Math.round(n / 1e6)} million times`
+            : n < 1e12
+              ? `${Math.round(n / 1e9)} thousand million times`
+              : `1 with ${e} zeros`;
+    ui.data([
+      ['You see', `${sm} across`],
+      ['Smaller than you', words],
+    ]);
+    if (document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.way);
+    document
+      .querySelectorAll('#pSide .steps button')
+      .forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.level)));
+  }
 }
 const FRAG = /* glsl */ `
 uniform float uF; uniform vec4 uHaze;

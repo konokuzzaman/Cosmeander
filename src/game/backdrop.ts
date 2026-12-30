@@ -6,7 +6,38 @@ import { Sky } from '../lib/sky';
 import type { GamePlace, Globe } from '../data/gameplaces';
 
 /** For each side of the cube, the direction of its middle and of its two axes. */
-const SIDES: [number[], number[], number[]][] = [[[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]]];
+const SIDES: [number[], number[], number[]][] = [
+  [
+    [1, 0, 0],
+    [0, 0, -1],
+    [0, -1, 0],
+  ],
+  [
+    [-1, 0, 0],
+    [0, 0, 1],
+    [0, -1, 0],
+  ],
+  [
+    [0, 1, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ],
+  [
+    [0, -1, 0],
+    [1, 0, 0],
+    [0, 0, -1],
+  ],
+  [
+    [0, 0, 1],
+    [1, 0, 0],
+    [0, -1, 0],
+  ],
+  [
+    [0, 0, -1],
+    [-1, 0, 0],
+    [0, -1, 0],
+  ],
+];
 const FRAG = /* glsl */ `
 varying vec2 vUv; uniform vec3 uF,uR,uU,uSun,uA,uB,uC; uniform float uKind,uSeed,uN; ${FAST_NOISE}
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
@@ -57,37 +88,237 @@ void main(){ vec3 n=normalize(vN), o=normalize(vO); vec2 uv=vec2(atan(o.z,-o.x)/
 
 /** The scenery of one place: real stars, glowing gas baked once into a cube, planets, and a sun. It moves with the camera, so it is always far away. */
 export class Backdrop {
-  group = new THREE.Group(); sky = new Sky(); ready = 0;
-  private cube: THREE.WebGLCubeRenderTarget | null = null; private quad = new FullScreenQuad(); private side = 6; private bake: THREE.ShaderMaterial; private gas: THREE.Mesh; private sun: THREE.Mesh; private globes: { m: THREE.Mesh; ring?: THREE.Mesh; air?: THREE.Mesh; g: Globe }[] = []; private maps = new Map<string, THREE.Texture>(); private ball = new THREE.SphereGeometry(1, 128, 80);
-  place!: GamePlace; size = 1024; steps = 40; sunDir = new THREE.Vector3();
+  group = new THREE.Group();
+  sky = new Sky();
+  ready = 0;
+  private cube: THREE.WebGLCubeRenderTarget | null = null;
+  private quad = new FullScreenQuad();
+  private side = 6;
+  private bake: THREE.ShaderMaterial;
+  private gas: THREE.Mesh;
+  private sun: THREE.Mesh;
+  private globes: { m: THREE.Mesh; ring?: THREE.Mesh; air?: THREE.Mesh; g: Globe }[] = [];
+  private maps = new Map<string, THREE.Texture>();
+  private ball = new THREE.SphereGeometry(1, 128, 80);
+  place!: GamePlace;
+  size = 1024;
+  steps = 40;
+  sunDir = new THREE.Vector3();
   constructor(renderer: THREE.WebGLRenderer) {
-    this.bake = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tNz: { value: noiseVolume(renderer) }, uF: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3() }, uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uKind: { value: 0 }, uSeed: { value: 0 }, uN: { value: 40 } }, vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: FRAG });
-    this.gas = new THREE.Mesh(new THREE.SphereGeometry(4000, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, uniforms: { t: { value: null } }, vertexShader: `varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 v; uniform samplerCube t; void main(){ vec4 c=textureCube(t,v); gl_FragColor=c; }` })); this.gas.renderOrder = -18; this.gas.frustumCulled = false;
-    this.sun = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uS: { value: 0.01 }, uC: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: `varying vec2 q; void main(){ q=position.xy; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*3800.*.55; gl_Position=projectionMatrix*c; }`, fragmentShader: `varying vec2 q; uniform float uS; uniform vec3 uC; void main(){ float r=length(q)*.55, g=max(r-uS,0.); float a=atan(q.y,q.x); float ray=.6+.4*pow(abs(sin(a*3.)),22.); vec3 c=uC*(1.-smoothstep(uS*.92,uS*1.06,r))*14.+uC*(.9*exp(-g*60.)+.13*exp(-g*11.)*ray+.0011/(g+.006))*(1.-smoothstep(.3,.55,r)); gl_FragColor=vec4(c,1.); }` })); this.sun.renderOrder = -17; this.sun.frustumCulled = false;
-    this.group.add(this.sky, this.gas, this.sun); this.sky.scale.setScalar(4200);
+    this.bake = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        tNz: { value: noiseVolume(renderer) },
+        uF: { value: new THREE.Vector3() },
+        uR: { value: new THREE.Vector3() },
+        uU: { value: new THREE.Vector3() },
+        uSun: { value: new THREE.Vector3() },
+        uA: { value: new THREE.Vector3() },
+        uB: { value: new THREE.Vector3() },
+        uC: { value: new THREE.Vector3() },
+        uKind: { value: 0 },
+        uSeed: { value: 0 },
+        uN: { value: 40 },
+      },
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+      fragmentShader: FRAG,
+    });
+    this.gas = new THREE.Mesh(
+      new THREE.SphereGeometry(4000, 48, 32),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.SrcAlphaFactor,
+        uniforms: { t: { value: null } },
+        vertexShader: `varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: `varying vec3 v; uniform samplerCube t; void main(){ vec4 c=textureCube(t,v); gl_FragColor=c; }`,
+      }),
+    );
+    this.gas.renderOrder = -18;
+    this.gas.frustumCulled = false;
+    this.sun = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uS: { value: 0.01 }, uC: { value: new THREE.Vector3(1, 1, 1) } },
+        vertexShader: `varying vec2 q; void main(){ q=position.xy; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*3800.*.55; gl_Position=projectionMatrix*c; }`,
+        fragmentShader: `varying vec2 q; uniform float uS; uniform vec3 uC; void main(){ float r=length(q)*.55, g=max(r-uS,0.); float a=atan(q.y,q.x); float ray=.6+.4*pow(abs(sin(a*3.)),22.); vec3 c=uC*(1.-smoothstep(uS*.92,uS*1.06,r))*14.+uC*(.9*exp(-g*60.)+.13*exp(-g*11.)*ray+.0011/(g+.006))*(1.-smoothstep(.3,.55,r)); gl_FragColor=vec4(c,1.); }`,
+      }),
+    );
+    this.sun.renderOrder = -17;
+    this.sun.frustumCulled = false;
+    this.group.add(this.sky, this.gas, this.sun);
+    this.sky.scale.setScalar(4200);
   }
-  private map(id: string) { let t = this.maps.get(id); if (!t) { t = new THREE.TextureLoader().load(`./textures/${id}.${id.startsWith('hd/') ? 'webp' : 'jpg'}`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; this.maps.set(id, t); } return t; }
+  private map(id: string) {
+    let t = this.maps.get(id);
+    if (!t) {
+      t = new THREE.TextureLoader().load(`./textures/${id}.${id.startsWith('hd/') ? 'webp' : 'jpg'}`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      this.maps.set(id, t);
+    }
+    return t;
+  }
   open(p: GamePlace) {
-    if (this.place === p) return; this.place = p; this.sunDir.set(...p.sun).normalize(); const u = this.bake.uniforms; u.uSun.value.copy(this.sunDir); u.uA.value.set(...p.c[0]); u.uB.value.set(...p.c[1]); u.uC.value.set(...p.c[2]); u.uKind.value = p.sky; u.uSeed.value = p.seed; u.uN.value = this.steps;
-    this.sky.uniforms.uGain.value = p.stars; const b = this.sky.children[0] as THREE.Mesh; b.visible = p.band > 0; this.gas.visible = false; this.side = p.sky ? 0 : 6; this.ready = p.sky ? 0 : 1;
-    if (p.sky) { if (!this.cube || this.cube.width !== this.size) { this.cube?.dispose(); this.cube = new THREE.WebGLCubeRenderTarget(this.size, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); } (this.gas.material as THREE.ShaderMaterial).uniforms.t.value = this.cube.texture; } else { this.cube?.dispose(); this.cube = null; }
-    const s = (this.sun.material as THREE.ShaderMaterial).uniforms; s.uS.value = p.sunSize; s.uC.value.set(...p.sunC); this.sun.visible = p.sunSize > 0 && p.sunSize < 0.3; this.sun.position.copy(this.sunDir).multiplyScalar(3800);
-    for (const q of this.globes) for (const m of [q.m, q.ring, q.air]) if (m) { this.group.remove(m); (m.material as THREE.Material).dispose(); } this.globes = p.globes.map((g) => this.globe(g, p));
+    if (this.place === p) return;
+    this.place = p;
+    this.sunDir.set(...p.sun).normalize();
+    const u = this.bake.uniforms;
+    u.uSun.value.copy(this.sunDir);
+    u.uA.value.set(...p.c[0]);
+    u.uB.value.set(...p.c[1]);
+    u.uC.value.set(...p.c[2]);
+    u.uKind.value = p.sky;
+    u.uSeed.value = p.seed;
+    u.uN.value = this.steps;
+    this.sky.uniforms.uGain.value = p.stars;
+    const b = this.sky.children[0] as THREE.Mesh;
+    b.visible = p.band > 0;
+    this.gas.visible = false;
+    this.side = p.sky ? 0 : 6;
+    this.ready = p.sky ? 0 : 1;
+    if (p.sky) {
+      if (!this.cube || this.cube.width !== this.size) {
+        this.cube?.dispose();
+        this.cube = new THREE.WebGLCubeRenderTarget(this.size, {
+          type: THREE.HalfFloatType,
+          depthBuffer: false,
+          generateMipmaps: false,
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+        });
+      }
+      (this.gas.material as THREE.ShaderMaterial).uniforms.t.value = this.cube.texture;
+    } else {
+      this.cube?.dispose();
+      this.cube = null;
+    }
+    const s = (this.sun.material as THREE.ShaderMaterial).uniforms;
+    s.uS.value = p.sunSize;
+    s.uC.value.set(...p.sunC);
+    this.sun.visible = p.sunSize > 0 && p.sunSize < 0.3;
+    this.sun.position.copy(this.sunDir).multiplyScalar(3800);
+    for (const q of this.globes)
+      for (const m of [q.m, q.ring, q.air])
+        if (m) {
+          this.group.remove(m);
+          (m.material as THREE.Material).dispose();
+        }
+    this.globes = p.globes.map((g) => this.globe(g, p));
   }
   private globe(g: Globe, p: GamePlace) {
-    const D = 3400, dir = new THREE.Vector3(...g.dir).normalize(), r = D * Math.sin(g.size), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(g.tilt ?? 0.2, 0, (g.tilt ?? 0.2) * 1.4)); const u = { tM: { value: this.map(g.map) }, uSun: { value: this.sunDir }, uSunC: { value: new THREE.Vector3(...p.sunC) }, uAir: { value: new THREE.Vector3(...(g.air ?? [0, 0, 0])) }, uTint: { value: new THREE.Vector3(...(g.tint ?? [1, 1, 1])) }, uK: { value: g.air ? (g.glow ?? 0.6) : 0 }, uRg: { value: new THREE.Vector4() }, tRg: { value: null } };
-    const m = new THREE.Mesh(this.ball, new THREE.ShaderMaterial({ uniforms: u, vertexShader: `varying vec3 vN,vO,vV; void main(){ vO=position; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vV=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: GLOBE })); m.position.copy(dir).multiplyScalar(D); m.scale.setScalar(r); m.quaternion.copy(q); m.frustumCulled = false; m.renderOrder = -15; (m.material as THREE.Material).depthWrite = true; this.group.add(m); let ring: THREE.Mesh | undefined, air: THREE.Mesh | undefined;
-    if (g.air) { air = new THREE.Mesh(this.ball, new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: `varying vec3 vN,vV; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vV=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `varying vec3 vN,vV; uniform vec3 uSun,uAir,uSunC; uniform float uK; void main(){ float v=max(dot(normalize(vN),normalize(vV)),0.); float nl=dot(normalize(vN),uSun); gl_FragColor=vec4(uAir*uSunC*pow(v,3.4)*smoothstep(-.35,.4,nl)*uK*3.2,1.); }` })); air.position.copy(m.position); air.scale.setScalar(r * 1.055); air.renderOrder = -16; air.frustumCulled = false; this.group.add(air); }
-    if (g.ring) { const t = this.maps.get('ring') ?? new THREE.TextureLoader().load('./textures/saturn_ring.png'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.maps.set('ring', t); const G = new THREE.RingGeometry(1.24, 2.27, 200, 1).rotateX(-Math.PI / 2); ring = new THREE.Mesh(G, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, uniforms: { ...u, tR: { value: t }, uC0: { value: m.position }, uR0: { value: r } }, vertexShader: `varying vec3 vP,vW; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=(modelMatrix*vec4(position,0.)).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`, fragmentShader: `varying vec3 vP,vW; uniform sampler2D tR; uniform vec3 uSun,uSunC; uniform float uR0; void main(){ float k=(length(vP)-1.24)/1.03; vec4 c=texture2D(tR,vec2(k,.5)); vec3 p=vW/uR0; float b=dot(p,uSun); float sh=1.; if(b<0.){ float d=length(p-uSun*b); sh=smoothstep(.97,1.03,d); } gl_FragColor=vec4(c.rgb*uSunC*(1.15*sh+.03),c.a*.95); }` })); ring.position.copy(m.position); ring.scale.setScalar(r); ring.quaternion.copy(q); ring.renderOrder = -14; ring.frustumCulled = false; this.group.add(ring); }
+    const D = 3400,
+      dir = new THREE.Vector3(...g.dir).normalize(),
+      r = D * Math.sin(g.size),
+      q = new THREE.Quaternion().setFromEuler(new THREE.Euler(g.tilt ?? 0.2, 0, (g.tilt ?? 0.2) * 1.4));
+    const u = {
+      tM: { value: this.map(g.map) },
+      uSun: { value: this.sunDir },
+      uSunC: { value: new THREE.Vector3(...p.sunC) },
+      uAir: { value: new THREE.Vector3(...(g.air ?? [0, 0, 0])) },
+      uTint: { value: new THREE.Vector3(...(g.tint ?? [1, 1, 1])) },
+      uK: { value: g.air ? (g.glow ?? 0.6) : 0 },
+      uRg: { value: new THREE.Vector4() },
+      tRg: { value: null },
+    };
+    const m = new THREE.Mesh(
+      this.ball,
+      new THREE.ShaderMaterial({
+        uniforms: u,
+        vertexShader: `varying vec3 vN,vO,vV; void main(){ vO=position; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vV=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }`,
+        fragmentShader: GLOBE,
+      }),
+    );
+    m.position.copy(dir).multiplyScalar(D);
+    m.scale.setScalar(r);
+    m.quaternion.copy(q);
+    m.frustumCulled = false;
+    m.renderOrder = -15;
+    (m.material as THREE.Material).depthWrite = true;
+    this.group.add(m);
+    let ring: THREE.Mesh | undefined, air: THREE.Mesh | undefined;
+    if (g.air) {
+      air = new THREE.Mesh(
+        this.ball,
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: u,
+          vertexShader: `varying vec3 vN,vV; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vV=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }`,
+          fragmentShader: `varying vec3 vN,vV; uniform vec3 uSun,uAir,uSunC; uniform float uK; void main(){ float v=max(dot(normalize(vN),normalize(vV)),0.); float nl=dot(normalize(vN),uSun); gl_FragColor=vec4(uAir*uSunC*pow(v,3.4)*smoothstep(-.35,.4,nl)*uK*3.2,1.); }`,
+        }),
+      );
+      air.position.copy(m.position);
+      air.scale.setScalar(r * 1.055);
+      air.renderOrder = -16;
+      air.frustumCulled = false;
+      this.group.add(air);
+    }
+    if (g.ring) {
+      const t = this.maps.get('ring') ?? new THREE.TextureLoader().load('./textures/saturn_ring.png');
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      this.maps.set('ring', t);
+      const G = new THREE.RingGeometry(1.24, 2.27, 200, 1).rotateX(-Math.PI / 2);
+      ring = new THREE.Mesh(
+        G,
+        new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.CustomBlending,
+          uniforms: { ...u, tR: { value: t }, uC0: { value: m.position }, uR0: { value: r } },
+          vertexShader: `varying vec3 vP,vW; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=(modelMatrix*vec4(position,0.)).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+          fragmentShader: `varying vec3 vP,vW; uniform sampler2D tR; uniform vec3 uSun,uSunC; uniform float uR0; void main(){ float k=(length(vP)-1.24)/1.03; vec4 c=texture2D(tR,vec2(k,.5)); vec3 p=vW/uR0; float b=dot(p,uSun); float sh=1.; if(b<0.){ float d=length(p-uSun*b); sh=smoothstep(.97,1.03,d); } gl_FragColor=vec4(c.rgb*uSunC*(1.15*sh+.03),c.a*.95); }`,
+        }),
+      );
+      ring.position.copy(m.position);
+      ring.scale.setScalar(r);
+      ring.quaternion.copy(q);
+      ring.renderOrder = -14;
+      ring.frustumCulled = false;
+      this.group.add(ring);
+    }
     return { m, ring, air, g };
   }
   /** One side of the cube each frame, so that nothing ever hangs. */
   prepare(r: THREE.WebGLRenderer) {
-    if (this.side > 5 || !this.cube) return; const [f, x, y] = SIDES[this.side], u = this.bake.uniforms; u.uF.value.set(...f); u.uR.value.set(...x); u.uU.value.set(...y); this.quad.material = this.bake; const a = r.autoClear; r.autoClear = false; r.setRenderTarget(this.cube, this.side); this.quad.render(r); r.setRenderTarget(null); r.autoClear = a; this.side++; this.ready = this.side / 6; if (this.side > 5) this.gas.visible = true;
+    if (this.side > 5 || !this.cube) return;
+    const [f, x, y] = SIDES[this.side],
+      u = this.bake.uniforms;
+    u.uF.value.set(...f);
+    u.uR.value.set(...x);
+    u.uU.value.set(...y);
+    this.quad.material = this.bake;
+    const a = r.autoClear;
+    r.autoClear = false;
+    r.setRenderTarget(this.cube, this.side);
+    this.quad.render(r);
+    r.setRenderTarget(null);
+    r.autoClear = a;
+    this.side++;
+    this.ready = this.side / 6;
+    if (this.side > 5) this.gas.visible = true;
   }
   update(dt: number, time: number, cam: THREE.Vector3, px: number) {
-    this.group.position.copy(cam); this.sky.uniforms.uPx.value = px; this.sky.uniforms.uTime.value = time;
-    for (const q of this.globes) { q.m.rotateY(dt * 0.006); }
+    this.group.position.copy(cam);
+    this.sky.uniforms.uPx.value = px;
+    this.sky.uniforms.uTime.value = time;
+    for (const q of this.globes) {
+      q.m.rotateY(dt * 0.006);
+    }
   }
-  leave() { this.cube?.dispose(); this.cube = null; this.place = undefined as unknown as GamePlace; }
+  leave() {
+    this.cube?.dispose();
+    this.cube = null;
+    this.place = undefined as unknown as GamePlace;
+  }
 }

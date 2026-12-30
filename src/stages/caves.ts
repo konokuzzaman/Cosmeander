@@ -4,39 +4,380 @@ import { QuadStage } from '../lib/quadstage';
 import { noiseVolume } from '../lib/noisevolume';
 import type { Src } from '../lib/surround';
 
-const { clamp, smoothstep } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z); type V3 = [number, number, number];
+const { clamp, smoothstep } = THREE.MathUtils,
+  V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+type V3 = [number, number, number];
 export type CaveId = 'sondoong' | 'naica' | 'glow' | 'cenote' | 'icecave';
-interface Cave { name: string; where: string; line: string; n: number; /** The way you walk: points on the ground, in metres. */ way: V3[]; temp: string; lamp: number; look: [number, number]; expo: number; steps: number; facts: string[]; drips: number }
+interface Cave {
+  name: string;
+  where: string;
+  line: string;
+  n: number;
+  /** The way you walk: points on the ground, in metres. */ way: V3[];
+  temp: string;
+  lamp: number;
+  look: [number, number];
+  expo: number;
+  steps: number;
+  facts: string[];
+  drips: number;
+}
 export const CAVES: Record<CaveId, Cave> = {
-  sondoong: { name: 'Hang Sơn Đoòng', where: 'Vietnam', line: 'The largest cave we know. A whole city block of tall houses would fit inside.', n: 0, way: [[0, 0, 40], [3, 0, 26], [-2, 0, 13], [1, 0, 0], [6, 0, -12], [3, 0, -26]], temp: '22 °C', lamp: 0.6, look: [0, 0.12], expo: 1.7, steps: 110, drips: 1, facts: ['A farmer, Hồ Khanh, found the entrance in 1990 while hiding from rain, and then could not find it again until 2008.', 'In two places the roof has fallen in. Sunlight comes through, and a jungle with trees 30 metres tall grows inside the cave.', 'It is so large that it has weather of its own, with clouds.'] },
-  naica: { name: 'Cave of the Crystals', where: 'Naica, Mexico', line: 'Crystals of gypsum up to twelve metres long. They needed about half a million years to grow.', n: 1, way: [[0, 0, 13], [1.4, 0, 8], [-0.6, 0, 3], [1.0, 0, -2], [-0.8, 0, -7]], temp: '58 °C', lamp: 0.55, look: [0, 0.05], expo: 0.36, steps: 96, drips: 0.2, facts: ['Two miners found it in 2000, 300 metres under the ground. Hot water had filled it, always just right for crystals to grow slowly.', 'It is 58 °C hot and almost fully damp. Without a cooled suit, people can stay for about ten minutes.', 'Mining has stopped and the pumps with it, so the water has come back. The crystals are under water again, and may go on growing.'] },
-  glow: { name: 'Glowworm cave', where: 'Waitomo, New Zealand', line: 'What looks like a sky full of stars is alive.', n: 2, way: [[0, 0, 18], [0.6, 0, 11], [-0.7, 0, 4], [0.4, 0, -4], [0, 0, -12]], temp: '14 °C', lamp: 0, look: [0, 0.42], expo: 1.5, steps: 90, drips: 1.6, facts: ['Each light is the larva of a small fly, Arachnocampa luminosa, which lives only in New Zealand.', 'It lets down sticky threads. Insects take the lights for stars, fly up and are caught.', 'The hungrier a larva is, the brighter it shines.'] },
-  cenote: { name: 'Cenote', where: 'Yucatán, Mexico', line: 'A sunken cave under the jungle, filled with some of the clearest water on Earth.', n: 3, way: [[0, 0, 15], [2.5, 0, 9], [-0.5, 0, 4], [-4, 0, 0], [-5.5, 0, -6]], temp: '25 °C', lamp: 0.25, look: [0, 0.05], expo: 1.0, steps: 104, drips: 1.3, facts: ['For the Maya, cenotes were wells, and doors to the world below.', 'Many of them lie on a great circle. It is the edge of the crater left by the asteroid that ended the dinosaurs.', 'They are linked by hundreds of kilometres of flooded tunnels. Divers have found bones of mammoths and of early people there.'] },
-  icecave: { name: 'Ice cave', where: 'Vatnajökull, Iceland', line: 'Rivers of melted water carve these halls every summer. In winter they stand empty.', n: 4, way: [[0, 0, 16], [1.2, 0, 10], [-1.4, 0, 4], [0.8, 0, -3], [0, 0, -10]], temp: '−1 °C', lamp: 0.2, look: [0, 0.10], expo: 1.0, steps: 90, drips: 0.7, facts: ['Old ice is blue because it has lost its air bubbles. Light goes deep into it, and ice swallows red first.', 'The dark bands are ash from volcanoes, some of it hundreds of years old.', 'Each cave lasts only one winter or two. Then it melts, moves or falls in.'] },
+  sondoong: {
+    name: 'Hang Sơn Đoòng',
+    where: 'Vietnam',
+    line: 'The largest cave we know. A whole city block of tall houses would fit inside.',
+    n: 0,
+    way: [
+      [0, 0, 40],
+      [3, 0, 26],
+      [-2, 0, 13],
+      [1, 0, 0],
+      [6, 0, -12],
+      [3, 0, -26],
+    ],
+    temp: '22 °C',
+    lamp: 0.6,
+    look: [0, 0.12],
+    expo: 1.7,
+    steps: 110,
+    drips: 1,
+    facts: [
+      'A farmer, Hồ Khanh, found the entrance in 1990 while hiding from rain, and then could not find it again until 2008.',
+      'In two places the roof has fallen in. Sunlight comes through, and a jungle with trees 30 metres tall grows inside the cave.',
+      'It is so large that it has weather of its own, with clouds.',
+    ],
+  },
+  naica: {
+    name: 'Cave of the Crystals',
+    where: 'Naica, Mexico',
+    line: 'Crystals of gypsum up to twelve metres long. They needed about half a million years to grow.',
+    n: 1,
+    way: [
+      [0, 0, 13],
+      [1.4, 0, 8],
+      [-0.6, 0, 3],
+      [1.0, 0, -2],
+      [-0.8, 0, -7],
+    ],
+    temp: '58 °C',
+    lamp: 0.55,
+    look: [0, 0.05],
+    expo: 0.36,
+    steps: 96,
+    drips: 0.2,
+    facts: [
+      'Two miners found it in 2000, 300 metres under the ground. Hot water had filled it, always just right for crystals to grow slowly.',
+      'It is 58 °C hot and almost fully damp. Without a cooled suit, people can stay for about ten minutes.',
+      'Mining has stopped and the pumps with it, so the water has come back. The crystals are under water again, and may go on growing.',
+    ],
+  },
+  glow: {
+    name: 'Glowworm cave',
+    where: 'Waitomo, New Zealand',
+    line: 'What looks like a sky full of stars is alive.',
+    n: 2,
+    way: [
+      [0, 0, 18],
+      [0.6, 0, 11],
+      [-0.7, 0, 4],
+      [0.4, 0, -4],
+      [0, 0, -12],
+    ],
+    temp: '14 °C',
+    lamp: 0,
+    look: [0, 0.42],
+    expo: 1.5,
+    steps: 90,
+    drips: 1.6,
+    facts: [
+      'Each light is the larva of a small fly, Arachnocampa luminosa, which lives only in New Zealand.',
+      'It lets down sticky threads. Insects take the lights for stars, fly up and are caught.',
+      'The hungrier a larva is, the brighter it shines.',
+    ],
+  },
+  cenote: {
+    name: 'Cenote',
+    where: 'Yucatán, Mexico',
+    line: 'A sunken cave under the jungle, filled with some of the clearest water on Earth.',
+    n: 3,
+    way: [
+      [0, 0, 15],
+      [2.5, 0, 9],
+      [-0.5, 0, 4],
+      [-4, 0, 0],
+      [-5.5, 0, -6],
+    ],
+    temp: '25 °C',
+    lamp: 0.25,
+    look: [0, 0.05],
+    expo: 1.0,
+    steps: 104,
+    drips: 1.3,
+    facts: [
+      'For the Maya, cenotes were wells, and doors to the world below.',
+      'Many of them lie on a great circle. It is the edge of the crater left by the asteroid that ended the dinosaurs.',
+      'They are linked by hundreds of kilometres of flooded tunnels. Divers have found bones of mammoths and of early people there.',
+    ],
+  },
+  icecave: {
+    name: 'Ice cave',
+    where: 'Vatnajökull, Iceland',
+    line: 'Rivers of melted water carve these halls every summer. In winter they stand empty.',
+    n: 4,
+    way: [
+      [0, 0, 16],
+      [1.2, 0, 10],
+      [-1.4, 0, 4],
+      [0.8, 0, -3],
+      [0, 0, -10],
+    ],
+    temp: '−1 °C',
+    lamp: 0.2,
+    look: [0, 0.1],
+    expo: 1.0,
+    steps: 90,
+    drips: 0.7,
+    facts: [
+      'Old ice is blue because it has lost its air bubbles. Light goes deep into it, and ice swallows red first.',
+      'The dark bands are ash from volcanoes, some of it hundreds of years old.',
+      'Each cave lasts only one winter or two. Then it melts, moves or falls in.',
+    ],
+  },
 };
 /** Walk through famous caves. The rock is calculated point by point, so it has no edges anywhere. */
 export class Caves extends QuadStage implements Play {
-  keys = new Set<string>(); stick = { x: 0, y: 0 }; id: CaveId = 'sondoong'; overlay = null; near = null; private at = 0; private side = 0; private yaw = 0; private pitch = 0; private yawT = 0; private pitchT = 0; private lamp = 0; private lampOn = true; private ui: PlayUi | null = null; private open = false; private curve = new THREE.CatmullRomCurve3([V(), V(0, 0, 1)]); private mats = new Map<CaveId, THREE.ShaderMaterial>(); private stride = 0; private speed = 0; private told = 0; private fact = 0; private drips: { t: number; p: THREE.Vector3 } = { t: 1, p: V() }; onDrip: (p: THREE.Vector3) => void = () => {}; onStep: () => void = () => {};
-  constructor(private r: THREE.WebGLRenderer, sky: THREE.CubeTexture) { super(); this.camera.fov = 68; this.bloom = 0.5; this.u.tSky.value = sky; Object.assign(this.u, { uL: { value: 1 }, uLd: { value: V(0, 0, -1) } }); }
-  get cave() { return CAVES[this.id]; }
-  set px(_: number) { /* sharp enough at any size */ }
-  protected get focus() { return 12; }
-  async warm(id: CaveId = this.id) { this.u.tN.value = noiseVolume(this.r); let m = this.mats.get(id); if (!m) { m = this.material(`#define CAVE ${CAVES[id].n}\nuniform float uL; uniform vec3 uLd;\n${FRAG}`); this.mats.set(id, m); const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q); await this.r.compileAsync(s, this.camera).catch(() => {}); } }
-  go(id: CaveId) { this.id = id; const c = this.cave; this.quad.material = this.mats.get(id)!; this.curve = new THREE.CatmullRomCurve3(c.way.map((p) => V(...p)), false, 'catmullrom', 0.5); this.at = 0.02; this.side = 0; const t = this.curve.getTangentAt(0.02); this.yaw = this.yawT = Math.atan2(-t.x, -t.z) + c.look[0]; this.pitch = this.pitchT = c.look[1]; this.lampOn = c.lamp > 0; this.lamp = c.lamp; this.exposure = c.expo; this.fresh = true; this.fact = 0; this.told = 6; this.ui?.title(c.where, c.name, c.line); this.ui?.api.seen(`cave:${id}`); }
-  set detail(n: number) { this.q = n; } private q = 1;
-  drag(dx: number, dy: number) { this.yawT -= dx * 0.0036; this.pitchT = clamp(this.pitchT - dy * 0.0036, -1.3, 1.45); }
-  wheel(d: number) { this.camera.fov = clamp(this.camera.fov * Math.exp(d * 0.0006), 28, 78); }
-  key(e: KeyboardEvent) { if (e.code === 'KeyF') { this.lampOn = !this.lampOn; return true; } return false; }
-  update(dt: number, time: number) {
-    const c = this.cave, p = pushes(this), L = this.curve.getLength(), t = this.curve.getTangentAt(clamp(this.at, 0, 1)), k = 1 - Math.exp(-dt * 8); this.yaw += (this.yawT - this.yaw) * k; this.pitch += (this.pitchT - this.pitch) * k; const F = V(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), R = V(-F.z, 0, F.x), v = p.run ? 3.1 : 1.5, w = F.multiplyScalar(p.f).addScaledVector(R, p.s), along = w.dot(t), S = V(-t.z, 0, t.x), wide = this.id === 'sondoong' ? 3.2 : 0.55; this.speed += (along * v - this.speed) * (1 - Math.exp(-dt * 6)); this.at = clamp(this.at + (this.speed * dt) / L, 0.01, 0.99); this.side = clamp(this.side + w.dot(S) * v * dt, -wide, wide); this.side *= Math.exp(-dt * 0.15);
-    const old = Math.floor(this.stride); this.stride += Math.abs(this.speed) * dt * 1.35; if (Math.floor(this.stride) !== old) this.onStep(); const q = this.curve.getPointAt(this.at), cam = this.camera; cam.position.set(q.x + S.x * this.side, 1.62 - Math.abs(Math.sin(this.stride * Math.PI)) * 0.035 * Math.min(1, Math.abs(this.speed)), q.z + S.z * this.side); cam.rotation.set(this.pitch, this.yaw, Math.sin(this.stride * Math.PI) * 0.004, 'YXZ'); this.lamp += ((this.lampOn ? Math.max(c.lamp, 0.8) : 0) - this.lamp) * (1 - Math.exp(-dt * 5)); this.u.uL.value = this.lamp; this.u.uSteps.value = Math.round(c.steps * this.q); this.aim(dt, time); cam.getWorldDirection(this.u.uLd.value);
-    if ((this.drips.t -= dt * c.drips) < 0) { this.drips.t = 0.4 + Math.random() * 2.2; const a = Math.random() * 6.283, r = 2 + Math.random() * 9; this.drips.p.set(cam.position.x + Math.cos(a) * r, 0.1, cam.position.z + Math.sin(a) * r); this.onDrip(this.drips.p); } if ((this.told -= dt) < 0 && this.fact < c.facts.length) { this.told = 19; this.ui?.note(c.facts[this.fact++], 13); }
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  id: CaveId = 'sondoong';
+  overlay = null;
+  near = null;
+  private at = 0;
+  private side = 0;
+  private yaw = 0;
+  private pitch = 0;
+  private yawT = 0;
+  private pitchT = 0;
+  private lamp = 0;
+  private lampOn = true;
+  private ui: PlayUi | null = null;
+  private open = false;
+  private curve = new THREE.CatmullRomCurve3([V(), V(0, 0, 1)]);
+  private mats = new Map<CaveId, THREE.ShaderMaterial>();
+  private stride = 0;
+  private speed = 0;
+  private told = 0;
+  private fact = 0;
+  private drips: { t: number; p: THREE.Vector3 } = { t: 1, p: V() };
+  onDrip: (p: THREE.Vector3) => void = () => {};
+  onStep: () => void = () => {};
+  constructor(
+    private r: THREE.WebGLRenderer,
+    sky: THREE.CubeTexture,
+  ) {
+    super();
+    this.camera.fov = 68;
+    this.bloom = 0.5;
+    this.u.tSky.value = sky;
+    Object.assign(this.u, { uL: { value: 1 }, uLd: { value: V(0, 0, -1) } });
   }
-  sources(): Src[] { const c = this.camera.position; switch (this.id) { case 'sondoong': return [{ key: 'fall', file: 'water', p: V(-14, 1, -24), vol: 0.9, ref: 7 }, { key: 'jungle', file: 'cicadas', p: V(4, 18, -20), vol: 0.45, ref: 12 }, { key: 'air', file: 'wind', p: V(0, 8, 40), vol: 0.25, ref: 14 }]; case 'glow': return [{ key: 'river', file: 'water', p: V(1.5, -0.4, c.z - 3), vol: 0.35, ref: 4 }]; case 'cenote': return [{ key: 'birds', file: 'birds', p: V(1, 9, -3), vol: 0.5, ref: 7 }, { key: 'water', file: 'water', p: V(4, 0, -4), vol: 0.25, ref: 4 }]; case 'icecave': return [{ key: 'wind', file: 'wind', p: V(0, 2, -18), vol: 0.5, ref: 7 }, { key: 'melt', file: 'water', p: V(1.6, 0, 2), vol: 0.35, ref: 3 }]; default: return [{ key: 'air', file: 'under', p: V(0, 2, -6), vol: 0.35, ref: 6 }]; } }
+  get cave() {
+    return CAVES[this.id];
+  }
+  set px(_: number) {
+    /* sharp enough at any size */
+  }
+  protected get focus() {
+    return 12;
+  }
+  async warm(id: CaveId = this.id) {
+    this.u.tN.value = noiseVolume(this.r);
+    let m = this.mats.get(id);
+    if (!m) {
+      m = this.material(`#define CAVE ${CAVES[id].n}\nuniform float uL; uniform vec3 uLd;\n${FRAG}`);
+      this.mats.set(id, m);
+      const s = new THREE.Scene(),
+        q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+      q.frustumCulled = false;
+      s.add(q);
+      await this.r.compileAsync(s, this.camera).catch(() => {});
+    }
+  }
+  go(id: CaveId) {
+    this.id = id;
+    const c = this.cave;
+    this.quad.material = this.mats.get(id)!;
+    this.curve = new THREE.CatmullRomCurve3(
+      c.way.map((p) => V(...p)),
+      false,
+      'catmullrom',
+      0.5,
+    );
+    this.at = 0.02;
+    this.side = 0;
+    const t = this.curve.getTangentAt(0.02);
+    this.yaw = this.yawT = Math.atan2(-t.x, -t.z) + c.look[0];
+    this.pitch = this.pitchT = c.look[1];
+    this.lampOn = c.lamp > 0;
+    this.lamp = c.lamp;
+    this.exposure = c.expo;
+    this.fresh = true;
+    this.fact = 0;
+    this.told = 6;
+    this.ui?.title(c.where, c.name, c.line);
+    this.ui?.api.seen(`cave:${id}`);
+  }
+  set detail(n: number) {
+    this.q = n;
+  }
+  private q = 1;
+  drag(dx: number, dy: number) {
+    this.yawT -= dx * 0.0036;
+    this.pitchT = clamp(this.pitchT - dy * 0.0036, -1.3, 1.45);
+  }
+  wheel(d: number) {
+    this.camera.fov = clamp(this.camera.fov * Math.exp(d * 0.0006), 28, 78);
+  }
+  key(e: KeyboardEvent) {
+    if (e.code === 'KeyF') {
+      this.lampOn = !this.lampOn;
+      return true;
+    }
+    return false;
+  }
+  update(dt: number, time: number) {
+    const c = this.cave,
+      p = pushes(this),
+      L = this.curve.getLength(),
+      t = this.curve.getTangentAt(clamp(this.at, 0, 1)),
+      k = 1 - Math.exp(-dt * 8);
+    this.yaw += (this.yawT - this.yaw) * k;
+    this.pitch += (this.pitchT - this.pitch) * k;
+    const F = V(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)),
+      R = V(-F.z, 0, F.x),
+      v = p.run ? 3.1 : 1.5,
+      w = F.multiplyScalar(p.f).addScaledVector(R, p.s),
+      along = w.dot(t),
+      S = V(-t.z, 0, t.x),
+      wide = this.id === 'sondoong' ? 3.2 : 0.55;
+    this.speed += (along * v - this.speed) * (1 - Math.exp(-dt * 6));
+    this.at = clamp(this.at + (this.speed * dt) / L, 0.01, 0.99);
+    this.side = clamp(this.side + w.dot(S) * v * dt, -wide, wide);
+    this.side *= Math.exp(-dt * 0.15);
+    const old = Math.floor(this.stride);
+    this.stride += Math.abs(this.speed) * dt * 1.35;
+    if (Math.floor(this.stride) !== old) this.onStep();
+    const q = this.curve.getPointAt(this.at),
+      cam = this.camera;
+    cam.position.set(
+      q.x + S.x * this.side,
+      1.62 - Math.abs(Math.sin(this.stride * Math.PI)) * 0.035 * Math.min(1, Math.abs(this.speed)),
+      q.z + S.z * this.side,
+    );
+    cam.rotation.set(this.pitch, this.yaw, Math.sin(this.stride * Math.PI) * 0.004, 'YXZ');
+    this.lamp += ((this.lampOn ? Math.max(c.lamp, 0.8) : 0) - this.lamp) * (1 - Math.exp(-dt * 5));
+    this.u.uL.value = this.lamp;
+    this.u.uSteps.value = Math.round(c.steps * this.q);
+    this.aim(dt, time);
+    cam.getWorldDirection(this.u.uLd.value);
+    if ((this.drips.t -= dt * c.drips) < 0) {
+      this.drips.t = 0.4 + Math.random() * 2.2;
+      const a = Math.random() * 6.283,
+        r = 2 + Math.random() * 9;
+      this.drips.p.set(cam.position.x + Math.cos(a) * r, 0.1, cam.position.z + Math.sin(a) * r);
+      this.onDrip(this.drips.p);
+    }
+    if ((this.told -= dt) < 0 && this.fact < c.facts.length) {
+      this.told = 19;
+      this.ui?.note(c.facts[this.fact++], 13);
+    }
+  }
+  sources(): Src[] {
+    const c = this.camera.position;
+    switch (this.id) {
+      case 'sondoong':
+        return [
+          { key: 'fall', file: 'water', p: V(-14, 1, -24), vol: 0.9, ref: 7 },
+          { key: 'jungle', file: 'cicadas', p: V(4, 18, -20), vol: 0.45, ref: 12 },
+          { key: 'air', file: 'wind', p: V(0, 8, 40), vol: 0.25, ref: 14 },
+        ];
+      case 'glow':
+        return [{ key: 'river', file: 'water', p: V(1.5, -0.4, c.z - 3), vol: 0.35, ref: 4 }];
+      case 'cenote':
+        return [
+          { key: 'birds', file: 'birds', p: V(1, 9, -3), vol: 0.5, ref: 7 },
+          { key: 'water', file: 'water', p: V(4, 0, -4), vol: 0.25, ref: 4 },
+        ];
+      case 'icecave':
+        return [
+          { key: 'wind', file: 'wind', p: V(0, 2, -18), vol: 0.5, ref: 7 },
+          { key: 'melt', file: 'water', p: V(1.6, 0, 2), vol: 0.35, ref: 3 },
+        ];
+      default:
+        return [{ key: 'air', file: 'under', p: V(0, 2, -6), vol: 0.35, ref: 6 }];
+    }
+  }
   onJump: (k: CaveId) => void = (k) => this.go(k);
-  private panel() { const ui = this.ui!; if (!this.open) { ui.panel(); return; } const c = choose<CaveId>((Object.keys(CAVES) as CaveId[]).map((k) => [k, CAVES[k].name]), this.id, (k) => this.onJump(k)); c.box.classList.add('one'); ui.panel(h('p', 'Where to go', { className: 'cap' }), c.box, ...this.cave.facts.map((f) => h('p', f, { className: 'soft' }))); }
-  mount(ui: PlayUi) { this.ui = ui; this.go(this.id); ui.note('Walk with W and S, look around by dragging. F is your lamp.', 6); ui.dock([{ text: 'Other caves', icon: 'pin', run: () => { this.open = !this.open; this.panel(); }, on: () => this.open }, { text: 'Lamp', icon: 'lamp', run: () => { this.lampOn = !this.lampOn; }, on: () => this.lampOn }, { text: 'Next cave', run: () => { const l = Object.keys(CAVES) as CaveId[]; this.onJump(l[(l.indexOf(this.id) + 1) % l.length]); } }]); this.panel(); }
-  hud(ui: PlayUi) { ui.data([['Air', this.cave.temp], ['Way walked', `${Math.round(this.at * 100)}%`]]); if (this.open) { const on = document.querySelector<HTMLElement>('#pSide .seg [aria-pressed=true]'); if (on && on.dataset.v !== this.id) this.panel(); } }
+  private panel() {
+    const ui = this.ui!;
+    if (!this.open) {
+      ui.panel();
+      return;
+    }
+    const c = choose<CaveId>(
+      (Object.keys(CAVES) as CaveId[]).map((k) => [k, CAVES[k].name]),
+      this.id,
+      (k) => this.onJump(k),
+    );
+    c.box.classList.add('one');
+    ui.panel(
+      h('p', 'Where to go', { className: 'cap' }),
+      c.box,
+      ...this.cave.facts.map((f) => h('p', f, { className: 'soft' })),
+    );
+  }
+  mount(ui: PlayUi) {
+    this.ui = ui;
+    this.go(this.id);
+    ui.note('Walk with W and S, look around by dragging. F is your lamp.', 6);
+    ui.dock([
+      {
+        text: 'Other caves',
+        icon: 'pin',
+        run: () => {
+          this.open = !this.open;
+          this.panel();
+        },
+        on: () => this.open,
+      },
+      {
+        text: 'Lamp',
+        icon: 'lamp',
+        run: () => {
+          this.lampOn = !this.lampOn;
+        },
+        on: () => this.lampOn,
+      },
+      {
+        text: 'Next cave',
+        run: () => {
+          const l = Object.keys(CAVES) as CaveId[];
+          this.onJump(l[(l.indexOf(this.id) + 1) % l.length]);
+        },
+      },
+    ]);
+    this.panel();
+  }
+  hud(ui: PlayUi) {
+    ui.data([
+      ['Air', this.cave.temp],
+      ['Way walked', `${Math.round(this.at * 100)}%`],
+    ]);
+    if (this.open) {
+      const on = document.querySelector<HTMLElement>('#pSide .seg [aria-pressed=true]');
+      if (on && on.dataset.v !== this.id) this.panel();
+    }
+  }
 }
 void smoothstep;
 const FRAG = /* glsl */ `

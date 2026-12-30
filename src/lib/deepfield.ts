@@ -6,22 +6,74 @@ import { noiseVolume } from './noisevolume';
 /** Glowing clouds, clusters and galaxies at their true places: galactic longitude, latitude, radius in degrees, colour, strength, kind.
  *  Kinds: 0 glowing gas, 1 thin shell, 2 blue dust around stars, 3 galaxy, 4 torn filaments. */
 const CLOUDS: [number, number, number, [number, number, number], number, number][] = [
-  [209, -19.4, 1.5, [1, 0.42, 0.55], 3.2, 0], [206.5, -17.5, 7.5, [1, 0.16, 0.14], 0.55, 1], [195, -12, 4, [1, 0.17, 0.15], 0.45, 0], [206.5, -16.5, 0.9, [1, 0.30, 0.22], 1.6, 0], // Orion
-  [287.6, -0.7, 1.9, [1, 0.34, 0.36], 2.8, 0], [289, -0.4, 4.2, [1, 0.24, 0.2], 0.6, 0], [6, -1.2, 1.1, [1, 0.32, 0.4], 2.4, 0], [7, -0.2, 0.5, [0.7, 0.5, 1], 1.8, 0], [17, 0.8, 0.8, [1, 0.32, 0.25], 1.8, 0], [15, -0.7, 0.7, [1, 0.4, 0.38], 2.2, 0],
-  [84.8, -0.8, 2.1, [1, 0.2, 0.2], 1.5, 0], [78.5, 1.4, 5.5, [1, 0.19, 0.16], 0.6, 0], [206.3, -2.1, 1.1, [1, 0.24, 0.28], 1.9, 0], [160.2, -12.4, 1.6, [1, 0.17, 0.15], 1.1, 0], [134.8, 0.9, 1.4, [1, 0.22, 0.18], 1.3, 0], [137.6, 1.4, 1.4, [1, 0.22, 0.18], 1.1, 0],
-  [258, -2, 17, [1, 0.17, 0.13], 0.17, 1], [353.2, 16.8, 3.6, [1, 0.62, 0.34], 0.7, 2], [354.6, 18.4, 2, [0.42, 0.6, 1], 0.9, 2], [263.8, -3.2, 4, [0.55, 0.75, 1], 0.7, 4], [74, -8.6, 1.9, [0.5, 0.9, 1], 1.1, 4], [166.6, -23.5, 1.2, [0.42, 0.6, 1], 1.7, 2],
-  [280.5, -32.9, 4.6, [0.78, 0.82, 1], 0.95, 3], [279.4, -31.7, 0.6, [1, 0.4, 0.5], 2.2, 0], [302.8, -44.3, 2.1, [0.72, 0.8, 1], 0.8, 3], [121.2, -21.6, 1.7, [1, 0.86, 0.7], 1.5, 3], [133.6, -31.3, 0.6, [0.8, 0.86, 1], 0.7, 3], [336.5, -1.5, 1.6, [1, 0.24, 0.2], 1.2, 0], [351, 0.6, 1, [1, 0.26, 0.24], 1.6, 0], [305.3, 0.1, 1.2, [1, 0.24, 0.2], 1.1, 0], [111, -0.8, 1.2, [1, 0.2, 0.18], 0.9, 0],
+  [209, -19.4, 1.5, [1, 0.42, 0.55], 3.2, 0],
+  [206.5, -17.5, 7.5, [1, 0.16, 0.14], 0.55, 1],
+  [195, -12, 4, [1, 0.17, 0.15], 0.45, 0],
+  [206.5, -16.5, 0.9, [1, 0.3, 0.22], 1.6, 0], // Orion
+  [287.6, -0.7, 1.9, [1, 0.34, 0.36], 2.8, 0],
+  [289, -0.4, 4.2, [1, 0.24, 0.2], 0.6, 0],
+  [6, -1.2, 1.1, [1, 0.32, 0.4], 2.4, 0],
+  [7, -0.2, 0.5, [0.7, 0.5, 1], 1.8, 0],
+  [17, 0.8, 0.8, [1, 0.32, 0.25], 1.8, 0],
+  [15, -0.7, 0.7, [1, 0.4, 0.38], 2.2, 0],
+  [84.8, -0.8, 2.1, [1, 0.2, 0.2], 1.5, 0],
+  [78.5, 1.4, 5.5, [1, 0.19, 0.16], 0.6, 0],
+  [206.3, -2.1, 1.1, [1, 0.24, 0.28], 1.9, 0],
+  [160.2, -12.4, 1.6, [1, 0.17, 0.15], 1.1, 0],
+  [134.8, 0.9, 1.4, [1, 0.22, 0.18], 1.3, 0],
+  [137.6, 1.4, 1.4, [1, 0.22, 0.18], 1.1, 0],
+  [258, -2, 17, [1, 0.17, 0.13], 0.17, 1],
+  [353.2, 16.8, 3.6, [1, 0.62, 0.34], 0.7, 2],
+  [354.6, 18.4, 2, [0.42, 0.6, 1], 0.9, 2],
+  [263.8, -3.2, 4, [0.55, 0.75, 1], 0.7, 4],
+  [74, -8.6, 1.9, [0.5, 0.9, 1], 1.1, 4],
+  [166.6, -23.5, 1.2, [0.42, 0.6, 1], 1.7, 2],
+  [280.5, -32.9, 4.6, [0.78, 0.82, 1], 0.95, 3],
+  [279.4, -31.7, 0.6, [1, 0.4, 0.5], 2.2, 0],
+  [302.8, -44.3, 2.1, [0.72, 0.8, 1], 0.8, 3],
+  [121.2, -21.6, 1.7, [1, 0.86, 0.7], 1.5, 3],
+  [133.6, -31.3, 0.6, [0.8, 0.86, 1], 0.7, 3],
+  [336.5, -1.5, 1.6, [1, 0.24, 0.2], 1.2, 0],
+  [351, 0.6, 1, [1, 0.26, 0.24], 1.6, 0],
+  [305.3, 0.1, 1.2, [1, 0.24, 0.2], 1.1, 0],
+  [111, -0.8, 1.2, [1, 0.2, 0.18], 0.9, 0],
 ];
 
 /** The sky as a camera on a long exposure records it: star clouds, dark dust and glowing gas in their real directions. Painted once into a cube. */
 /** One side at a time, so the picture never has to wait for it. */
 let making: Promise<THREE.Texture> | null = null;
-export function deepField(renderer: THREE.WebGLRenderer, size = 1024): Promise<THREE.Texture> { return (making ??= paint(renderer, size)); }
+export function deepField(renderer: THREE.WebGLRenderer, size = 1024): Promise<THREE.Texture> {
+  return (making ??= paint(renderer, size));
+}
 async function paint(renderer: THREE.WebGLRenderer, size: number): Promise<THREE.Texture> {
-  const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), rad = Math.PI / 180;
-  const dirs = CLOUDS.map(([l, b, r]) => new THREE.Vector4(Math.cos(b * rad) * Math.cos(l * rad), Math.sin(b * rad), -Math.cos(b * rad) * Math.sin(l * rad), r * rad)), cols = CLOUDS.map((c) => new THREE.Vector4(...c[3].map((v) => v * c[4]) as [number, number, number], c[5]));
+  const rt = new THREE.WebGLCubeRenderTarget(size, {
+      type: THREE.HalfFloatType,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    }),
+    rad = Math.PI / 180;
+  const dirs = CLOUDS.map(
+      ([l, b, r]) =>
+        new THREE.Vector4(
+          Math.cos(b * rad) * Math.cos(l * rad),
+          Math.sin(b * rad),
+          -Math.cos(b * rad) * Math.sin(l * rad),
+          r * rad,
+        ),
+    ),
+    cols = CLOUDS.map(
+      (c) => new THREE.Vector4(...(c[3].map((v) => v * c[4]) as [number, number, number]), c[5]),
+    );
   const m = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { tNz: { value: noiseVolume(renderer) }, uD: { value: dirs }, uC: { value: cols }, uGal: { value: new THREE.Matrix3().setFromMatrix4(galacticFrame()).transpose() } },
+    side: THREE.BackSide,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      tNz: { value: noiseVolume(renderer) },
+      uD: { value: dirs },
+      uC: { value: cols },
+      uGal: { value: new THREE.Matrix3().setFromMatrix4(galacticFrame()).transpose() },
+    },
     vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: /* glsl */ `varying vec3 vD; uniform vec4 uD[${CLOUDS.length}],uC[${CLOUDS.length}]; uniform mat3 uGal; ${FAST_NOISE}
       vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
@@ -51,19 +103,60 @@ async function paint(renderer: THREE.WebGLRenderer, size: number): Promise<THREE
         float crowd=band*(1.-dust*.85); e+=(grains(d,150.,.16+.5*crowd)*2.6+grains(d+.3,300.,.20+.75*crowd)*1.5+grains(d+.7,60.,.12)*9.)*(.22+.8*crowd);
         gl_FragColor=vec4(max(e,0.)*.52,1.); }`,
   });
-  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m)); const cube = new THREE.CubeCamera(0.1, 10, rt); cube.coordinateSystem = renderer.coordinateSystem; cube.updateCoordinateSystem(); cube.updateMatrixWorld(); const eyes = cube.children as THREE.PerspectiveCamera[], pause = () => new Promise((q) => setTimeout(q, 30));
-  { const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt, 0); const p = renderer.compileAsync(s, eyes[0]); renderer.setRenderTarget(was); await p.catch(() => {}); }
-  for (let i = 0; i < 6; i++) { const was = renderer.getRenderTarget(), tone = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; rt.texture.generateMipmaps = i === 5; renderer.setRenderTarget(rt, i); renderer.render(s, eyes[i]); renderer.setRenderTarget(was); renderer.toneMapping = tone; await pause(); }
-  rt.texture.needsPMREMUpdate = true; m.dispose(); return rt.texture;
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), m));
+  const cube = new THREE.CubeCamera(0.1, 10, rt);
+  cube.coordinateSystem = renderer.coordinateSystem;
+  cube.updateCoordinateSystem();
+  cube.updateMatrixWorld();
+  const eyes = cube.children as THREE.PerspectiveCamera[],
+    pause = () => new Promise((q) => setTimeout(q, 30));
+  {
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(rt, 0);
+    const p = renderer.compileAsync(s, eyes[0]);
+    renderer.setRenderTarget(was);
+    await p.catch(() => {});
+  }
+  for (let i = 0; i < 6; i++) {
+    const was = renderer.getRenderTarget(),
+      tone = renderer.toneMapping;
+    renderer.toneMapping = THREE.NoToneMapping;
+    rt.texture.generateMipmaps = i === 5;
+    renderer.setRenderTarget(rt, i);
+    renderer.render(s, eyes[i]);
+    renderer.setRenderTarget(was);
+    renderer.toneMapping = tone;
+    await pause();
+  }
+  rt.texture.needsPMREMUpdate = true;
+  m.dispose();
+  return rt.texture;
 }
 
 /** Draws that sky around the camera, very far away. */
 export class DeepSkyBox extends THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial> {
   constructor() {
-    super(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: null }, uK: { value: 0 }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uZ: { value: 0 } },
-      vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      // The faint light along the planets' plane is sunlight on dust.
-      fragmentShader: `varying vec3 vD; uniform samplerCube t; uniform float uK,uZ; uniform vec3 uSun; void main(){ vec3 d=normalize(vD); vec3 c=textureCube(t,d).rgb; float a=acos(clamp(dot(d,uSun),-1.,1.)), h=abs(d.y)/(.10+.16*a); c+=vec3(1.,.86,.68)*exp(-h*1.4)*exp(-a*2.1)*.16*uZ; gl_FragColor=vec4(c*uK,1.); }` }));
-    this.renderOrder = -21; this.frustumCulled = false; this.visible = false;
+    super(
+      new THREE.BoxGeometry(2, 2, 2),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          t: { value: null },
+          uK: { value: 0 },
+          uSun: { value: new THREE.Vector3(1, 0, 0) },
+          uZ: { value: 0 },
+        },
+        vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        // The faint light along the planets' plane is sunlight on dust.
+        fragmentShader: `varying vec3 vD; uniform samplerCube t; uniform float uK,uZ; uniform vec3 uSun; void main(){ vec3 d=normalize(vD); vec3 c=textureCube(t,d).rgb; float a=acos(clamp(dot(d,uSun),-1.,1.)), h=abs(d.y)/(.10+.16*a); c+=vec3(1.,.86,.68)*exp(-h*1.4)*exp(-a*2.1)*.16*uZ; gl_FragColor=vec4(c*uK,1.); }`,
+      }),
+    );
+    this.renderOrder = -21;
+    this.frustumCulled = false;
+    this.visible = false;
   }
 }

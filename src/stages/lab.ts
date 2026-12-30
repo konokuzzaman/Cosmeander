@@ -5,25 +5,100 @@ import { COMMON, MAIN } from './deepsky';
 /** Redshift lab: a wave of light travels from a galaxy to you, and is stretched on the way. */
 export type LabMode = 'space' | 'motion' | 'gravity';
 export class Lab extends QuadStage {
-  mode: LabMode = 'space'; z = 0.158; private zv = 0; onLeave: () => void = () => {};
+  mode: LabMode = 'space';
+  z = 0.158;
+  private zv = 0;
+  onLeave: () => void = () => {};
   constructor(noise: THREE.Texture, sky: THREE.CubeTexture) {
-    super(); this.u.tN.value = noise; this.u.tSky.value = sky; this.u.uZ = { value: 0 }; this.u.uMode = { value: 0 }; this.u.uAspect = { value: 1 }; this.u.uGo = { value: 0 }; this.blend = 0.7; this.camera.position.set(0, 0, 3); this.quad.material = this.material(`uniform float uZ,uMode,uAspect,uGo; ${COMMON}${FRAG}${MAIN}`);
+    super();
+    this.u.tN.value = noise;
+    this.u.tSky.value = sky;
+    this.u.uZ = { value: 0 };
+    this.u.uMode = { value: 0 };
+    this.u.uAspect = { value: 1 };
+    this.u.uGo = { value: 0 };
+    this.blend = 0.7;
+    this.camera.position.set(0, 0, 3);
+    this.quad.material = this.material(`uniform float uZ,uMode,uAspect,uGo; ${COMMON}${FRAG}${MAIN}`);
   }
-  enter() { this.zv = 0; this.fresh = true; }
-  drag() { /* still picture */ }
-  wheel(d: number) { if (d > 200) this.onLeave(); }
-  update(dt: number, time: number) { this.zv += (this.z - this.zv) * (1 - Math.exp(-dt * 3)); this.u.uZ.value = this.zv; this.u.uMode.value = { space: 0, motion: 1, gravity: 2 }[this.mode]; this.u.uAspect.value = this.camera.aspect; this.u.uGo.value += dt; this.aim(dt, time); }
+  enter() {
+    this.zv = 0;
+    this.fresh = true;
+  }
+  drag() {
+    /* still picture */
+  }
+  wheel(d: number) {
+    if (d > 200) this.onLeave();
+  }
+  update(dt: number, time: number) {
+    this.zv += (this.z - this.zv) * (1 - Math.exp(-dt * 3));
+    this.u.uZ.value = this.zv;
+    this.u.uMode.value = { space: 0, motion: 1, gravity: 2 }[this.mode];
+    this.u.uAspect.value = this.camera.aspect;
+    this.u.uGo.value += dt;
+    this.aim(dt, time);
+  }
 }
 /** Colour of a wavelength in nm, as linear RGB. Outside the visible range it fades to a dim tint. */
 export function spectrum(nm: number): [number, number, number] {
-  let r = 0, g = 0, b = 0;
-  if (nm < 440) { r = (440 - nm) / 60; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = (510 - nm) / 20; } else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = (645 - nm) / 65; } else r = 1;
-  const k = nm < 380 || nm > 750 ? 0 : nm < 420 ? 0.3 + (0.7 * (nm - 380)) / 40 : nm > 700 ? 0.3 + (0.7 * (750 - nm)) / 50 : 1; return [Math.min(r, 1) * k, g * k, b * k];
+  let r = 0,
+    g = 0,
+    b = 0;
+  if (nm < 440) {
+    r = (440 - nm) / 60;
+    b = 1;
+  } else if (nm < 490) {
+    g = (nm - 440) / 50;
+    b = 1;
+  } else if (nm < 510) {
+    g = 1;
+    b = (510 - nm) / 20;
+  } else if (nm < 580) {
+    r = (nm - 510) / 70;
+    g = 1;
+  } else if (nm < 645) {
+    r = 1;
+    g = (645 - nm) / 65;
+  } else r = 1;
+  const k =
+    nm < 380 || nm > 750
+      ? 0
+      : nm < 420
+        ? 0.3 + (0.7 * (nm - 380)) / 40
+        : nm > 700
+          ? 0.3 + (0.7 * (750 - nm)) / 50
+          : 1;
+  return [Math.min(r, 1) * k, g * k, b * k];
 }
 /** Billions of years that light has travelled, for a flat universe (Planck 2018 values). */
-export function lookback(z: number) { const H = 67.4 / 977.8, m = 0.315, r = 9.2e-5, n = 600; let s = 0; const L = Math.log(1 + z); for (let i = 0; i < n; i++) { const a = Math.exp(-((i + 0.5) / n) * L); s += 1 / Math.sqrt(m / a ** 3 + r / a ** 4 + 1 - m - r); } return ((s / n) * L) / H; }
+export function lookback(z: number) {
+  const H = 67.4 / 977.8,
+    m = 0.315,
+    r = 9.2e-5,
+    n = 600;
+  let s = 0;
+  const L = Math.log(1 + z);
+  for (let i = 0; i < n; i++) {
+    const a = Math.exp(-((i + 0.5) / n) * L);
+    s += 1 / Math.sqrt(m / a ** 3 + r / a ** 4 + 1 - m - r);
+  }
+  return ((s / n) * L) / H;
+}
 /** Distance today, in billions of light-years. */
-export function distanceNow(z: number) { const H = 67.4 / 977.8, m = 0.315, r = 9.2e-5, n = 600; let s = 0; const L = Math.log(1 + z); for (let i = 0; i < n; i++) { const x = Math.exp(((i + 0.5) / n) * L); s += x / Math.sqrt(m * x ** 3 + r * x ** 4 + 1 - m - r); } return ((s / n) * L) / H; }
+export function distanceNow(z: number) {
+  const H = 67.4 / 977.8,
+    m = 0.315,
+    r = 9.2e-5,
+    n = 600;
+  let s = 0;
+  const L = Math.log(1 + z);
+  for (let i = 0; i < n; i++) {
+    const x = Math.exp(((i + 0.5) / n) * L);
+    s += x / Math.sqrt(m * x ** 3 + r * x ** 4 + 1 - m - r);
+  }
+  return ((s / n) * L) / H;
+}
 
 const FRAG = /* glsl */ `
 vec3 hue(float nm){ vec3 c; if(nm<440.) c=vec3((440.-nm)/60.,0.,1.); else if(nm<490.) c=vec3(0.,(nm-440.)/50.,1.); else if(nm<510.) c=vec3(0.,1.,(510.-nm)/20.); else if(nm<580.) c=vec3((nm-510.)/70.,1.,0.); else if(nm<645.) c=vec3(1.,(645.-nm)/65.,0.); else c=vec3(1.,0.,0.); c=clamp(c,0.,1.); float k=smoothstep(330.,410.,nm)*mix(1.,.16,smoothstep(690.,900.,nm)); return c*max(k,.10)+vec3(.05,.0,.0)*step(750.,nm); }

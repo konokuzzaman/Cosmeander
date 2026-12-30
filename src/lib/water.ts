@@ -21,14 +21,66 @@ float glitter(vec3 n,vec3 V,vec3 S,float m2){ vec3 h=normalize(S-V); float c=max
 `;
 /** Round sheet of water: fine near the eye, wide far away. */
 export function sheet(far: number, rings = 110, around = 128) {
-  const P: number[] = [0, 0, 0], I: number[] = []; for (let j = 0; j < rings; j++) { const t = (j + 1) / rings, r = 0.35 + 55 * t * t + (far - 55) * t ** 6.5; for (let i = 0; i < around; i++) { const a = ((i + (j % 2) * 0.5) / around) * Math.PI * 2; P.push(Math.sin(a) * r, 0, Math.cos(a) * r); } }
-  for (let i = 0; i < around; i++) I.push(0, 1 + i, 1 + ((i + 1) % around)); for (let j = 0; j < rings - 1; j++) for (let i = 0; i < around; i++) { const o = 1 + j * around + i, u = 1 + j * around + ((i + 1) % around), n = o + around, m = u + around; if (j % 2) I.push(o, m, u, o, n, m); else I.push(o, n, u, u, n, m); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g;
+  const P: number[] = [0, 0, 0],
+    I: number[] = [];
+  for (let j = 0; j < rings; j++) {
+    const t = (j + 1) / rings,
+      r = 0.35 + 55 * t * t + (far - 55) * t ** 6.5;
+    for (let i = 0; i < around; i++) {
+      const a = ((i + (j % 2) * 0.5) / around) * Math.PI * 2;
+      P.push(Math.sin(a) * r, 0, Math.cos(a) * r);
+    }
+  }
+  for (let i = 0; i < around; i++) I.push(0, 1 + i, 1 + ((i + 1) % around));
+  for (let j = 0; j < rings - 1; j++)
+    for (let i = 0; i < around; i++) {
+      const o = 1 + j * around + i,
+        u = 1 + j * around + ((i + 1) % around),
+        n = o + around,
+        m = u + around;
+      if (j % 2) I.push(o, m, u, o, n, m);
+      else I.push(o, n, u, u, n, m);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex(I);
+  return g;
 }
-const V = () => new THREE.Vector3(), PL = new THREE.Plane(), Q = new THREE.Vector4(), CP = new THREE.Vector4();
+const V = () => new THREE.Vector3(),
+  PL = new THREE.Plane(),
+  Q = new THREE.Vector4(),
+  CP = new THREE.Vector4();
 /** Points a second camera at the same view from below the surface y, and writes the matrix that finds a place in its picture. */
-export function mirrorCamera(c: THREE.PerspectiveCamera, m: THREE.PerspectiveCamera, y: number, M: THREE.Matrix4) {
-  m.position.set(c.position.x, 2 * y - c.position.y, c.position.z); const f = V().set(0, 0, -1).applyQuaternion(c.quaternion), u = V().set(0, 1, 0).applyQuaternion(c.quaternion); f.y = -f.y; u.y = -u.y; m.up.copy(u); m.lookAt(V().copy(m.position).add(f)); m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = c.far; m.updateProjectionMatrix(); m.updateMatrixWorld();
-  M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);
-  const pl = PL.set(V().set(0, 1, 0), -y + 0.02).applyMatrix4(m.matrixWorldInverse), e = m.projectionMatrix.elements; CP.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); Q.set((Math.sign(CP.x) + e[8]) / e[0], (Math.sign(CP.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); CP.multiplyScalar(2 / CP.dot(Q)); e[2] = CP.x; e[6] = CP.y; e[10] = CP.z + 1; e[14] = CP.w; m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
+export function mirrorCamera(
+  c: THREE.PerspectiveCamera,
+  m: THREE.PerspectiveCamera,
+  y: number,
+  M: THREE.Matrix4,
+) {
+  m.position.set(c.position.x, 2 * y - c.position.y, c.position.z);
+  const f = V().set(0, 0, -1).applyQuaternion(c.quaternion),
+    u = V().set(0, 1, 0).applyQuaternion(c.quaternion);
+  f.y = -f.y;
+  u.y = -u.y;
+  m.up.copy(u);
+  m.lookAt(V().copy(m.position).add(f));
+  m.fov = c.fov;
+  m.aspect = c.aspect;
+  m.near = c.near;
+  m.far = c.far;
+  m.updateProjectionMatrix();
+  m.updateMatrixWorld();
+  M.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+    .multiply(m.projectionMatrix)
+    .multiply(m.matrixWorldInverse);
+  const pl = PL.set(V().set(0, 1, 0), -y + 0.02).applyMatrix4(m.matrixWorldInverse),
+    e = m.projectionMatrix.elements;
+  CP.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
+  Q.set((Math.sign(CP.x) + e[8]) / e[0], (Math.sign(CP.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+  CP.multiplyScalar(2 / CP.dot(Q));
+  e[2] = CP.x;
+  e[6] = CP.y;
+  e[10] = CP.z + 1;
+  e[14] = CP.w;
+  m.projectionMatrixInverse.copy(m.projectionMatrix).invert();
 }

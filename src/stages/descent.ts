@@ -16,57 +16,147 @@ export const PITCH = -0.5;
 const { lerp, clamp, smoothstep } = THREE.MathUtils;
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`;
 
-const BLANK = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
+const BLANK = (() => {
+  const t = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  t.needsUpdate = true;
+  return t;
+})();
 /** Falling through an atmosphere: ray-marched cloud layers with real heights, pressures and temperatures. */
 export class Descent implements Stage {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(62, 1, 0.1, 10);
-  exposure = 1; bloom = 0.2; heat = 0; rain = 0;
-  id = 'jupiter'; p: Profile = PROFILES.jupiter;
+  exposure = 1;
+  bloom = 0.2;
+  heat = 0;
+  rain = 0;
+  id = 'jupiter';
+  p: Profile = PROFILES.jupiter;
   /** 0..1 through the fall; past 1 you float freely. */
-  t = 0; km = 0; free = false;
+  t = 0;
+  km = 0;
+  free = false;
   layer: Layer | null = null;
   onEnd: () => void = () => {};
   onThunder: (delay: number) => void = () => {};
-  keys = new Set<string>(); stick = { x: 0, y: 0 };
-  resolution = 0.5; near: Stage['near'] = null; overlay: Stage['overlay'] = null; ride: Ride | null = null; pics: GroundPics | null = null; land: Heights | null = null; /** How far the ship is held up by mountains under it, in km. */ rise = 0;
-  protected yaw = 0; protected pitch = -0.9; protected dyaw = 0; protected dpitch = 0; protected vel = new THREE.Vector3(); protected off = new THREE.Vector3();
-  protected rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); private old = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); private shown: THREE.IUniform; private wasOff = new THREE.Vector3(); private wasY = 0; private n = 0;
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  resolution = 0.5;
+  near: Stage['near'] = null;
+  overlay: Stage['overlay'] = null;
+  ride: Ride | null = null;
+  pics: GroundPics | null = null;
+  land: Heights | null = null;
+  /** How far the ship is held up by mountains under it, in km. */ rise = 0;
+  protected yaw = 0;
+  protected pitch = -0.9;
+  protected dyaw = 0;
+  protected dpitch = 0;
+  protected vel = new THREE.Vector3();
+  protected off = new THREE.Vector3();
+  protected rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+  private old = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+  private shown: THREE.IUniform;
+  private wasOff = new THREE.Vector3();
+  private wasY = 0;
+  private n = 0;
   noise!: THREE.WebGL3DRenderTarget;
-  protected quad!: FullScreenQuad; protected fresh = true;
+  protected quad!: FullScreenQuad;
+  protected fresh = true;
   /** Glowing air around the ship. */
   hotAir = 0;
-  protected flash = 0; protected nextFlash = 2;
+  protected flash = 0;
+  protected nextFlash = 2;
   protected u = {
-    tN: { value: null as THREE.Texture | null }, uInv: { value: new THREE.Matrix3() }, uTan: { value: new THREE.Vector2() }, uY: { value: 0 }, uOff: { value: new THREE.Vector3() }, uR: { value: 1e4 }, uTime: { value: 0 }, uFrame: { value: 0 },
-    uL: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uC: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uF: { value: new THREE.Vector3() }, uN: { value: 1 },
-    uSun: { value: new THREE.Vector3(0.62, 0.36, -0.7).normalize() }, uSky: { value: new THREE.Vector3() }, uHaze: { value: new THREE.Vector4() }, uHazeH: { value: 1 }, uDeep: { value: new THREE.Vector3() }, uLow: { value: new THREE.Vector3() },
-    uFloor: { value: 0 }, uFloorC: { value: new THREE.Vector3() }, uFlash: { value: new THREE.Vector4() }, uAlpha: { value: 1 }, uSteps: { value: 60 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uBand: { value: 0 }, uGlare: { value: 1 }, uTop: { value: 1 }, uBot: { value: 0 },
-    tOld: { value: BLANK as THREE.Texture | null }, uInvOld: { value: new THREE.Matrix3() }, uTanOld: { value: new THREE.Vector2(1, 1) }, uMove: { value: new THREE.Vector3() }, uJit: { value: new THREE.Vector2() },
-    tG: { value: Array.from({ length: 5 }, () => BLANK) as THREE.Texture[] }, uGq: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uGk: { value: [0, 0, 0, 0, 0] }, uX0: { value: new THREE.Vector2() }, uXo: { value: new THREE.Vector2() }, uXm: { value: new THREE.Matrix2() }, tMap: { value: BLANK as THREE.Texture | null }, uMap: { value: 0 },
-    tHt: { value: Array.from({ length: SHEETS }, () => BLANK) as THREE.Texture[] }, uHq: { value: Array.from({ length: SHEETS }, () => new THREE.Vector4()) }, uHk: { value: new Array(SHEETS).fill(0) as number[] }, uHr: { value: new THREE.Vector3() }, uPu: { value: 1 },
+    tN: { value: null as THREE.Texture | null },
+    uInv: { value: new THREE.Matrix3() },
+    uTan: { value: new THREE.Vector2() },
+    uY: { value: 0 },
+    uOff: { value: new THREE.Vector3() },
+    uR: { value: 1e4 },
+    uTime: { value: 0 },
+    uFrame: { value: 0 },
+    uL: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
+    uC: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
+    uF: { value: new THREE.Vector3() },
+    uN: { value: 1 },
+    uSun: { value: new THREE.Vector3(0.62, 0.36, -0.7).normalize() },
+    uSky: { value: new THREE.Vector3() },
+    uHaze: { value: new THREE.Vector4() },
+    uHazeH: { value: 1 },
+    uDeep: { value: new THREE.Vector3() },
+    uLow: { value: new THREE.Vector3() },
+    uFloor: { value: 0 },
+    uFloorC: { value: new THREE.Vector3() },
+    uFlash: { value: new THREE.Vector4() },
+    uAlpha: { value: 1 },
+    uSteps: { value: 60 },
+    uTint: { value: new THREE.Vector3(1, 1, 1) },
+    uBand: { value: 0 },
+    uGlare: { value: 1 },
+    uTop: { value: 1 },
+    uBot: { value: 0 },
+    tOld: { value: BLANK as THREE.Texture | null },
+    uInvOld: { value: new THREE.Matrix3() },
+    uTanOld: { value: new THREE.Vector2(1, 1) },
+    uMove: { value: new THREE.Vector3() },
+    uJit: { value: new THREE.Vector2() },
+    tG: { value: Array.from({ length: 5 }, () => BLANK) as THREE.Texture[] },
+    uGq: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) },
+    uGk: { value: [0, 0, 0, 0, 0] },
+    uX0: { value: new THREE.Vector2() },
+    uXo: { value: new THREE.Vector2() },
+    uXm: { value: new THREE.Matrix2() },
+    tMap: { value: BLANK as THREE.Texture | null },
+    uMap: { value: 0 },
+    tHt: { value: Array.from({ length: SHEETS }, () => BLANK) as THREE.Texture[] },
+    uHq: { value: Array.from({ length: SHEETS }, () => new THREE.Vector4()) },
+    uHk: { value: new Array(SHEETS).fill(0) as number[] },
+    uHr: { value: new THREE.Vector3() },
+    uPu: { value: 1 },
   };
 
   constructor(renderer: THREE.WebGLRenderer, shared?: THREE.WebGL3DRenderTarget) {
-    if (shared) { this.noise = shared; this.u.tN.value = shared.texture; } else this.bake(renderer);
-    const show = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, uniforms: { t: (this.shown = { value: this.rt.texture }) }, vertexShader: VERT,
-      fragmentShader: `varying vec2 vUv; uniform sampler2D t; ${CUBIC} void main(){ gl_FragColor=vec4(max(crisp(t,vUv,.55).rgb,0.),1.); }`,
-    }));
+    if (shared) {
+      this.noise = shared;
+      this.u.tN.value = shared.texture;
+    } else this.bake(renderer);
+    const show = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        uniforms: { t: (this.shown = { value: this.rt.texture }) },
+        vertexShader: VERT,
+        fragmentShader: `varying vec2 vUv; uniform sampler2D t; ${CUBIC} void main(){ gl_FragColor=vec4(max(crisp(t,vUv,.55).rgb,0.),1.); }`,
+      }),
+    );
     show.frustumCulled = false;
     this.scene.add(show);
-    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, depthTest: false, depthWrite: false, fragmentShader: this.shader() }));
+    this.quad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        uniforms: this.u,
+        vertexShader: VERT,
+        depthTest: false,
+        depthWrite: false,
+        fragmentShader: this.shader(),
+      }),
+    );
   }
 
-  protected shader() { return MARCH; }
+  protected shader() {
+    return MARCH;
+  }
 
   /** A tiling 3D noise texture: r = billows, g = broad cover, b = fine detail. */
   private bake(renderer: THREE.WebGLRenderer) {
     const S = 112;
     this.noise = new THREE.WebGL3DRenderTarget(S, S, S, { depthBuffer: false });
-    const t = this.noise.texture; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+    const t = this.noise.texture;
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
     const m = new THREE.ShaderMaterial({
-      uniforms: { z: { value: 0 } }, vertexShader: VERT,
+      uniforms: { z: { value: 0 } },
+      vertexShader: VERT,
       fragmentShader: `varying vec2 vUv; uniform float z;
         vec3 h3(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5453); }
         float pn(vec3 p,float n){ vec3 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.); float r=0.; for(int k=0;k<8;k++){ vec3 o=vec3(k&1,(k>>1)&1,k>>2); vec3 g=h3(mod(i+o,n))*2.-1.; r+=dot(g,f-o)*mix(1.-u.x,u.x,o.x)*mix(1.-u.y,u.y,o.y)*mix(1.-u.z,u.z,o.z); } return r; }
@@ -76,78 +166,251 @@ export class Descent implements Stage {
           gl_FragColor=vec4(clamp(.5+P*.42+(W-.55)*.62,0.,1.),clamp(.5+(pn(p*3.+1.,3.)*1.0+pn(p*6.,6.)*.5)*.75,0.,1.),clamp(D,0.,1.),1.); }`,
     });
     const q = new FullScreenQuad(m);
-    for (let i = 0; i < S; i++) { m.uniforms.z.value = (i + 0.5) / S; renderer.setRenderTarget(this.noise, i); q.render(renderer); }
+    for (let i = 0; i < S; i++) {
+      m.uniforms.z.value = (i + 0.5) / S;
+      renderer.setRenderTarget(this.noise, i);
+      q.render(renderer);
+    }
     renderer.setRenderTarget(null);
     m.dispose();
     this.u.tN.value = t;
   }
 
-  set steps(n: number) { this.u.uSteps.value = n; }
+  set steps(n: number) {
+    this.u.uSteps.value = n;
+  }
 
   start(id: string) {
-    const p = (this.p = PROFILES[id]), u = this.u, s = 1 / p.unit, R = id === 'titan' ? 2574.7 : PLANETS.find((b) => b.id === (id === 'earthland' ? 'earth' : id))!.km;
-    this.id = id; this.t = 0; this.free = false; this.km = p.from; this.fresh = true; this.yaw = 0; this.pitch = PITCH; this.off.set(0, 0, 0); this.end.set(0, 0, 0); this.place = null; this.dyaw = this.dpitch = 0; this.vel.set(0, 0, 0); this.flash = 0; this.heat = 0; this.rain = 0;
-    u.uR.value = R * s; u.uN.value = p.layers.length;
-    p.layers.forEach((l, i) => { u.uL.value[i].set(l.lo * s, l.hi * s, l.dens * (p.unit / 2) ** 0.35, l.cover); u.uC.value[i].set(...l.col, l.storm ?? 0); u.uF.value.setComponent(i, l.freq); });
-    u.uSun.value.set(0.62, 0.36, -0.7).normalize(); u.uTop.value = Math.max(...p.layers.map((l) => l.hi)) * s; u.uBot.value = Math.min(...p.layers.map((l) => l.lo)) * s;
-    u.uSky.value.set(...p.sky); u.uHaze.value.set(...p.haze, p.hazeK * p.unit); u.uHazeH.value = p.hazeH * s; u.uDeep.value.set(...p.deep); u.uLow.value.set(...p.low);
-    u.uGlare.value = ({ venus: 1, earth: 1, mars: 0.7, jupiter: 0.22, saturn: 0.1, titan: 0.03, uranus: 0.05, neptune: 0.04 } as Record<string, number>)[id]; // the Sun shrinks and dims with distance
-    u.uBand.value = p.tint ? 1 : 0; if (p.tint) u.uTint.value.set(...p.tint);
-    u.uFloor.value = { none: 0, ocean: 1, land: 2 }[p.floor]; u.uFloorC.value.set(...p.floorCol); u.uMap.value = 0; u.uGk.value = [0, 0, 0, 0, 0]; if (this.pics) u.tG.value = this.pics.u.tG.value; u.uPu.value = s; u.uHk.value = new Array(SHEETS).fill(0); u.uHr.value = new THREE.Vector3(); this.rise = 0;
+    const p = (this.p = PROFILES[id]),
+      u = this.u,
+      s = 1 / p.unit,
+      R = id === 'titan' ? 2574.7 : PLANETS.find((b) => b.id === (id === 'earthland' ? 'earth' : id))!.km;
+    this.id = id;
+    this.t = 0;
+    this.free = false;
+    this.km = p.from;
+    this.fresh = true;
+    this.yaw = 0;
+    this.pitch = PITCH;
+    this.off.set(0, 0, 0);
+    this.end.set(0, 0, 0);
+    this.place = null;
+    this.dyaw = this.dpitch = 0;
+    this.vel.set(0, 0, 0);
+    this.flash = 0;
+    this.heat = 0;
+    this.rain = 0;
+    u.uR.value = R * s;
+    u.uN.value = p.layers.length;
+    p.layers.forEach((l, i) => {
+      u.uL.value[i].set(l.lo * s, l.hi * s, l.dens * (p.unit / 2) ** 0.35, l.cover);
+      u.uC.value[i].set(...l.col, l.storm ?? 0);
+      u.uF.value.setComponent(i, l.freq);
+    });
+    u.uSun.value.set(0.62, 0.36, -0.7).normalize();
+    u.uTop.value = Math.max(...p.layers.map((l) => l.hi)) * s;
+    u.uBot.value = Math.min(...p.layers.map((l) => l.lo)) * s;
+    u.uSky.value.set(...p.sky);
+    u.uHaze.value.set(...p.haze, p.hazeK * p.unit);
+    u.uHazeH.value = p.hazeH * s;
+    u.uDeep.value.set(...p.deep);
+    u.uLow.value.set(...p.low);
+    u.uGlare.value = (
+      {
+        venus: 1,
+        earth: 1,
+        mars: 0.7,
+        jupiter: 0.22,
+        saturn: 0.1,
+        titan: 0.03,
+        uranus: 0.05,
+        neptune: 0.04,
+      } as Record<string, number>
+    )[id]; // the Sun shrinks and dims with distance
+    u.uBand.value = p.tint ? 1 : 0;
+    if (p.tint) u.uTint.value.set(...p.tint);
+    u.uFloor.value = { none: 0, ocean: 1, land: 2 }[p.floor];
+    u.uFloorC.value.set(...p.floorCol);
+    u.uMap.value = 0;
+    u.uGk.value = [0, 0, 0, 0, 0];
+    if (this.pics) u.tG.value = this.pics.u.tG.value;
+    u.uPu.value = s;
+    u.uHk.value = new Array(SHEETS).fill(0);
+    u.uHr.value = new THREE.Vector3();
+    this.rise = 0;
   }
   /** Sunlight from where it really is, seen along the way we are heading, and a floor in the colours of the place below. */
   align(sun: THREE.Vector3, at: THREE.Vector3, yaw: number, floor: [number, number, number] | null) {
-    const up = at.clone().normalize(), e = new THREE.Vector3(0, 1, 0).cross(up).normalize(), s = e.clone().cross(up), x = sun.dot(e), z = sun.dot(s), c = Math.cos(yaw), n = Math.sin(yaw);
-    (this.u.uSun.value as THREE.Vector3).set(x * c - z * n, Math.max(0.2, sun.dot(up)), x * n + z * c).normalize(); if (floor) this.u.uFloorC.value.set(...floor);
+    const up = at.clone().normalize(),
+      e = new THREE.Vector3(0, 1, 0).cross(up).normalize(),
+      s = e.clone().cross(up),
+      x = sun.dot(e),
+      z = sun.dot(s),
+      c = Math.cos(yaw),
+      n = Math.sin(yaw);
+    (this.u.uSun.value as THREE.Vector3)
+      .set(x * c - z * n, Math.max(0.2, sun.dot(up)), x * n + z * c)
+      .normalize();
+    if (floor) this.u.uFloorC.value.set(...floor);
   }
   /** How far the ship flies over the ground during the fall, in units. */
-  static far(id: string) { return PROFILES[id].secs * 2.86; }
+  static far(id: string) {
+    return PROFILES[id].secs * 2.86;
+  }
   /** Puts the real map under the fall: the way ends above a place. `map` is our own map of the world, for when nothing can be loaded. */
   above(world: string, lat: number, lon: number, yaw: number, map: THREE.Texture | null) {
-    const R = Math.PI / 180, km = PLANETS.find((b) => b.id === world)?.km ?? 2574.7, u = this.u, p = this.p, w = MAPS[world as MapWorld], merc = !!w?.merc; this.place = { world, la: lat * R, lo: lon * R, yaw, km }; this.off.set(0, 0, 0); this.wasOff.copy(this.off); this.end.set(0, 0, -Descent.far(this.id)); this.pics?.open(world);
-    const la = lat * R, X = (lon * R + Math.PI) / (2 * Math.PI) - Math.floor((lon * R + Math.PI) / (2 * Math.PI)), Y = merc ? (1 - Math.asinh(Math.tan(la)) / Math.PI) / 2 : (Math.PI / 2 - la) / Math.PI, ex = p.unit / (2 * Math.PI * km * Math.max(0.05, Math.cos(la))), sy = merc ? ex : p.unit / (Math.PI * km), c = Math.cos(yaw), n = Math.sin(yaw); u.uX0.value.set(X, Y);
-    u.uXm.value.set(ex * c, ex * n, -sy * n, sy * c); u.tMap.value = map ?? BLANK; u.uMap.value = map ? (merc ? 2 : 1) : 0; if (this.pics) { u.tG.value = this.pics.u.tG.value; u.uGq.value = this.pics.u.uGq.value; u.uGk.value = this.pics.u.uGk.value; }
-    if (this.land) { this.land.open(world, lat, lon); Object.assign(u.tHt, this.land.u.tHt); Object.assign(u.uHq, this.land.u.uHq); Object.assign(u.uHk, this.land.u.uHk); Object.assign(u.uHr, this.land.u.uHr); }
+    const R = Math.PI / 180,
+      km = PLANETS.find((b) => b.id === world)?.km ?? 2574.7,
+      u = this.u,
+      p = this.p,
+      w = MAPS[world as MapWorld],
+      merc = !!w?.merc;
+    this.place = { world, la: lat * R, lo: lon * R, yaw, km };
+    this.off.set(0, 0, 0);
+    this.wasOff.copy(this.off);
+    this.end.set(0, 0, -Descent.far(this.id));
+    this.pics?.open(world);
+    const la = lat * R,
+      X = (lon * R + Math.PI) / (2 * Math.PI) - Math.floor((lon * R + Math.PI) / (2 * Math.PI)),
+      Y = merc ? (1 - Math.asinh(Math.tan(la)) / Math.PI) / 2 : (Math.PI / 2 - la) / Math.PI,
+      ex = p.unit / (2 * Math.PI * km * Math.max(0.05, Math.cos(la))),
+      sy = merc ? ex : p.unit / (Math.PI * km),
+      c = Math.cos(yaw),
+      n = Math.sin(yaw);
+    u.uX0.value.set(X, Y);
+    u.uXm.value.set(ex * c, ex * n, -sy * n, sy * c);
+    u.tMap.value = map ?? BLANK;
+    u.uMap.value = map ? (merc ? 2 : 1) : 0;
+    if (this.pics) {
+      u.tG.value = this.pics.u.tG.value;
+      u.uGq.value = this.pics.u.uGq.value;
+      u.uGk.value = this.pics.u.uGk.value;
+    }
+    if (this.land) {
+      this.land.open(world, lat, lon);
+      Object.assign(u.tHt, this.land.u.tHt);
+      Object.assign(u.uHq, this.land.u.uHq);
+      Object.assign(u.uHk, this.land.u.uHk);
+      Object.assign(u.uHr, this.land.u.uHr);
+    }
   }
   /** Keeps clear of the mountains on the way. */
   private clearOf(dt: number) {
-    const L = this.land, w = this.place; if (!L || !w) { this.rise = 0; return; } L.update(dt); if (!L.on) return; const D = this.p.unit / w.km, c = Math.cos(w.yaw), n = Math.sin(w.yaw); let top = -1e9;
-    for (const [f, r] of [[0, 0], [0.7, 0], [1.6, 0], [3, 0], [0.8, 0.5], [0.8, -0.5]]) { const x = this.off.x - this.end.x + r, z = this.off.z - this.end.z - f, e = x * c + z * n, so = -x * n + z * c; if (!this.free && z < -0.2 && f) continue; top = Math.max(top, L.at(w.la - so * D, w.lo + (e * D) / Math.cos(w.la)) - f * 0.12); }
-    const goal = Math.max(0, top + Math.min(0.7, this.p.to * 0.75) - this.km); this.rise += (goal - this.rise) * (1 - Math.exp(-dt * (goal > this.rise ? 3.2 : 0.9))); if (top + 0.12 > this.km + this.rise) this.rise = top + 0.12 - this.km;
+    const L = this.land,
+      w = this.place;
+    if (!L || !w) {
+      this.rise = 0;
+      return;
+    }
+    L.update(dt);
+    if (!L.on) return;
+    const D = this.p.unit / w.km,
+      c = Math.cos(w.yaw),
+      n = Math.sin(w.yaw);
+    let top = -1e9;
+    for (const [f, r] of [
+      [0, 0],
+      [0.7, 0],
+      [1.6, 0],
+      [3, 0],
+      [0.8, 0.5],
+      [0.8, -0.5],
+    ]) {
+      const x = this.off.x - this.end.x + r,
+        z = this.off.z - this.end.z - f,
+        e = x * c + z * n,
+        so = -x * n + z * c;
+      if (!this.free && z < -0.2 && f) continue;
+      top = Math.max(top, L.at(w.la - so * D, w.lo + (e * D) / Math.cos(w.la)) - f * 0.12);
+    }
+    const goal = Math.max(0, top + Math.min(0.7, this.p.to * 0.75) - this.km);
+    this.rise += (goal - this.rise) * (1 - Math.exp(-dt * (goal > this.rise ? 3.2 : 0.9)));
+    if (top + 0.12 > this.km + this.rise) this.rise = top + 0.12 - this.km;
   }
-  private place: { world: string; la: number; lo: number; yaw: number; km: number } | null = null; private end = new THREE.Vector3();
-  skip() { if (!this.free) this.t = Math.max(this.t, 0.995); }
+  private place: { world: string; la: number; lo: number; yaw: number; km: number } | null = null;
+  private end = new THREE.Vector3();
+  skip() {
+    if (!this.free) this.t = Math.max(this.t, 0.995);
+  }
 
-  drag(dx: number, dy: number) { this.dyaw -= dx * 0.0032; this.dpitch = clamp(this.dpitch - dy * 0.0032, -1.4, 1.4); }
-  look(y: number, p: number) { this.dyaw += y; this.dpitch = clamp(this.dpitch + p, -1.4, 1.4); }
-  wheel(d: number) { this.camera.fov = clamp(this.camera.fov + d * 0.02, 25, 80); this.camera.updateProjectionMatrix(); }
+  drag(dx: number, dy: number) {
+    this.dyaw -= dx * 0.0032;
+    this.dpitch = clamp(this.dpitch - dy * 0.0032, -1.4, 1.4);
+  }
+  look(y: number, p: number) {
+    this.dyaw += y;
+    this.dpitch = clamp(this.dpitch + p, -1.4, 1.4);
+  }
+  wheel(d: number) {
+    this.camera.fov = clamp(this.camera.fov + d * 0.02, 25, 80);
+    this.camera.updateProjectionMatrix();
+  }
 
-  get reading() { return { km: this.km, ...readTable(this.p.table, this.km) }; }
+  get reading() {
+    return { km: this.km, ...readTable(this.p.table, this.km) };
+  }
 
   update(dt: number, time: number) {
-    const p = this.p, u = this.u, s = 1 / p.unit, cam = this.camera;
+    const p = this.p,
+      u = this.u,
+      s = 1 / p.unit,
+      cam = this.camera;
     let goal = -0.04;
     if (!this.free) {
       this.t += dt / p.secs;
-      const k = clamp(this.t, 0, 1), fall = 1 - Math.pow(1 - k, this.id === 'venus' ? 1.25 : p.floor === 'none' ? 1.5 : 2.3);
+      const k = clamp(this.t, 0, 1),
+        fall = 1 - Math.pow(1 - k, this.id === 'venus' ? 1.25 : p.floor === 'none' ? 1.5 : 2.3);
       this.km = lerp(p.from, p.to, fall);
-      goal = lerp(PITCH, -0.14, smoothstep(k, 0.05, 0.75)) - 0.10 * smoothstep(k, 0.78, 0.95) * (p.floor === 'none' ? 0 : 1);
-      this.hotAir = smoothstep(k, 0.02, 0.12) * (1 - smoothstep(k, 0.24, 0.40)) * (this.id === 'mars' ? 0.7 : 0.95); this.heat = this.hotAir * (this.ride?.inside ? 0.8 : 0.10);
+      goal =
+        lerp(PITCH, -0.14, smoothstep(k, 0.05, 0.75)) -
+        0.1 * smoothstep(k, 0.78, 0.95) * (p.floor === 'none' ? 0 : 1);
+      this.hotAir =
+        smoothstep(k, 0.02, 0.12) * (1 - smoothstep(k, 0.24, 0.4)) * (this.id === 'mars' ? 0.7 : 0.95);
+      this.heat = this.hotAir * (this.ride?.inside ? 0.8 : 0.1);
       this.off.z -= dt * lerp(5.5, 1.1, smoothstep(k, 0, 0.8));
-      if (this.t >= 1) { this.free = true; this.heat = this.hotAir = 0; this.onEnd(); }
+      if (this.t >= 1) {
+        this.free = true;
+        this.heat = this.hotAir = 0;
+        this.onEnd();
+      }
     } else {
-      const f = Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')) - Number(this.keys.has('KeyS') || this.keys.has('ArrowDown')) - this.stick.y, r = Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) + this.stick.x;
-      const up = Number(this.keys.has('Space') || this.keys.has('KeyE')) - Number(this.keys.has('KeyQ') || this.keys.has('KeyC')), run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 5 : 1.7;
-      const e = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'), want = new THREE.Vector3(r, 0, -f).applyEuler(e); want.y += up; want.multiplyScalar(run); want.z -= 0.25;
+      const f =
+          Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')) -
+          Number(this.keys.has('KeyS') || this.keys.has('ArrowDown')) -
+          this.stick.y,
+        r =
+          Number(this.keys.has('KeyD') || this.keys.has('ArrowRight')) -
+          Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) +
+          this.stick.x;
+      const up =
+          Number(this.keys.has('Space') || this.keys.has('KeyE')) -
+          Number(this.keys.has('KeyQ') || this.keys.has('KeyC')),
+        run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 5 : 1.7;
+      const e = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'),
+        want = new THREE.Vector3(r, 0, -f).applyEuler(e);
+      want.y += up;
+      want.multiplyScalar(run);
+      want.z -= 0.25;
       this.vel.lerp(want, 1 - Math.exp(-dt * 1.6));
-      this.off.x += this.vel.x * dt; this.off.z += this.vel.z * dt;
-      this.km = clamp(this.km + this.vel.y * dt * p.unit, p.floor === 'none' ? p.layers[p.layers.length - 1].lo - 8 : Math.max(0.12, p.to * 0.3), Math.max(...p.layers.map((l) => l.hi)) * 1.5 + 4);
+      this.off.x += this.vel.x * dt;
+      this.off.z += this.vel.z * dt;
+      this.km = clamp(
+        this.km + this.vel.y * dt * p.unit,
+        p.floor === 'none' ? p.layers[p.layers.length - 1].lo - 8 : Math.max(0.12, p.to * 0.3),
+        Math.max(...p.layers.map((l) => l.hi)) * 1.5 + 4,
+      );
     }
     const ease = 1 - Math.exp(-dt * 10);
-    this.pitch += (clamp(goal + this.dpitch, -1.45, 1.45) - this.pitch) * ease; this.yaw += (this.dyaw - this.yaw) * ease;
+    this.pitch += (clamp(goal + this.dpitch, -1.45, 1.45) - this.pitch) * ease;
+    this.yaw += (this.dyaw - this.yaw) * ease;
     this.layer = p.layers.find((l) => this.km <= l.hi && this.km >= l.lo) ?? null;
     const buffet = (this.hotAir * 0.005 + (this.layer ? 0.0022 : 0.0006)) * (this.free ? 0.4 : 1);
-    cam.rotation.set(this.pitch + Math.sin(time * 23) * buffet + Math.sin(time * 1.3) * 0.004, this.yaw + Math.sin(time * 19.3) * buffet, Math.sin(time * 0.7) * 0.012 + Math.sin(time * 17) * buffet, 'YXZ');
+    cam.rotation.set(
+      this.pitch + Math.sin(time * 23) * buffet + Math.sin(time * 1.3) * 0.004,
+      this.yaw + Math.sin(time * 19.3) * buffet,
+      Math.sin(time * 0.7) * 0.012 + Math.sin(time * 17) * buffet,
+      'YXZ',
+    );
     cam.updateMatrixWorld();
 
     // Lightning, only where it has been detected.
@@ -155,40 +418,144 @@ export class Descent implements Stage {
     this.flash *= Math.exp(-dt * 7);
     if (p.flash && storm && this.km < storm.hi * 1.0 + 30 * s && (this.nextFlash -= dt) < 0) {
       this.nextFlash = Math.random() < 0.45 ? 0.09 : 1.6 + Math.random() * 5;
-      if (this.flash < 0.25) { const a = this.yaw + (Math.random() - 0.5) * 1.5, d = 6 + Math.random() * 16; u.uFlash.value.set(-Math.sin(a) * d, lerp(storm.lo, storm.hi, 0.2 + Math.random() * 0.5) * s, -Math.cos(a) * d, 0); this.onThunder(0.4 + d * 0.09); }
+      if (this.flash < 0.25) {
+        const a = this.yaw + (Math.random() - 0.5) * 1.5,
+          d = 6 + Math.random() * 16;
+        u.uFlash.value.set(
+          -Math.sin(a) * d,
+          lerp(storm.lo, storm.hi, 0.2 + Math.random() * 0.5) * s,
+          -Math.cos(a) * d,
+          0,
+        );
+        this.onThunder(0.4 + d * 0.09);
+      }
       this.flash = 0.7 + Math.random() * 0.8;
     }
     u.uFlash.value.w = this.flash;
     const low = p.layers[p.layers.length - 1];
-    this.rain += ((p.rain && this.km < lerp(low.lo, low.hi, 0.35) ? 1 : 0) - this.rain) * (1 - Math.exp(-dt * 0.9));
+    this.rain +=
+      ((p.rain && this.km < lerp(low.lo, low.hi, 0.35) ? 1 : 0) - this.rain) * (1 - Math.exp(-dt * 0.9));
 
-    u.uInv.value.setFromMatrix4(cam.matrixWorld); const h = Math.tan((cam.fov * Math.PI) / 360); u.uTan.value.set(h * cam.aspect, h);
-    this.clearOf(dt); u.uY.value = (this.km + this.rise) * s; u.uOff.value.copy(this.off); u.uTime.value = time; u.uFrame.value = (u.uFrame.value + 1) % 64;
+    u.uInv.value.setFromMatrix4(cam.matrixWorld);
+    const h = Math.tan((cam.fov * Math.PI) / 360);
+    u.uTan.value.set(h * cam.aspect, h);
+    this.clearOf(dt);
+    u.uY.value = (this.km + this.rise) * s;
+    u.uOff.value.copy(this.off);
+    u.uTime.value = time;
+    u.uFrame.value = (u.uFrame.value + 1) % 64;
     u.uMove.value.set(this.off.x - this.wasOff.x, u.uY.value - this.wasY, this.off.z - this.wasOff.z);
-    if (this.pics && this.place) { const w = this.place, D = p.unit / w.km, x = this.off.x - this.end.x, z = this.off.z - this.end.z, c = Math.cos(w.yaw), n = Math.sin(w.yaw), e = x * c + z * n, so = -x * n + z * c, m = MAPS[w.world as MapWorld]; if (m) this.pics.aim(w.la - so * D, w.lo + (e * D) / Math.cos(w.la), Math.log2((40030 * (w.km / 6371)) / (256 * Math.max(this.km, 0.6) * 0.0016)) - (m.merc ? 0 : 1)); this.pics.update(dt); u.uXo.value.set(this.off.x - this.end.x, this.off.z - this.end.z); }
+    if (this.pics && this.place) {
+      const w = this.place,
+        D = p.unit / w.km,
+        x = this.off.x - this.end.x,
+        z = this.off.z - this.end.z,
+        c = Math.cos(w.yaw),
+        n = Math.sin(w.yaw),
+        e = x * c + z * n,
+        so = -x * n + z * c,
+        m = MAPS[w.world as MapWorld];
+      if (m)
+        this.pics.aim(
+          w.la - so * D,
+          w.lo + (e * D) / Math.cos(w.la),
+          Math.log2((40030 * (w.km / 6371)) / (256 * Math.max(this.km, 0.6) * 0.0016)) - (m.merc ? 0 : 1),
+        );
+      this.pics.update(dt);
+      u.uXo.value.set(this.off.x - this.end.x, this.off.z - this.end.z);
+    }
     this.board(dt, time);
   }
   /** The ship that carries us, seen from outside or from its seat. */
   protected board(dt: number, time: number) {
-    const r = this.ride; this.near = this.overlay = null; if (!r || (this.free && !this.place)) return; const p = this.p, k = clamp(this.t, 0, 1), v = readTable(p.table, this.km), prev = this.lastKm, sp = Math.abs(this.km - prev) / Math.max(dt, 1e-4); this.lastKm = this.km;
-    r.update(dt, time, { cam: this.camera, sun: this.u.uSun.value, sunK: lerp(4.4, 3.2, k), sky: S1.setRGB(...p.sky).lerp(S2.setRGB(...p.haze), 0.4 + 0.4 * k), ground: S2.setRGB(...p.low), heat: this.hotAir, burn: this.place ? smoothstep(k, 0.86, 0.94) : 0, k, enter: 1, yaw: this.yaw, view: this.rt.texture, exposure: this.exposure, scene: `${this.id}`, height: this.km, speed: sp * 3600, note: this.layer?.name ?? (this.hotAir > 0.2 ? 'Hot air outside' : 'Falling'), near: p.floor === 'none' ? 'No ground below' : 'Ground below', bar: v.bar });
-    this.near = r.near; this.overlay = r.overlay;
+    const r = this.ride;
+    this.near = this.overlay = null;
+    if (!r || (this.free && !this.place)) return;
+    const p = this.p,
+      k = clamp(this.t, 0, 1),
+      v = readTable(p.table, this.km),
+      prev = this.lastKm,
+      sp = Math.abs(this.km - prev) / Math.max(dt, 1e-4);
+    this.lastKm = this.km;
+    r.update(dt, time, {
+      cam: this.camera,
+      sun: this.u.uSun.value,
+      sunK: lerp(4.4, 3.2, k),
+      sky: S1.setRGB(...p.sky).lerp(S2.setRGB(...p.haze), 0.4 + 0.4 * k),
+      ground: S2.setRGB(...p.low),
+      heat: this.hotAir,
+      burn: this.place ? smoothstep(k, 0.86, 0.94) : 0,
+      k,
+      enter: 1,
+      yaw: this.yaw,
+      view: this.rt.texture,
+      exposure: this.exposure,
+      scene: `${this.id}`,
+      height: this.km,
+      speed: sp * 3600,
+      note: this.layer?.name ?? (this.hotAir > 0.2 ? 'Hot air outside' : 'Falling'),
+      near: p.floor === 'none' ? 'No ground below' : 'Ground below',
+      bar: v.bar,
+    });
+    this.near = r.near;
+    this.overlay = r.overlay;
   }
   private lastKm = 0;
   /** Gets the big shader of the clouds ready for exactly the picture it will draw into. */
-  async warmUp(r: THREE.WebGLRenderer) { const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material); q.frustumCulled = false; s.add(q); const was = r.getRenderTarget(); r.setRenderTarget(this.rt); const p = r.compileAsync(s, this.camera); r.setRenderTarget(was); await p.catch(() => {}); }
+  async warmUp(r: THREE.WebGLRenderer) {
+    const s = new THREE.Scene(),
+      q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.quad.material as THREE.Material);
+    q.frustumCulled = false;
+    s.add(q);
+    const was = r.getRenderTarget();
+    r.setRenderTarget(this.rt);
+    const p = r.compileAsync(s, this.camera);
+    r.setRenderTarget(was);
+    await p.catch(() => {});
+  }
 
   prepare(r: THREE.WebGLRenderer) {
-    const sz = frameSize, w = Math.max(8, Math.round(sz.x * this.resolution)), h = Math.max(8, Math.round(sz.y * this.resolution)), u = this.u;
-    if (this.rt.width !== w || this.rt.height !== h) { this.rt.setSize(w, h); this.old.setSize(w, h); this.fresh = true; }
+    const sz = frameSize,
+      w = Math.max(8, Math.round(sz.x * this.resolution)),
+      h = Math.max(8, Math.round(sz.y * this.resolution)),
+      u = this.u;
+    if (this.rt.width !== w || this.rt.height !== h) {
+      this.rt.setSize(w, h);
+      this.old.setSize(w, h);
+      this.fresh = true;
+    }
     // The last picture is moved to where things are now, and the new one is laid thinly over it: that removes the grain of the ray march without smearing.
-    const t = this.rt; this.rt = this.old; this.old = t; u.tOld.value = t.texture; u.uAlpha.value = this.fresh ? 1 : 0.14; this.fresh = false; this.n = (this.n + 1) % 16; u.uJit.value.set((halton(this.n + 1, 2) - 0.5) / w, (halton(this.n + 1, 3) - 0.5) / h);
-    r.setRenderTarget(this.rt); this.quad.render(r); r.setRenderTarget(null); this.shown.value = this.rt.texture; this.ride?.look(this.rt.texture);
-    u.uInvOld.value.copy(u.uInv.value); u.uTanOld.value.copy(u.uTan.value); this.wasOff.copy(u.uOff.value); this.wasY = u.uY.value;
+    const t = this.rt;
+    this.rt = this.old;
+    this.old = t;
+    u.tOld.value = t.texture;
+    u.uAlpha.value = this.fresh ? 1 : 0.14;
+    this.fresh = false;
+    this.n = (this.n + 1) % 16;
+    u.uJit.value.set((halton(this.n + 1, 2) - 0.5) / w, (halton(this.n + 1, 3) - 0.5) / h);
+    r.setRenderTarget(this.rt);
+    this.quad.render(r);
+    r.setRenderTarget(null);
+    this.shown.value = this.rt.texture;
+    this.ride?.look(this.rt.texture);
+    u.uInvOld.value.copy(u.uInv.value);
+    u.uTanOld.value.copy(u.uTan.value);
+    this.wasOff.copy(u.uOff.value);
+    this.wasY = u.uY.value;
   }
 }
-const S1 = new THREE.Color(), S2 = new THREE.Color();
-const halton = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+const S1 = new THREE.Color(),
+  S2 = new THREE.Color();
+const halton = (i: number, b: number) => {
+  let f = 1,
+    r = 0;
+  while (i > 0) {
+    f /= b;
+    r += f * (i % b);
+    i = Math.floor(i / b);
+  }
+  return r;
+};
 
 const MARCH = /* glsl */ `
 precision highp sampler3D;

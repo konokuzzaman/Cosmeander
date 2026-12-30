@@ -4,8 +4,26 @@ import type { CityData, CityName } from '../lib/city.worker';
 
 type V = [number, number, number];
 /** A piece of the map that is on the screen, for painting the picture that lies on the roofs. */
-export interface Flat { z: number; x: number; y: number; tex: THREE.Texture | null; far: number }
-interface Block { x: number; y: number; key: string; c: V; mesh: THREE.Mesh | null; state: 0 | 1 | 2 | 3; seen: number; names: CityName[]; age: number; mat: THREE.ShaderMaterial | null; h?: number }
+export interface Flat {
+  z: number;
+  x: number;
+  y: number;
+  tex: THREE.Texture | null;
+  far: number;
+}
+interface Block {
+  x: number;
+  y: number;
+  key: string;
+  c: V;
+  mesh: THREE.Mesh | null;
+  state: 0 | 1 | 2 | 3;
+  seen: number;
+  names: CityName[];
+  age: number;
+  mat: THREE.ShaderMaterial | null;
+  h?: number;
+}
 
 const VERT = /* glsl */ `attribute vec2 mp; attribute float hi; attribute float lo; attribute vec2 wl; attribute vec4 nr; attribute vec4 cl; uniform vec3 uUp; uniform float uEx,uGrow,uHitD; uniform vec3 uHit; uniform vec4 uHitR,uA,uB; varying vec3 vN,vV; varying vec2 vW,vA,vB; varying vec4 vC; varying float vK,vH;
 void main(){ float h=hi>0.?hi*uGrow:hi; if(uHitR.z>0.){ float z=length(uUp+position-uHit); h*=mix(.06,1.,smoothstep(uHitR.z*.85,uHitR.z*1.25,z)); if(uHitR.x>0.&&z<uHitR.x*1.5) h=-400.; } vec3 p=position+uUp*((lo*uEx+h)/6371000.); vec4 w=modelMatrix*vec4(p,1.); vV=w.xyz; vN=normalize(nr.xyz); vK=nr.w*3.175; vW=wl; vH=hi; vC=cl; vA=mp*uA.xy+uA.zw; vB=mp*uB.xy+uB.zw; gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -21,34 +39,275 @@ void main(){ vec3 n=normalize(vN); float roof=step(.5,-vW.x), mu=dot(uUp,uSun), 
 
 /** Cities in 3D: houses from the open street map, with the satellite picture on their roofs. */
 export class City {
-  on = true; limit = 9; labels: CityName[] = []; busy = 0; url = ''; private asked = false; private worker: Worker | null = null; private blocks = new Map<string, Block>(); private wait = new Map<number, (d: CityData) => void>(); private n = 0; private frame = 0; group = new THREE.Group(); drawn = 0;
-  private near: THREE.WebGLRenderTarget; private wide: THREE.WebGLRenderTarget; private pic = new THREE.Scene(); private eye = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1); private quads: THREE.Mesh[] = []; private mid = { x: 0, y: 0, r: 0 }; private stamp = ''; private uA = { x: 0, y: 0, r: 1 }; private uB = { x: 0, y: 0, r: 1 };
-  constructor(private gl: THREE.WebGLRenderer, private u: Record<string, { value: unknown }>, private ground: (z: number, x: number, y: number) => Promise<Float32Array | null>, private pick: (H: Float32Array, x: number, y: number) => number) {
-    const rt = (s: number) => { const t = new THREE.WebGLRenderTarget(s, s, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); t.texture.anisotropy = 8; return t; }; this.near = rt(2048); this.wide = rt(2048);
+  on = true;
+  limit = 9;
+  labels: CityName[] = [];
+  busy = 0;
+  url = '';
+  private asked = false;
+  private worker: Worker | null = null;
+  private blocks = new Map<string, Block>();
+  private wait = new Map<number, (d: CityData) => void>();
+  private n = 0;
+  private frame = 0;
+  group = new THREE.Group();
+  drawn = 0;
+  private near: THREE.WebGLRenderTarget;
+  private wide: THREE.WebGLRenderTarget;
+  private pic = new THREE.Scene();
+  private eye = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1);
+  private quads: THREE.Mesh[] = [];
+  private mid = { x: 0, y: 0, r: 0 };
+  private stamp = '';
+  private uA = { x: 0, y: 0, r: 1 };
+  private uB = { x: 0, y: 0, r: 1 };
+  constructor(
+    private gl: THREE.WebGLRenderer,
+    private u: Record<string, { value: unknown }>,
+    private ground: (z: number, x: number, y: number) => Promise<Float32Array | null>,
+    private pick: (H: Float32Array, x: number, y: number) => number,
+  ) {
+    const rt = (s: number) => {
+      const t = new THREE.WebGLRenderTarget(s, s, {
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: false,
+      });
+      t.texture.anisotropy = 8;
+      return t;
+    };
+    this.near = rt(2048);
+    this.wide = rt(2048);
   }
-  private ask(url: string, x: number, y: number) { this.worker ??= (() => { const w = new Worker(new URL('../lib/city.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<CityData>) => { const f = this.wait.get(e.data.id); this.wait.delete(e.data.id); f?.(e.data); }; return w; })(); const id = ++this.n; return new Promise<CityData>((ok) => { this.wait.set(id, ok); this.worker!.postMessage({ id, url, z: 14, x, y, low: this.limit < 6 }); }); }
+  private ask(url: string, x: number, y: number) {
+    this.worker ??= (() => {
+      const w = new Worker(new URL('../lib/city.worker.ts', import.meta.url), { type: 'module' });
+      w.onmessage = (e: MessageEvent<CityData>) => {
+        const f = this.wait.get(e.data.id);
+        this.wait.delete(e.data.id);
+        f?.(e.data);
+      };
+      return w;
+    })();
+    const id = ++this.n;
+    return new Promise<CityData>((ok) => {
+      this.wait.set(id, ok);
+      this.worker!.postMessage({ id, url, z: 14, x, y, low: this.limit < 6 });
+    });
+  }
   private async build(b: Block) {
-    b.state = 1; this.busy++; try {
-      const [d, H] = await Promise.all([this.ask(this.url.replace('{z}', '14').replace('{x}', String(b.x)).replace('{y}', String(b.y)), b.x, b.y), this.ground(13, b.x >> 1, b.y >> 1)]); b.names = d.names; if (!d.ok) { b.state = 3; return; } b.state = 2; if (!this.blocks.has(b.key) || !d.idx?.length) return; b.c = d.c; const n = d.high.length, lo = new Float32Array(n), ox = (b.x & 1) * 128, oy = (b.y & 1) * 128; for (let i = 0; i < d.start.length; i++) { const g = H ? this.pick(H, ox + d.at[i * 2] * 128, oy + d.at[i * 2 + 1] * 128) : 0; b.h = (b.h ?? 0) + g / d.start.length; lo.fill(g, d.start[i], i + 1 < d.start.length ? d.start[i + 1] : n); }
-      const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('mp', new THREE.BufferAttribute(d.map, 2)); g.setAttribute('hi', new THREE.BufferAttribute(d.high, 1)); g.setAttribute('lo', new THREE.BufferAttribute(lo, 1)); g.setAttribute('wl', new THREE.BufferAttribute(d.wall, 2)); g.setAttribute('nr', new THREE.BufferAttribute(d.nor, 4, true)); g.setAttribute('cl', new THREE.BufferAttribute(d.col, 4, true));
-      b.mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, uUp: { value: new THREE.Vector3(...d.c) }, uGrow: { value: 0 }, uFade: { value: 1 }, tA: { value: this.near.texture }, tB: { value: this.wide.texture }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() } } }); b.mesh = new THREE.Mesh(g, b.mat); b.mesh.frustumCulled = false; b.age = 0; this.group.add(b.mesh);
-    } finally { this.busy--; }
+    b.state = 1;
+    this.busy++;
+    try {
+      const [d, H] = await Promise.all([
+        this.ask(
+          this.url.replace('{z}', '14').replace('{x}', String(b.x)).replace('{y}', String(b.y)),
+          b.x,
+          b.y,
+        ),
+        this.ground(13, b.x >> 1, b.y >> 1),
+      ]);
+      b.names = d.names;
+      if (!d.ok) {
+        b.state = 3;
+        return;
+      }
+      b.state = 2;
+      if (!this.blocks.has(b.key) || !d.idx?.length) return;
+      b.c = d.c;
+      const n = d.high.length,
+        lo = new Float32Array(n),
+        ox = (b.x & 1) * 128,
+        oy = (b.y & 1) * 128;
+      for (let i = 0; i < d.start.length; i++) {
+        const g = H ? this.pick(H, ox + d.at[i * 2] * 128, oy + d.at[i * 2 + 1] * 128) : 0;
+        b.h = (b.h ?? 0) + g / d.start.length;
+        lo.fill(g, d.start[i], i + 1 < d.start.length ? d.start[i + 1] : n);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+      g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+      g.setAttribute('mp', new THREE.BufferAttribute(d.map, 2));
+      g.setAttribute('hi', new THREE.BufferAttribute(d.high, 1));
+      g.setAttribute('lo', new THREE.BufferAttribute(lo, 1));
+      g.setAttribute('wl', new THREE.BufferAttribute(d.wall, 2));
+      g.setAttribute('nr', new THREE.BufferAttribute(d.nor, 4, true));
+      g.setAttribute('cl', new THREE.BufferAttribute(d.col, 4, true));
+      b.mat = new THREE.ShaderMaterial({
+        side: THREE.DoubleSide,
+        vertexShader: VERT,
+        fragmentShader: FRAG,
+        uniforms: {
+          ...this.u,
+          uUp: { value: new THREE.Vector3(...d.c) },
+          uGrow: { value: 0 },
+          uFade: { value: 1 },
+          tA: { value: this.near.texture },
+          tB: { value: this.wide.texture },
+          uA: { value: new THREE.Vector4() },
+          uB: { value: new THREE.Vector4() },
+        },
+      });
+      b.mesh = new THREE.Mesh(g, b.mat);
+      b.mesh.frustumCulled = false;
+      b.age = 0;
+      this.group.add(b.mesh);
+    } finally {
+      this.busy--;
+    }
   }
-  private drop(b: Block) { if (b.mesh) { this.group.remove(b.mesh); b.mesh.geometry.dispose(); b.mat!.dispose(); } this.blocks.delete(b.key); }
-  clear() { for (const b of [...this.blocks.values()]) this.drop(b); this.labels = []; this.stamp = ''; }
+  private drop(b: Block) {
+    if (b.mesh) {
+      this.group.remove(b.mesh);
+      b.mesh.geometry.dispose();
+      b.mat!.dispose();
+    }
+    this.blocks.delete(b.key);
+  }
+  clear() {
+    for (const b of [...this.blocks.values()]) this.drop(b);
+    this.labels = [];
+    this.stamp = '';
+  }
   /** Called for every picture: X and Y are the place we look at, as parts of the whole map. */
-  update(dt: number, X: number, Y: number, lat: number, cam: V, km: number, tilt: number, flats: () => Flat[], see: (c: V, r: number) => boolean) {
-    this.frame++; const show = this.on && km < 11; this.group.visible = show; if (!show) { if (km > 40 && this.blocks.size) this.clear(); return; }
-    if (!this.url) { if (!this.asked) { this.asked = true; void fetch('https://tiles.openfreemap.org/planet').then((r) => r.json()).then((j: { tiles: string[] }) => { this.url = j.tiles[0]; }).catch(() => { setTimeout(() => { this.asked = false; }, 15000); }); } return; }
+  update(
+    dt: number,
+    X: number,
+    Y: number,
+    lat: number,
+    cam: V,
+    km: number,
+    tilt: number,
+    flats: () => Flat[],
+    see: (c: V, r: number) => boolean,
+  ) {
+    this.frame++;
+    const show = this.on && km < 11;
+    this.group.visible = show;
+    if (!show) {
+      if (km > 40 && this.blocks.size) this.clear();
+      return;
+    }
+    if (!this.url) {
+      if (!this.asked) {
+        this.asked = true;
+        void fetch('https://tiles.openfreemap.org/planet')
+          .then((r) => r.json())
+          .then((j: { tiles: string[] }) => {
+            this.url = j.tiles[0];
+          })
+          .catch(() => {
+            setTimeout(() => {
+              this.asked = false;
+            }, 15000);
+          });
+      }
+      return;
+    }
     // Which squares: the nearest ones to a point a little in front of us
-    if (this.frame % 6 === 1) { const S = 16384, cx = X * S, cy = Y * S, L: [number, number, number][] = [], r = km > 5 ? 1 : 2; for (let y = Math.floor(cy) - r; y <= Math.floor(cy) + r; y++) for (let x = Math.floor(cx) - r; x <= Math.floor(cx) + r; x++) L.push([x, y, Math.hypot(x + 0.5 - cx, y + 0.5 - cy)]); L.sort((a, b) => a[2] - b[2]); for (const [x, y] of L.slice(0, this.limit)) { const k = `${x}/${y}`; let b = this.blocks.get(k); if (!b) { b = { x, y, key: k, c: [0, 0, 0], mesh: null, state: 0, seen: 0, names: [], age: 0, mat: null }; this.blocks.set(k, b); } b.seen = this.frame; if (b.state === 0 && this.busy < 3) void this.build(b); } if (this.blocks.size > this.limit + 5) { const old = [...this.blocks.values()].filter((b) => b.state !== 1 && b.seen < this.frame - 60).sort((a, b) => a.seen - b.seen); for (const b of old.slice(0, this.blocks.size - this.limit - 5)) this.drop(b); } this.labels = [...this.blocks.values()].flatMap((b) => (this.frame - b.seen < 12 ? b.names : [])); }
+    if (this.frame % 6 === 1) {
+      const S = 16384,
+        cx = X * S,
+        cy = Y * S,
+        L: [number, number, number][] = [],
+        r = km > 5 ? 1 : 2;
+      for (let y = Math.floor(cy) - r; y <= Math.floor(cy) + r; y++)
+        for (let x = Math.floor(cx) - r; x <= Math.floor(cx) + r; x++)
+          L.push([x, y, Math.hypot(x + 0.5 - cx, y + 0.5 - cy)]);
+      L.sort((a, b) => a[2] - b[2]);
+      for (const [x, y] of L.slice(0, this.limit)) {
+        const k = `${x}/${y}`;
+        let b = this.blocks.get(k);
+        if (!b) {
+          b = { x, y, key: k, c: [0, 0, 0], mesh: null, state: 0, seen: 0, names: [], age: 0, mat: null };
+          this.blocks.set(k, b);
+        }
+        b.seen = this.frame;
+        if (b.state === 0 && this.busy < 3) void this.build(b);
+      }
+      if (this.blocks.size > this.limit + 5) {
+        const old = [...this.blocks.values()]
+          .filter((b) => b.state !== 1 && b.seen < this.frame - 60)
+          .sort((a, b) => a.seen - b.seen);
+        for (const b of old.slice(0, this.blocks.size - this.limit - 5)) this.drop(b);
+      }
+      this.labels = [...this.blocks.values()].flatMap((b) => (this.frame - b.seen < 12 ? b.names : []));
+    }
     if (this.frame % 5 === 0) this.paint(X, Y, lat, km, tilt, flats());
-    this.drawn = 0; for (const b of this.blocks.values()) if (b.mesh) { b.mesh.visible = see(lifted(b.c, (b.h ?? 0) * (this.u.uEx.value as number)), 0.00035); if (!b.mesh.visible) continue; this.drawn++; b.mesh.position.set(b.c[0] - cam[0], b.c[1] - cam[1], b.c[2] - cam[2]); b.age = Math.min(1, b.age + dt * 0.8); const u = b.mat!.uniforms; u.uGrow.value = 1 - (1 - b.age) ** 3; const set = (v: THREE.Vector4, q: { x: number; y: number; r: number }) => { const s = 1 / 16384 / (2 * q.r); v.set(s, s, (b.x / 16384 - q.x + q.r) / (2 * q.r), (b.y / 16384 - q.y + q.r) / (2 * q.r)); }; set(u.uA.value as THREE.Vector4, this.uA); set(u.uB.value as THREE.Vector4, this.uB); }
+    this.drawn = 0;
+    for (const b of this.blocks.values())
+      if (b.mesh) {
+        b.mesh.visible = see(lifted(b.c, (b.h ?? 0) * (this.u.uEx.value as number)), 0.00035);
+        if (!b.mesh.visible) continue;
+        this.drawn++;
+        b.mesh.position.set(b.c[0] - cam[0], b.c[1] - cam[1], b.c[2] - cam[2]);
+        b.age = Math.min(1, b.age + dt * 0.8);
+        const u = b.mat!.uniforms;
+        u.uGrow.value = 1 - (1 - b.age) ** 3;
+        const set = (v: THREE.Vector4, q: { x: number; y: number; r: number }) => {
+          const s = 1 / 16384 / (2 * q.r);
+          v.set(s, s, (b.x / 16384 - q.x + q.r) / (2 * q.r), (b.y / 16384 - q.y + q.r) / (2 * q.r));
+        };
+        set(u.uA.value as THREE.Vector4, this.uA);
+        set(u.uB.value as THREE.Vector4, this.uB);
+      }
   }
   /** Paints the ground as seen from straight above, once sharp and once wide. */
   private paint(X: number, Y: number, lat: number, km: number, _tilt: number, F: Flat[]) {
-    const world = 40030 * Math.cos(lat), r = Math.min(3, Math.max(0.35, km * 0.75)) / world, key = F.map((f) => `${f.z}.${f.x}.${f.y}`).join(), far = Math.max(Math.abs(X - this.mid.x), Math.abs(Y - this.mid.y)) / r; if (key === this.stamp && far < 0.25 && Math.abs(Math.log(r / (this.mid.r || r))) < 0.25) return; this.stamp = key; this.mid = { x: X, y: Y, r };
-    const L = F.filter((f) => f.tex).sort((a, b) => a.z - b.z); while (this.quads.length < L.length) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: null }, q: { value: new THREE.Vector4() } }, vertexShader: `uniform vec4 q; varying vec2 v; void main(){ v=uv; gl_Position=vec4((q.xy+uv*q.zw)*2.-1.,0.,1.); }`, fragmentShader: `uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor=vec4(sqrt(texture2D(t,v).rgb),1.); }` })); m.frustumCulled = false; this.quads.push(m); this.pic.add(m); }
-    const was = this.gl.getRenderTarget(), auto = this.gl.autoClear; this.gl.autoClear = true; for (const [rt, q, k] of [[this.near, this.uA, 1], [this.wide, this.uB, 5]] as const) { q.x = X; q.y = Y; q.r = r * k; this.quads.forEach((m, i) => { const f = L[i]; m.visible = !!f; if (!f) return; const s = 1 / 2 ** f.z, u = (m.material as THREE.ShaderMaterial).uniforms; u.t.value = f.tex; m.renderOrder = i; (u.q.value as THREE.Vector4).set((f.x * s - X + q.r) / (2 * q.r), (f.y * s - Y + q.r) / (2 * q.r), s / (2 * q.r), s / (2 * q.r)); }); this.gl.setRenderTarget(rt); this.gl.render(this.pic, this.eye); } this.gl.setRenderTarget(was); this.gl.autoClear = auto;
+    const world = 40030 * Math.cos(lat),
+      r = Math.min(3, Math.max(0.35, km * 0.75)) / world,
+      key = F.map((f) => `${f.z}.${f.x}.${f.y}`).join(),
+      far = Math.max(Math.abs(X - this.mid.x), Math.abs(Y - this.mid.y)) / r;
+    if (key === this.stamp && far < 0.25 && Math.abs(Math.log(r / (this.mid.r || r))) < 0.25) return;
+    this.stamp = key;
+    this.mid = { x: X, y: Y, r };
+    const L = F.filter((f) => f.tex).sort((a, b) => a.z - b.z);
+    while (this.quads.length < L.length) {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0),
+        new THREE.ShaderMaterial({
+          depthTest: false,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          uniforms: { t: { value: null }, q: { value: new THREE.Vector4() } },
+          vertexShader: `uniform vec4 q; varying vec2 v; void main(){ v=uv; gl_Position=vec4((q.xy+uv*q.zw)*2.-1.,0.,1.); }`,
+          fragmentShader: `uniform sampler2D t; varying vec2 v; void main(){ gl_FragColor=vec4(sqrt(texture2D(t,v).rgb),1.); }`,
+        }),
+      );
+      m.frustumCulled = false;
+      this.quads.push(m);
+      this.pic.add(m);
+    }
+    const was = this.gl.getRenderTarget(),
+      auto = this.gl.autoClear;
+    this.gl.autoClear = true;
+    for (const [rt, q, k] of [
+      [this.near, this.uA, 1],
+      [this.wide, this.uB, 5],
+    ] as const) {
+      q.x = X;
+      q.y = Y;
+      q.r = r * k;
+      this.quads.forEach((m, i) => {
+        const f = L[i];
+        m.visible = !!f;
+        if (!f) return;
+        const s = 1 / 2 ** f.z,
+          u = (m.material as THREE.ShaderMaterial).uniforms;
+        u.t.value = f.tex;
+        m.renderOrder = i;
+        (u.q.value as THREE.Vector4).set(
+          (f.x * s - X + q.r) / (2 * q.r),
+          (f.y * s - Y + q.r) / (2 * q.r),
+          s / (2 * q.r),
+          s / (2 * q.r),
+        );
+      });
+      this.gl.setRenderTarget(rt);
+      this.gl.render(this.pic, this.eye);
+    }
+    this.gl.setRenderTarget(was);
+    this.gl.autoClear = auto;
   }
 }

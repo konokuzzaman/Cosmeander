@@ -10,23 +10,110 @@ const { clamp } = THREE.MathUtils;
 
 /** Nebulae, dead stars and other wonders, each a small ray-marched scene. */
 export class DeepSky extends QuadStage {
-  def: DeepDef = DEEP[0]; age = 0;
+  def: DeepDef = DEEP[0];
+  age = 0;
   private mats = new Map<string, THREE.ShaderMaterial>();
-  private dist = 9; private distT = 3; private yaw = 0.5; private pitch = 0; private yawV = 0; private pitchV = 0; private goal: number | null = 0;
+  private dist = 9;
+  private distT = 3;
+  private yaw = 0.5;
+  private pitch = 0;
+  private yawV = 0;
+  private pitchV = 0;
+  private goal: number | null = 0;
   onLeave: () => void = () => {};
-  constructor(noise: THREE.Texture, sky: THREE.CubeTexture) { super(); this.u.tN.value = noise; this.u.tSky.value = sky; this.open(DEEP[0].id); }
-  private mat(id: string) { let m = this.mats.get(id); if (!m) this.mats.set(id, (m = this.material(COMMON + OBJECTS[id] + MAIN))); return m; }
+  constructor(noise: THREE.Texture, sky: THREE.CubeTexture) {
+    super();
+    this.u.tN.value = noise;
+    this.u.tSky.value = sky;
+    this.open(DEEP[0].id);
+  }
+  private mat(id: string) {
+    let m = this.mats.get(id);
+    if (!m) this.mats.set(id, (m = this.material(COMMON + OBJECTS[id] + MAIN)));
+    return m;
+  }
   /** Compiles an object's shader without showing it. */
-  async ready(id: string, r: THREE.WebGLRenderer) { const s = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat(id)); q.frustumCulled = false; s.add(q); r.setRenderTarget(this.weave.target); const p = r.compileAsync(s, this.camera); r.setRenderTarget(null); await p.catch(() => {}); }
-  open(id: string) { this.def = DEEP.find((d) => d.id === id)!; this.quad.material = this.mat(id); this.dist = 11; this.distT = this.def.dist; this.goal = this.def.pitch; this.pitch = this.def.pitch + 0.25; this.age = 0; this.fresh = true; if (this.def.yaw !== undefined) this.yaw = this.def.yaw; this.blend = id === 'kilonova' || id === 'tcrb' || id === 'widow' || id === 'ss433' || id === 'eclipse' || id === 'cygnus' ? 0.8 : 0.4; }
-  drag(dx: number, dy: number) { this.goal = null; this.yawV -= dx * 0.011; this.pitchV += dy * 0.009; }
-  wheel(d: number) { this.distT = clamp(this.distT * Math.exp(d * 0.0011), 1.15, 14); if (this.distT > 13 && d > 0) { this.distT = 8; this.onLeave(); } }
+  async ready(id: string, r: THREE.WebGLRenderer) {
+    const s = new THREE.Scene(),
+      q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat(id));
+    q.frustumCulled = false;
+    s.add(q);
+    r.setRenderTarget(this.weave.target);
+    const p = r.compileAsync(s, this.camera);
+    r.setRenderTarget(null);
+    await p.catch(() => {});
+  }
+  open(id: string) {
+    this.def = DEEP.find((d) => d.id === id)!;
+    this.quad.material = this.mat(id);
+    this.dist = 11;
+    this.distT = this.def.dist;
+    this.goal = this.def.pitch;
+    this.pitch = this.def.pitch + 0.25;
+    this.age = 0;
+    this.fresh = true;
+    if (this.def.yaw !== undefined) this.yaw = this.def.yaw;
+    this.blend =
+      id === 'kilonova' ||
+      id === 'tcrb' ||
+      id === 'widow' ||
+      id === 'ss433' ||
+      id === 'eclipse' ||
+      id === 'cygnus'
+        ? 0.8
+        : 0.4;
+  }
+  drag(dx: number, dy: number) {
+    this.goal = null;
+    this.yawV -= dx * 0.011;
+    this.pitchV += dy * 0.009;
+  }
+  wheel(d: number) {
+    this.distT = clamp(this.distT * Math.exp(d * 0.0011), 1.15, 14);
+    if (this.distT > 13 && d > 0) {
+      this.distT = 8;
+      this.onLeave();
+    }
+  }
   update(dt: number, time: number) {
-    this.age += dt; this.u.uAge.value = this.age;
-    this.dist = Math.exp(Math.log(this.dist) + (Math.log(this.distT) - Math.log(this.dist)) * (1 - Math.exp(-dt * 1.5)));
+    this.age += dt;
+    this.u.uAge.value = this.age;
+    this.dist = Math.exp(
+      Math.log(this.dist) + (Math.log(this.distT) - Math.log(this.dist)) * (1 - Math.exp(-dt * 1.5)),
+    );
     if (this.goal !== null) this.pitch += (this.goal - this.pitch) * (1 - Math.exp(-dt));
-    this.yaw += (this.yawV * 6 + (['pillars', 'horsehead', 'cliffs', 'rosette', 'heart', 'trifid', 'bullet', 'lagoon', 'zetaoph', 'ant', 'tadpole', 'hanny'].includes(this.def.id) ? Math.cos(time * 0.09) * 0.022 : 0.035)) * dt; this.pitch = clamp(this.pitch + this.pitchV * dt * 6, -1.5, 1.5); this.yawV *= Math.exp(-dt * 4); this.pitchV *= Math.exp(-dt * 4);
-    const c = this.camera; c.position.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(this.dist); c.lookAt(0, 0, 0); this.aim(dt, time);
+    this.yaw +=
+      (this.yawV * 6 +
+        ([
+          'pillars',
+          'horsehead',
+          'cliffs',
+          'rosette',
+          'heart',
+          'trifid',
+          'bullet',
+          'lagoon',
+          'zetaoph',
+          'ant',
+          'tadpole',
+          'hanny',
+        ].includes(this.def.id)
+          ? Math.cos(time * 0.09) * 0.022
+          : 0.035)) *
+      dt;
+    this.pitch = clamp(this.pitch + this.pitchV * dt * 6, -1.5, 1.5);
+    this.yawV *= Math.exp(-dt * 4);
+    this.pitchV *= Math.exp(-dt * 4);
+    const c = this.camera;
+    c.position
+      .set(
+        Math.sin(this.yaw) * Math.cos(this.pitch),
+        Math.sin(this.pitch),
+        Math.cos(this.yaw) * Math.cos(this.pitch),
+      )
+      .multiplyScalar(this.dist);
+    c.lookAt(0, 0, 0);
+    this.aim(dt, time);
   }
 }
 
@@ -59,8 +146,12 @@ vec3 draw(vec3 o,vec3 d){
   vec3 v=normalize(o); float face=pow(abs(dot(v,mx)),260.); S+=${mag ? 'vec3(.8,.6,1.)*quake*.12' : 'vec3(.7,.85,1.)*face*.55'}; float b=length(o-ray()*dot(o,ray())); S+=${mag ? 'vec3(.5,.25,1.)' : 'vec3(.3,.5,1.)'}*.02/(b*b+.03); return S+sky(d);
 }`;
 const OBJECTS: Record<string, string> = {
-  ...GALAXY_GLSL, ...OBJECTS2, ...OBJECTS3, ...OBJECTS4,
-  pulsar: NEUTRON(false), magnetar: NEUTRON(true),
+  ...GALAXY_GLSL,
+  ...OBJECTS2,
+  ...OBJECTS3,
+  ...OBJECTS4,
+  pulsar: NEUTRON(false),
+  magnetar: NEUTRON(true),
   crab: `vec4 map(vec3 p){ vec3 q=p*vec3(.80,1.14,1.); float r=length(q), w=fb(p*.5+3.)-.5; if(r>1.35) return vec4(0.); vec3 s=p*.72+vec3(w*.35); float e0=1.12+w*.55, sh=smoothstep(e0,e0-.22,r)*smoothstep(.12,.7,r); float f=rdg(s,.022)*rdg(s*1.9+.4,.09)*1.5+rdg(s*1.45+.7,.018)*.9+rdg(s*2.9+.2,.03)*.45; f*=sh*(.35+1.3*N3(p*2.6).b); float hue=N3(p*.45+.7).g; vec3 c=mix(vec3(1.,.20,.05),mix(vec3(1.,.62,.16),vec3(.16,.95,.50),smoothstep(.5,.66,hue)),smoothstep(.36,.54,hue)); float sy=exp(-r*r*3.4)*(.35+1.1*pow(dt(p*1.1-uTime*.004),1.5)); return vec4(c*f*3.0+vec3(.16,.40,1.)*sy*.42,f*1.7); }
     vec3 draw(vec3 o,vec3 d){ MARCH(1.35,1.) float bl=.35+.65*pow(.5+.5*sin(uTime*7.),6.); S+=pt(o,d,vec3(0.),vec3(.75,.88,1.),1.6*bl)*max(T,.4); S+=pt(o,d,vec3(.09,.04,-.03),vec3(1.,.9,.75),.35)*T; return S+sky(d)*T; }`,
   pillars: `float col1(vec3 p,vec2 c,float top,float w){ float y=p.y; vec3 q=p; q.xz-=c+vec2(.12*sin(y*1.9+c.x*5.)-.05*y,.06*cos(y*1.7+c.y*4.)); float r=w*(1.+.75*smoothstep(top,-1.5,y))*(.86+.14*sin(y*6.+c.x*9.)); float h=max(y-top+w,0.); return length(vec3(q.x,h,q.z))-r; }

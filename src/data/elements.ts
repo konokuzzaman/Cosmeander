@@ -1,14 +1,50 @@
 /** Where each element mostly comes from. First letter: main source, second: another important one. After Johnson (2019), simplified. */
 export type Origin = 'b' | 'c' | 'l' | 'm' | 'w' | 'n' | 'd' | 'h';
 export const ORIGINS: Record<Origin, { name: string; text: string; color: string; story?: string }> = {
-  b: { name: 'The Big Bang', text: 'Made in the first 20 minutes of the universe.', color: '#6fa8ff', story: 'bigbang' },
-  c: { name: 'Broken by cosmic rays', text: 'Fast particles in space hit larger atoms and chip pieces off.', color: '#8fe0e0' },
-  l: { name: 'Dying small stars', text: 'Cooked slowly in stars like the Sun and blown out in their last years.', color: '#7ed49a', story: 'sunfuture' },
-  m: { name: 'Exploding giant stars', text: 'Forged in stars more than eight times as heavy as the Sun, and thrown out when they explode.', color: '#f0a068', story: 'starlife' },
-  w: { name: 'Exploding white dwarfs', text: 'The burnt-out core of a small star takes in gas from a neighbour until it blows up completely.', color: '#f3e08a' },
-  n: { name: 'Crashing neutron stars', text: 'Made in seconds when two neutron stars merge, and perhaps in a few rare kinds of exploding stars.', color: '#c9a2ff', story: 'kilonova' },
-  d: { name: 'Decay of heavier atoms', text: 'Too short-lived to last. New atoms keep forming as uranium and thorium slowly fall apart.', color: '#b89a8c' },
-  h: { name: 'Made by people', text: 'Made in reactors and laboratories. Any that nature made here has long since decayed, apart from traces.', color: '#e88a9a' },
+  b: {
+    name: 'The Big Bang',
+    text: 'Made in the first 20 minutes of the universe.',
+    color: '#6fa8ff',
+    story: 'bigbang',
+  },
+  c: {
+    name: 'Broken by cosmic rays',
+    text: 'Fast particles in space hit larger atoms and chip pieces off.',
+    color: '#8fe0e0',
+  },
+  l: {
+    name: 'Dying small stars',
+    text: 'Cooked slowly in stars like the Sun and blown out in their last years.',
+    color: '#7ed49a',
+    story: 'sunfuture',
+  },
+  m: {
+    name: 'Exploding giant stars',
+    text: 'Forged in stars more than eight times as heavy as the Sun, and thrown out when they explode.',
+    color: '#f0a068',
+    story: 'starlife',
+  },
+  w: {
+    name: 'Exploding white dwarfs',
+    text: 'The burnt-out core of a small star takes in gas from a neighbour until it blows up completely.',
+    color: '#f3e08a',
+  },
+  n: {
+    name: 'Crashing neutron stars',
+    text: 'Made in seconds when two neutron stars merge, and perhaps in a few rare kinds of exploding stars.',
+    color: '#c9a2ff',
+    story: 'kilonova',
+  },
+  d: {
+    name: 'Decay of heavier atoms',
+    text: 'Too short-lived to last. New atoms keep forming as uranium and thorium slowly fall apart.',
+    color: '#b89a8c',
+  },
+  h: {
+    name: 'Made by people',
+    text: 'Made in reactors and laboratories. Any that nature made here has long since decayed, apart from traces.',
+    color: '#e88a9a',
+  },
 };
 /** symbol|name|origins|group|period|fact. Groups 3 in periods 6 and 7 hold the two long rows, shown below. */
 const RAW = `H|Hydrogen|b|1|1|Three out of four grams of all normal matter. Every one in your body is 13.8 billion years old.
@@ -129,11 +165,94 @@ Mc|Moscovium|h|15|7|Lasts a fraction of a second.
 Lv|Livermorium|h|16|7|Lasts a few hundredths of a second.
 Ts|Tennessine|h|17|7|The newest to be found, in 2010.
 Og|Oganesson|h|18|7|The heaviest of all. Only a handful of atoms have ever been made.`;
-export interface Element { n: number; sym: string; name: string; from: Origin[]; col: number; row: number; fact: string }
-export const ELEMENTS: Element[] = RAW.split('\n').map((l, i) => { const [sym, name, from, g, p, fact] = l.split('|'); const long = /^[LA]/.test(g); return { n: i + 1, sym, name, from: [...from] as Origin[], col: long ? 2 + Number(g.slice(1)) : Number(g), row: long ? (g[0] === 'L' ? 9 : 10) : Number(p), fact }; });
+export interface Element {
+  n: number;
+  sym: string;
+  name: string;
+  from: Origin[];
+  col: number;
+  row: number;
+  fact: string;
+}
+export const ELEMENTS: Element[] = RAW.split('\n').map((l, i) => {
+  const [sym, name, from, g, p, fact] = l.split('|');
+  const long = /^[LA]/.test(g);
+  return {
+    n: i + 1,
+    sym,
+    name,
+    from: [...from] as Origin[],
+    col: long ? 2 + Number(g.slice(1)) : Number(g),
+    row: long ? (g[0] === 'L' ? 9 : 10) : Number(p),
+    fact,
+  };
+});
 /** Share by weight, in percent. */
 export const MADE_OF: Record<string, { name: string; note: string; of: Record<string, number> }> = {
-  you: { name: 'In your body', note: 'Share of your weight. The rest are traces.', of: { O: 65, C: 18.5, H: 9.5, N: 3.2, Ca: 1.5, P: 1, K: 0.4, S: 0.3, Na: 0.2, Cl: 0.2, Mg: 0.1, Fe: 0.006, Zn: 0.003, F: 0.004, Si: 0.002, Cu: 0.0001, I: 0.00002 } },
-  earth: { name: 'In all of Earth', note: 'Share of Earth’s weight, core included. Partly worked out from meteorites.', of: { Fe: 32, O: 30, Si: 15, Mg: 14, S: 2.9, Ni: 1.8, Ca: 1.5, Al: 1.4, Cr: 0.5, Na: 0.2, P: 0.1, Mn: 0.1, C: 0.1, Co: 0.09, Ti: 0.08, K: 0.02 } },
-  sun: { name: 'In the Sun', note: 'Share of weight at its surface.', of: { H: 73.8, He: 24.9, O: 0.57, C: 0.24, Ne: 0.13, Fe: 0.13, N: 0.07, Si: 0.07, Mg: 0.07, S: 0.03, Ar: 0.007, Ca: 0.006, Al: 0.006, Ni: 0.007, Na: 0.003 } },
+  you: {
+    name: 'In your body',
+    note: 'Share of your weight. The rest are traces.',
+    of: {
+      O: 65,
+      C: 18.5,
+      H: 9.5,
+      N: 3.2,
+      Ca: 1.5,
+      P: 1,
+      K: 0.4,
+      S: 0.3,
+      Na: 0.2,
+      Cl: 0.2,
+      Mg: 0.1,
+      Fe: 0.006,
+      Zn: 0.003,
+      F: 0.004,
+      Si: 0.002,
+      Cu: 0.0001,
+      I: 0.00002,
+    },
+  },
+  earth: {
+    name: 'In all of Earth',
+    note: 'Share of Earth’s weight, core included. Partly worked out from meteorites.',
+    of: {
+      Fe: 32,
+      O: 30,
+      Si: 15,
+      Mg: 14,
+      S: 2.9,
+      Ni: 1.8,
+      Ca: 1.5,
+      Al: 1.4,
+      Cr: 0.5,
+      Na: 0.2,
+      P: 0.1,
+      Mn: 0.1,
+      C: 0.1,
+      Co: 0.09,
+      Ti: 0.08,
+      K: 0.02,
+    },
+  },
+  sun: {
+    name: 'In the Sun',
+    note: 'Share of weight at its surface.',
+    of: {
+      H: 73.8,
+      He: 24.9,
+      O: 0.57,
+      C: 0.24,
+      Ne: 0.13,
+      Fe: 0.13,
+      N: 0.07,
+      Si: 0.07,
+      Mg: 0.07,
+      S: 0.03,
+      Ar: 0.007,
+      Ca: 0.006,
+      Al: 0.006,
+      Ni: 0.007,
+      Na: 0.003,
+    },
+  },
 };

@@ -2,10 +2,21 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /** Ways to paint the finished picture. The world, its light and its sizes stay true underneath. */
-export interface Look { id: string; name: string; line: string }
+export interface Look {
+  id: string;
+  name: string;
+  line: string;
+}
 export const LOOKS: Look[] = [
-  { id: 'real', name: 'Real', line: 'As a camera would see it' }, { id: 'anime', name: 'Anime', line: 'Clean colours, soft lines and big skies' }, { id: 'oil', name: 'Oil painting', line: 'Thick brush strokes on canvas' }, { id: 'water', name: 'Watercolour', line: 'Light washes on rough paper' }, { id: 'swirl', name: 'Swirls', line: 'Rushing strokes, after the painters of the 1880s' },
-  { id: 'sketch', name: 'Pencil sketch', line: 'Drawn by hand on white paper' }, { id: 'ink', name: 'Ink', line: 'Pen lines and shading on old paper' }, { id: 'neon', name: 'Neon', line: 'Glowing edges in the dark' }, { id: 'pixel', name: 'Pixel', line: 'Like a game from 1992' },
+  { id: 'real', name: 'Real', line: 'As a camera would see it' },
+  { id: 'anime', name: 'Anime', line: 'Clean colours, soft lines and big skies' },
+  { id: 'oil', name: 'Oil painting', line: 'Thick brush strokes on canvas' },
+  { id: 'water', name: 'Watercolour', line: 'Light washes on rough paper' },
+  { id: 'swirl', name: 'Swirls', line: 'Rushing strokes, after the painters of the 1880s' },
+  { id: 'sketch', name: 'Pencil sketch', line: 'Drawn by hand on white paper' },
+  { id: 'ink', name: 'Ink', line: 'Pen lines and shading on old paper' },
+  { id: 'neon', name: 'Neon', line: 'Glowing edges in the dark' },
+  { id: 'pixel', name: 'Pixel', line: 'Like a game from 1992' },
 ];
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 const HEAD = /* glsl */ `varying vec2 vUv; uniform sampler2D tC,tT,tK; uniform highp sampler2D tD; uniform vec2 uR,uNF,uDrift; uniform float uTime,uS,uHasD;
@@ -48,20 +59,113 @@ const BODY: Record<string, string> = {
   neon: `void main(){ vec3 k=textureLod(tK,vUv,0.).rgb, f=flow(vUv); float l=lum(k); vec3 g=vec3(0.); float e0=0.; for(int i=0;i<13;i++){ float a=float(i)*2.4, r=i==0?0.:sqrt(float(i))*3.4*uS; vec2 u=vUv+vec2(cos(a),sin(a))*r/uR; float e=max(lineC(u,1.15*uS/uR,.07),lineD(u,1.15*uS/uR)); if(i==0) e0=e; g+=e*exp(-r*r/(80.*uS*uS))*(.5+.5*cos(6.283*(vec3(.92,.42,.18)+atan(textureLod(tT,u,0.).z,textureLod(tT,u,0.).x-textureLod(tT,u,0.).y)*.16+vUv.x*.45+vUv.y*.3))); } vec3 hu=.55+.45*cos(6.283*(vec3(.92,.42,.18)+vUv.x*.45+vUv.y*.3)); vec3 c=vec3(.020,.012,.055)+sat(k,1.8)*vec3(.20,.14,.42)*(.35+l*1.1)+g*.17+e0*mix(hu,vec3(1.),.5); c*=.94+.06*sin(vUv.y*uR.y*1.5708/uS); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`,
   pixel: `void main(){ float s=max(3.,floor(uR.y/216.)); vec2 id=floor(vUv*uR/s), u=(id+.5)*s/uR; vec3 c=textureLod(tC,u,0.).rgb*.4+(textureLod(tC,u+vec2(s*.25)/uR,0.).rgb+textureLod(tC,u-vec2(s*.25)/uR,0.).rgb)*.3; ivec2 b=ivec2(mod(id,4.)); int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5); float d=(float(m[b.y*4+b.x])+.5)/16.-.5; c=sat(c,1.35); c=pow(c,vec3(.92)); c=floor(clamp(c+d*.115,0.,1.)*8.+.5)/8.; vec2 q=fract(vUv*uR/s); c*=1.-.07*step(s*.0+.86,max(q.x,q.y)); gl_FragColor=vec4(c,1.); }`,
 };
-const RAD: Record<string, number> = { anime: 4.2, oil: 6.2, water: 4.6, swirl: 3.0, sketch: 3, ink: 3.2, neon: 3.4, pixel: 0 };
+const RAD: Record<string, number> = {
+  anime: 4.2,
+  oil: 6.2,
+  water: 4.6,
+  swirl: 3.0,
+  sketch: 3,
+  ink: 3.2,
+  neon: 3.4,
+  pixel: 0,
+};
 
 export class Art {
-  look = 'real'; private quad = new FullScreenQuad(); private mats = new Map<string, THREE.ShaderMaterial>(); private T = this.rt(); private T2 = this.rt(); private K = this.rt(false); private out = this.rt(false); private drift = 0; private was = 0;
-  private u = { tC: { value: null as THREE.Texture | null }, tT: { value: null as THREE.Texture | null }, tK: { value: null as THREE.Texture | null }, tD: { value: null as THREE.Texture | null }, uR: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(0.1, 100) }, uDrift: { value: new THREE.Vector2() }, uTime: { value: 0 }, uS: { value: 1 }, uHasD: { value: 0 }, uRad: { value: 5 } };
-  private rt(half = true) { return new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType }); }
-  get on() { return this.look !== 'real'; }
-  private mat(id: string, body: string) { let m = this.mats.get(id); if (!m) this.mats.set(id, (m = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: HEAD + body, depthTest: false, depthWrite: false }))); return m; }
-  private pass(r: THREE.WebGLRenderer, id: string, body: string, to: THREE.WebGLRenderTarget) { this.quad.material = this.mat(id, body); r.setRenderTarget(to); this.quad.render(r); }
+  look = 'real';
+  private quad = new FullScreenQuad();
+  private mats = new Map<string, THREE.ShaderMaterial>();
+  private T = this.rt();
+  private T2 = this.rt();
+  private K = this.rt(false);
+  private out = this.rt(false);
+  private drift = 0;
+  private was = 0;
+  private u = {
+    tC: { value: null as THREE.Texture | null },
+    tT: { value: null as THREE.Texture | null },
+    tK: { value: null as THREE.Texture | null },
+    tD: { value: null as THREE.Texture | null },
+    uR: { value: new THREE.Vector2() },
+    uNF: { value: new THREE.Vector2(0.1, 100) },
+    uDrift: { value: new THREE.Vector2() },
+    uTime: { value: 0 },
+    uS: { value: 1 },
+    uHasD: { value: 0 },
+    uRad: { value: 5 },
+  };
+  private rt(half = true) {
+    return new THREE.WebGLRenderTarget(4, 4, {
+      depthBuffer: false,
+      type: half ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    });
+  }
+  get on() {
+    return this.look !== 'real';
+  }
+  private mat(id: string, body: string) {
+    let m = this.mats.get(id);
+    if (!m)
+      this.mats.set(
+        id,
+        (m = new THREE.ShaderMaterial({
+          uniforms: this.u,
+          vertexShader: VERT,
+          fragmentShader: HEAD + body,
+          depthTest: false,
+          depthWrite: false,
+        })),
+      );
+    return m;
+  }
+  private pass(r: THREE.WebGLRenderer, id: string, body: string, to: THREE.WebGLRenderTarget) {
+    this.quad.material = this.mat(id, body);
+    r.setRenderTarget(to);
+    this.quad.render(r);
+  }
   /** Paints t. Returns the new picture. */
-  render(r: THREE.WebGLRenderer, t: THREE.WebGLRenderTarget, depth: THREE.Texture | null, cam: THREE.PerspectiveCamera, time: number): THREE.Texture {
-    const w = t.width, h = t.height, k = Math.min(1, 1080 / h), u = this.u, W = Math.round(w * k), H = Math.round(h * k); if (this.K.width !== W || this.K.height !== H) { this.K.setSize(W, H); this.T.setSize(Math.ceil(W / 2), Math.ceil(H / 2)); this.T2.setSize(Math.ceil(W / 2), Math.ceil(H / 2)); } if (this.out.width !== w || this.out.height !== h) this.out.setSize(w, h);
-    u.tC.value = t.texture; u.tD.value = depth; u.uHasD.value = depth ? 1 : 0; u.uNF.value.set(cam.near, cam.far); this.drift += (time - this.was) * 0.012; this.was = time; u.uDrift.value.x = this.drift; u.uTime.value = time; const s = h / 900;
-    if (this.look !== 'pixel') { u.uR.value.set(w, h); u.uS.value = s; this.pass(r, 'tensor', TENSOR, this.T); u.tK.value = this.T.texture; this.pass(r, 'smooth', SMOOTH, this.T2); u.tT.value = this.T2.texture; u.uR.value.set(W, H); u.uRad.value = Math.max(2, RAD[this.look] * (H / 900)); this.pass(r, 'brush', BRUSH, this.K); u.tK.value = this.K.texture; }
-    u.uR.value.set(w, h); u.uS.value = s; this.pass(r, this.look, BODY[this.look], this.out); return this.out.texture;
+  render(
+    r: THREE.WebGLRenderer,
+    t: THREE.WebGLRenderTarget,
+    depth: THREE.Texture | null,
+    cam: THREE.PerspectiveCamera,
+    time: number,
+  ): THREE.Texture {
+    const w = t.width,
+      h = t.height,
+      k = Math.min(1, 1080 / h),
+      u = this.u,
+      W = Math.round(w * k),
+      H = Math.round(h * k);
+    if (this.K.width !== W || this.K.height !== H) {
+      this.K.setSize(W, H);
+      this.T.setSize(Math.ceil(W / 2), Math.ceil(H / 2));
+      this.T2.setSize(Math.ceil(W / 2), Math.ceil(H / 2));
+    }
+    if (this.out.width !== w || this.out.height !== h) this.out.setSize(w, h);
+    u.tC.value = t.texture;
+    u.tD.value = depth;
+    u.uHasD.value = depth ? 1 : 0;
+    u.uNF.value.set(cam.near, cam.far);
+    this.drift += (time - this.was) * 0.012;
+    this.was = time;
+    u.uDrift.value.x = this.drift;
+    u.uTime.value = time;
+    const s = h / 900;
+    if (this.look !== 'pixel') {
+      u.uR.value.set(w, h);
+      u.uS.value = s;
+      this.pass(r, 'tensor', TENSOR, this.T);
+      u.tK.value = this.T.texture;
+      this.pass(r, 'smooth', SMOOTH, this.T2);
+      u.tT.value = this.T2.texture;
+      u.uR.value.set(W, H);
+      u.uRad.value = Math.max(2, RAD[this.look] * (H / 900));
+      this.pass(r, 'brush', BRUSH, this.K);
+      u.tK.value = this.K.texture;
+    }
+    u.uR.value.set(w, h);
+    u.uS.value = s;
+    this.pass(r, this.look, BODY[this.look], this.out);
+    return this.out.texture;
   }
 }

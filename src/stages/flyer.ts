@@ -6,108 +6,684 @@ import { billows } from '../surface/clouds';
 import { Splash } from '../lib/splash';
 import { airplane, Trail, type Airplane } from '../lib/airplane';
 
-const { clamp, lerp, smoothstep } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-type Land = 'coast' | 'alps' | 'delta' | 'desert'; type Sky = 'fair' | 'towers' | 'sea' | 'clear' | 'rain' | 'storm';
+const { clamp, lerp, smoothstep } = THREE.MathUtils,
+  V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+type Land = 'coast' | 'alps' | 'delta' | 'desert';
+type Sky = 'fair' | 'towers' | 'sea' | 'clear' | 'rain' | 'storm';
 const LANDS: Record<Land, { name: string; line: string; k: number }> = {
-  coast: { name: 'Islands', line: 'Green hills, beaches and a warm sea', k: 0 }, alps: { name: 'High mountains', line: 'Peaks of more than 5,000 metres that stand out of the clouds', k: 1 }, delta: { name: 'River land', line: 'Rice fields, villages and wide rivers, as in Bengal', k: 2 }, desert: { name: 'Desert', line: 'Dunes and red table mountains', k: 3 },
+  coast: { name: 'Islands', line: 'Green hills, beaches and a warm sea', k: 0 },
+  alps: {
+    name: 'High mountains',
+    line: 'Peaks of more than 5,000 metres that stand out of the clouds',
+    k: 1,
+  },
+  delta: { name: 'River land', line: 'Rice fields, villages and wide rivers, as in Bengal', k: 2 },
+  desert: { name: 'Desert', line: 'Dunes and red table mountains', k: 3 },
 };
 /** Cover, how high the clouds tower, their lowest and highest point in km, rain, thunder, thin ice clouds above, haze. */
-const SKIES: Record<Sky, { name: string; line: string; v: [number, number, number, number, number, number, number, number] }> = {
-  fair: { name: 'Fair weather', line: 'Cumulus: warm air rises, cools, and its water turns into droplets.', v: [0.44, 0.42, 1.2, 3.3, 0, 0, 0.35, 0.5] },
-  towers: { name: 'Towers', line: 'Cumulus congestus. In the middle the air rises at ten metres a second.', v: [0.60, 1, 1.0, 6.4, 0, 0, 0.5, 0.6] },
-  sea: { name: 'Sea of clouds', line: 'A layer of stratocumulus. From above it looks like snow.', v: [0.86, 0.30, 1.1, 2.3, 0, 0, 0.3, 0.4] },
-  clear: { name: 'Clear, with feathers', line: 'Cirrus: ice crystals ten kilometres up, combed by the wind.', v: [0.10, 0.2, 1.4, 2.6, 0, 0, 1, 0.3] },
-  rain: { name: 'Rain and rainbow', line: 'With the Sun behind you, each drop sends its light back at 42 degrees.', v: [0.70, 0.7, 0.9, 4.4, 0.75, 0, 0.3, 1] },
-  storm: { name: 'Thunderstorm', line: 'Cumulonimbus. Real pilots stay 30 kilometres away from one.', v: [0.78, 1, 0.8, 8.2, 1, 1, 0.6, 1.3] },
+const SKIES: Record<
+  Sky,
+  { name: string; line: string; v: [number, number, number, number, number, number, number, number] }
+> = {
+  fair: {
+    name: 'Fair weather',
+    line: 'Cumulus: warm air rises, cools, and its water turns into droplets.',
+    v: [0.44, 0.42, 1.2, 3.3, 0, 0, 0.35, 0.5],
+  },
+  towers: {
+    name: 'Towers',
+    line: 'Cumulus congestus. In the middle the air rises at ten metres a second.',
+    v: [0.6, 1, 1.0, 6.4, 0, 0, 0.5, 0.6],
+  },
+  sea: {
+    name: 'Sea of clouds',
+    line: 'A layer of stratocumulus. From above it looks like snow.',
+    v: [0.86, 0.3, 1.1, 2.3, 0, 0, 0.3, 0.4],
+  },
+  clear: {
+    name: 'Clear, with feathers',
+    line: 'Cirrus: ice crystals ten kilometres up, combed by the wind.',
+    v: [0.1, 0.2, 1.4, 2.6, 0, 0, 1, 0.3],
+  },
+  rain: {
+    name: 'Rain and rainbow',
+    line: 'With the Sun behind you, each drop sends its light back at 42 degrees.',
+    v: [0.7, 0.7, 0.9, 4.4, 0.75, 0, 0.3, 1],
+  },
+  storm: {
+    name: 'Thunderstorm',
+    line: 'Cumulonimbus. Real pilots stay 30 kilometres away from one.',
+    v: [0.78, 1, 0.8, 8.2, 1, 1, 0.6, 1.3],
+  },
 };
-const N = 1024, SPAN = 96;
+const N = 1024,
+  SPAN = 96;
 /** Fly a small plane over an invented land, through clouds that are calculated in three dimensions, while the day goes by and the weather turns. */
 export class Flyer extends QuadStage implements Play {
-  static SK = SKIES; keys = new Set<string>(); stick = { x: 0, y: 0 }; near: Play['near']; rain = 0; land: Land = 'coast'; sky: Sky = 'fair'; auto = true; changing = true; clock = 1; hour = 16.6; inside = false; overlay = null;
-  private yaw = 0.6; private pitch = 0; private roll = 0; private v = 0.13; private pos = V(0, 2.3, 0); private look = { x: 0, y: 0 }; private held = 0; private H = new Map<Land, Float32Array>(); private tH: THREE.DataTexture; private now = [...SKIES.fair.v]; private nextSky = 60; private plane!: Airplane; private trailL!: Trail; private trailR!: Trail; private sun = new THREE.DirectionalLight(0xffffff, 3); private fill = new THREE.HemisphereLight(0xffffff, 0x556044, 1); private veil!: THREE.Mesh; private bank = 0; private climb = 0; private flash = 0; private bolt = 0; private flashAt = 4; private evo = 0; private wind = new THREE.Vector2(); private ui: PlayUi | null = null; private side = false; private seen = new Set<string>(); private camQ = new THREE.Quaternion(); private pull = 0; private set: ((v: number) => void) | null = null; private told = 0;
-  constructor(private r: THREE.WebGLRenderer, sky: THREE.CubeTexture) {
-    super(); this.resolution = 0.6; this.bloom = 0.28; this.camera.fov = 62; this.tH = new THREE.DataTexture(new Float32Array(N * N), N, N, THREE.RedFormat, THREE.FloatType); this.tH.minFilter = this.tH.magFilter = THREE.LinearFilter; this.tH.wrapS = this.tH.wrapT = THREE.MirroredRepeatWrapping;
-    Object.assign(this.u, { tH: { value: this.tH }, tCl: { value: null }, uSun: { value: V(0, 1, 0) }, uMoon: { value: V(0, -1, 0) }, uA: { value: new THREE.Vector4() }, uB: { value: new THREE.Vector4() }, uWd: { value: V() }, uFl: { value: new THREE.Vector4() }, uSc: { value: 0 } }); this.u.tSky.value = sky;
+  static SK = SKIES;
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  near: Play['near'];
+  rain = 0;
+  land: Land = 'coast';
+  sky: Sky = 'fair';
+  auto = true;
+  changing = true;
+  clock = 1;
+  hour = 16.6;
+  inside = false;
+  overlay = null;
+  private yaw = 0.6;
+  private pitch = 0;
+  private roll = 0;
+  private v = 0.13;
+  private pos = V(0, 2.3, 0);
+  private look = { x: 0, y: 0 };
+  private held = 0;
+  private H = new Map<Land, Float32Array>();
+  private tH: THREE.DataTexture;
+  private now = [...SKIES.fair.v];
+  private nextSky = 60;
+  private plane!: Airplane;
+  private trailL!: Trail;
+  private trailR!: Trail;
+  private sun = new THREE.DirectionalLight(0xffffff, 3);
+  private fill = new THREE.HemisphereLight(0xffffff, 0x556044, 1);
+  private veil!: THREE.Mesh;
+  private bank = 0;
+  private climb = 0;
+  private flash = 0;
+  private bolt = 0;
+  private flashAt = 4;
+  private evo = 0;
+  private wind = new THREE.Vector2();
+  private ui: PlayUi | null = null;
+  private side = false;
+  private seen = new Set<string>();
+  private camQ = new THREE.Quaternion();
+  private pull = 0;
+  private set: ((v: number) => void) | null = null;
+  private told = 0;
+  constructor(
+    private r: THREE.WebGLRenderer,
+    sky: THREE.CubeTexture,
+  ) {
+    super();
+    this.resolution = 0.6;
+    this.bloom = 0.28;
+    this.camera.fov = 62;
+    this.tH = new THREE.DataTexture(new Float32Array(N * N), N, N, THREE.RedFormat, THREE.FloatType);
+    this.tH.minFilter = this.tH.magFilter = THREE.LinearFilter;
+    this.tH.wrapS = this.tH.wrapT = THREE.MirroredRepeatWrapping;
+    Object.assign(this.u, {
+      tH: { value: this.tH },
+      tCl: { value: null },
+      uSun: { value: V(0, 1, 0) },
+      uMoon: { value: V(0, -1, 0) },
+      uA: { value: new THREE.Vector4() },
+      uB: { value: new THREE.Vector4() },
+      uWd: { value: V() },
+      uFl: { value: new THREE.Vector4() },
+      uSc: { value: 0 },
+    });
+    this.u.tSky.value = sky;
     this.near = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(62, 1, 0.05, 4000) };
   }
   /** Rush of the air, 0 to about 0.4. */
-  get rush() { return this.v * 0.9; }
-  protected get focus() { return 60; }
+  get rush() {
+    return this.v * 0.9;
+  }
+  protected get focus() {
+    return 60;
+  }
   private made = false;
   /** Builds the land and the plane. */
   async warm() {
-    if (!this.made) { this.made = true; this.u.tN.value = noiseVolume(this.r); this.u.tCl.value = billows(this.r); this.quad.material = this.material(FRAG); const s = this.near!.scene; this.plane = airplane(); this.trailL = new Trail(); this.trailR = new Trail(); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.radius = 3; this.sun.castShadow = true; s.add(this.plane.group, this.trailL.mesh, this.trailR.mesh, this.sun, this.fill);
-      this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...this.u, uNear: { value: 0.02 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `precision highp sampler3D; uniform sampler3D tN,tCl; uniform vec3 uCam,uSun,uWd; uniform vec4 uA,uB; uniform float uTime,uNear; vec4 N3(vec3 p){ return vec4(vec3(textureLod(tN,p,0.).r),1.); } ${CLOUD} void main(){ float k=1.-exp(-dens(uCam,false)*36.*uNear); float day=smoothstep(-.14,.2,uSun.y); vec3 c=mix(vec3(.80,.56,.42),vec3(.80,.86,.93),smoothstep(.0,.3,uSun.y))*day*(1.-.55*uB.x)+vec3(.012,.016,.028); gl_FragColor=vec4(c,k*.92); }` })); this.veil.frustumCulled = false; this.veil.renderOrder = 50; s.add(this.veil); }
-    await this.shape(this.land); await this.r.compileAsync(this.near!.scene, this.near!.camera).catch(() => {});
+    if (!this.made) {
+      this.made = true;
+      this.u.tN.value = noiseVolume(this.r);
+      this.u.tCl.value = billows(this.r);
+      this.quad.material = this.material(FRAG);
+      const s = this.near!.scene;
+      this.plane = airplane();
+      this.trailL = new Trail();
+      this.trailR = new Trail();
+      this.sun.shadow.mapSize.set(2048, 2048);
+      this.sun.shadow.bias = -0.0006;
+      this.sun.shadow.radius = 3;
+      this.sun.castShadow = true;
+      s.add(this.plane.group, this.trailL.mesh, this.trailR.mesh, this.sun, this.fill);
+      this.veil = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          uniforms: { ...this.u, uNear: { value: 0.02 } },
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+          fragmentShader: `precision highp sampler3D; uniform sampler3D tN,tCl; uniform vec3 uCam,uSun,uWd; uniform vec4 uA,uB; uniform float uTime,uNear; vec4 N3(vec3 p){ return vec4(vec3(textureLod(tN,p,0.).r),1.); } ${CLOUD} void main(){ float k=1.-exp(-dens(uCam,false)*36.*uNear); float day=smoothstep(-.14,.2,uSun.y); vec3 c=mix(vec3(.80,.56,.42),vec3(.80,.86,.93),smoothstep(.0,.3,uSun.y))*day*(1.-.55*uB.x)+vec3(.012,.016,.028); gl_FragColor=vec4(c,k*.92); }`,
+        }),
+      );
+      this.veil.frustumCulled = false;
+      this.veil.renderOrder = 50;
+      s.add(this.veil);
+    }
+    await this.shape(this.land);
+    await this.r.compileAsync(this.near!.scene, this.near!.camera).catch(() => {});
   }
   private busy = new Map<Land, Promise<Float32Array>>();
   /** The heights are worked out beside the picture, by up to four helpers at once, so nothing stands still. */
   private heights(id: Land) {
-    let p = this.busy.get(id); if (p) return p; const a = new Float32Array(N * N), n = clamp((navigator.hardwareConcurrency || 4) - 1, 1, 4); let row = 0; const step = 64;
-    p = Promise.all(Array.from({ length: n }, () => new Promise<void>((ok, no) => { const w = new Worker(new URL('../lib/land.worker.ts', import.meta.url), { type: 'module' }), next = () => { if (row >= N) { w.terminate(); ok(); return; } w.postMessage({ id, from: row, to: Math.min(N, row + step), n: N, span: SPAN }); row += step; }; w.onerror = (e) => { w.terminate(); no(e); }; w.onmessage = (e: MessageEvent<{ from: number; a: Float32Array }>) => { a.set(e.data.a, e.data.from * N); next(); }; next(); }))).then(() => { this.H.set(id, a); return a; }); this.busy.set(id, p); p.catch(() => this.busy.delete(id)); return p;
+    let p = this.busy.get(id);
+    if (p) return p;
+    const a = new Float32Array(N * N),
+      n = clamp((navigator.hardwareConcurrency || 4) - 1, 1, 4);
+    let row = 0;
+    const step = 64;
+    p = Promise.all(
+      Array.from(
+        { length: n },
+        () =>
+          new Promise<void>((ok, no) => {
+            const w = new Worker(new URL('../lib/land.worker.ts', import.meta.url), { type: 'module' }),
+              next = () => {
+                if (row >= N) {
+                  w.terminate();
+                  ok();
+                  return;
+                }
+                w.postMessage({ id, from: row, to: Math.min(N, row + step), n: N, span: SPAN });
+                row += step;
+              };
+            w.onerror = (e) => {
+              w.terminate();
+              no(e);
+            };
+            w.onmessage = (e: MessageEvent<{ from: number; a: Float32Array }>) => {
+              a.set(e.data.a, e.data.from * N);
+              next();
+            };
+            next();
+          }),
+      ),
+    ).then(() => {
+      this.H.set(id, a);
+      return a;
+    });
+    this.busy.set(id, p);
+    p.catch(() => this.busy.delete(id));
+    return p;
   }
   /** Lays out another land. The page shows a loading picture meanwhile. */
-  toLand(id: Land) { return this.shape(id).then(() => { this.ui?.line(LANDS[id].line); this.ui?.note(LANDS[id].line); this.ui?.api.seen(`flyland:${id}`); }); }
-  static LD = LANDS; onLand: (id: Land) => void = (id) => { void this.toLand(id); };
+  toLand(id: Land) {
+    return this.shape(id).then(() => {
+      this.ui?.line(LANDS[id].line);
+      this.ui?.note(LANDS[id].line);
+      this.ui?.api.seen(`flyland:${id}`);
+    });
+  }
+  static LD = LANDS;
+  onLand: (id: Land) => void = (id) => {
+    void this.toLand(id);
+  };
   /** Heights of a land, in km. */
   private async shape(id: Land) {
     const a = await this.heights(id);
-    this.land = id; { const A = a; this.plane.cabin.chart((u, v) => A[Math.min(N - 1, Math.round(v * (N - 1))) * N + Math.min(N - 1, Math.round(u * (N - 1)))], LANDS[id].k); } (this.tH.image as { data: Float32Array }).data.set(a); this.tH.needsUpdate = true; this.u.uSc.value = LANDS[id].k; this.fresh = true; this.pos.y = Math.max(this.pos.y, this.floor(this.pos.x, this.pos.z) + 0.8);
+    this.land = id;
+    {
+      const A = a;
+      this.plane.cabin.chart(
+        (u, v) => A[Math.min(N - 1, Math.round(v * (N - 1))) * N + Math.min(N - 1, Math.round(u * (N - 1)))],
+        LANDS[id].k,
+      );
+    }
+    (this.tH.image as { data: Float32Array }).data.set(a);
+    this.tH.needsUpdate = true;
+    this.u.uSc.value = LANDS[id].k;
+    this.fresh = true;
+    this.pos.y = Math.max(this.pos.y, this.floor(this.pos.x, this.pos.z) + 0.8);
   }
   /** Height of the ground in km. */
-  private floor(x: number, z: number) { const a = this.H.get(this.land); if (!a) return 0; const f = (v: number) => { let u = (v / SPAN + 0.5) % 2; if (u < 0) u += 2; if (u > 1) u = 2 - u; return Math.min(N - 1, Math.floor(u * N)); }; return Math.max(0, a[f(z) * N + f(x)]); }
-  enter() { this.fresh = true; this.told = 0; this.ui?.note('You sit back, and the plane flies by itself. Press W, A, S or D to take over.', 9); }
-  set px(_: number) { /* sharp enough at any size */ }
-  drag(dx: number, dy: number) { if (this.fall) { this.fall.drag(dx, dy); return; } this.look.x = clamp(this.look.x - dx * 0.005, -3.4, 3.4); this.look.y = clamp(this.look.y + dy * 0.004, -0.9, 1.1); this.held = 3; }
-  wheel(d: number) { if (this.fall) { this.fall.wheel(d); return; } this.v = clamp(this.v * Math.exp(-d * 0.0006), 0.055, 0.30); }
-  key(e: KeyboardEvent) { if (e.code === 'KeyC') { this.inside = !this.inside; return true; } if (e.code === 'KeyP') { this.auto = !this.auto; return true; } return false; }
-  setSky(id: Sky, tell = true) { this.sky = id; this.nextSky = 70 + Math.random() * 40; if (tell) this.ui?.note(SKIES[id].line, 9); this.seen.add(id); this.ui?.api.seen(`flysky:${id}`); }
+  private floor(x: number, z: number) {
+    const a = this.H.get(this.land);
+    if (!a) return 0;
+    const f = (v: number) => {
+      let u = (v / SPAN + 0.5) % 2;
+      if (u < 0) u += 2;
+      if (u > 1) u = 2 - u;
+      return Math.min(N - 1, Math.floor(u * N));
+    };
+    return Math.max(0, a[f(z) * N + f(x)]);
+  }
+  enter() {
+    this.fresh = true;
+    this.told = 0;
+    this.ui?.note('You sit back, and the plane flies by itself. Press W, A, S or D to take over.', 9);
+  }
+  set px(_: number) {
+    /* sharp enough at any size */
+  }
+  drag(dx: number, dy: number) {
+    if (this.fall) {
+      this.fall.drag(dx, dy);
+      return;
+    }
+    this.look.x = clamp(this.look.x - dx * 0.005, -3.4, 3.4);
+    this.look.y = clamp(this.look.y + dy * 0.004, -0.9, 1.1);
+    this.held = 3;
+  }
+  wheel(d: number) {
+    if (this.fall) {
+      this.fall.wheel(d);
+      return;
+    }
+    this.v = clamp(this.v * Math.exp(-d * 0.0006), 0.055, 0.3);
+  }
+  key(e: KeyboardEvent) {
+    if (e.code === 'KeyC') {
+      this.inside = !this.inside;
+      return true;
+    }
+    if (e.code === 'KeyP') {
+      this.auto = !this.auto;
+      return true;
+    }
+    return false;
+  }
+  setSky(id: Sky, tell = true) {
+    this.sky = id;
+    this.nextSky = 70 + Math.random() * 40;
+    if (tell) this.ui?.note(SKIES[id].line, 9);
+    this.seen.add(id);
+    this.ui?.api.seen(`flysky:${id}`);
+  }
   update(dt: number, time: number) {
-    const u = this.u, p = pushes(this); if (Math.abs(p.f) + Math.abs(p.s) > 0.1 && this.auto) { this.auto = false; this.ui?.note('You are flying. W climbs, S sinks, A and D turn, Shift goes faster. Let go, and she levels out by herself.', 9); this.ui?.api.seen('done:pilot'); }
+    const u = this.u,
+      p = pushes(this);
+    if (Math.abs(p.f) + Math.abs(p.s) > 0.1 && this.auto) {
+      this.auto = false;
+      this.ui?.note(
+        'You are flying. W climbs, S sinks, A and D turn, Shift goes faster. Let go, and she levels out by herself.',
+        9,
+      );
+      this.ui?.api.seen('done:pilot');
+    }
     // The weather and the hour
-    this.hour = (this.hour + (dt * this.clock * 24) / 420) % 24; if (this.changing && (this.nextSky -= dt) < 0) { const l = (Object.keys(SKIES) as Sky[]).filter((s) => s !== this.sky); this.setSky(l[Math.floor(Math.random() * l.length)]); }
-    const goal = SKIES[this.sky].v, ease = 1 - Math.exp(-dt * 0.16); for (let i = 0; i < 8; i++) this.now[i] += (goal[i] - this.now[i]) * ease; const w = this.now; u.uA.value.set(w[0], w[1], w[2], w[3]); u.uB.value.set(w[4], w[5], w[6], w[7]);
-    this.evo += dt; this.wind.x += dt * 0.012; this.wind.y += dt * 0.005; u.uWd.value.set(this.wind.x, this.wind.y, this.evo * 0.011);
-    const H = ((this.hour - 12) / 12) * Math.PI, la = 0.36, s = u.uSun.value as THREE.Vector3; s.set(-Math.sin(H), Math.cos(H) * Math.cos(la), Math.cos(H) * Math.sin(la)).normalize(); (u.uMoon.value as THREE.Vector3).set(Math.sin(H + 0.5), -Math.cos(H + 0.5) * 0.9, 0.35).normalize();
+    this.hour = (this.hour + (dt * this.clock * 24) / 420) % 24;
+    if (this.changing && (this.nextSky -= dt) < 0) {
+      const l = (Object.keys(SKIES) as Sky[]).filter((s) => s !== this.sky);
+      this.setSky(l[Math.floor(Math.random() * l.length)]);
+    }
+    const goal = SKIES[this.sky].v,
+      ease = 1 - Math.exp(-dt * 0.16);
+    for (let i = 0; i < 8; i++) this.now[i] += (goal[i] - this.now[i]) * ease;
+    const w = this.now;
+    u.uA.value.set(w[0], w[1], w[2], w[3]);
+    u.uB.value.set(w[4], w[5], w[6], w[7]);
+    this.evo += dt;
+    this.wind.x += dt * 0.012;
+    this.wind.y += dt * 0.005;
+    u.uWd.value.set(this.wind.x, this.wind.y, this.evo * 0.011);
+    const H = ((this.hour - 12) / 12) * Math.PI,
+      la = 0.36,
+      s = u.uSun.value as THREE.Vector3;
+    s.set(-Math.sin(H), Math.cos(H) * Math.cos(la), Math.cos(H) * Math.sin(la)).normalize();
+    (u.uMoon.value as THREE.Vector3).set(Math.sin(H + 0.5), -Math.cos(H + 0.5) * 0.9, 0.35).normalize();
     // Lightning, somewhere inside the clouds ahead
-    this.bolt *= Math.exp(-dt * 3.2); this.flash += (this.bolt - this.flash) * (1 - Math.exp(-dt * 16)); if (w[5] > 0.4 && (this.flashAt -= dt) < 0) { this.flashAt = 2.5 + Math.random() * 7; this.bolt = 1.1; const a = this.yaw + (Math.random() - 0.5) * 1.5, d = 3 + Math.random() * 9; u.uFl.value.set(this.pos.x - Math.sin(a) * d, lerp(w[2], w[3], 0.15 + Math.random() * 0.35), this.pos.z - Math.cos(a) * d, 0); this.ui?.api.thunder((d * 1000) / 343); } u.uFl.value.w = this.flash;
-    if (this.fall) { const F = this.fall, day = smoothstep(s.y, -0.12, 0.2); F.tick(dt, time, day); this.pos.y = F.h / 1000; this.camera.quaternion.copy(F.cam); this.finish(dt, time, F.rig); this.rain = 0; return; }
+    this.bolt *= Math.exp(-dt * 3.2);
+    this.flash += (this.bolt - this.flash) * (1 - Math.exp(-dt * 16));
+    if (w[5] > 0.4 && (this.flashAt -= dt) < 0) {
+      this.flashAt = 2.5 + Math.random() * 7;
+      this.bolt = 1.1;
+      const a = this.yaw + (Math.random() - 0.5) * 1.5,
+        d = 3 + Math.random() * 9;
+      u.uFl.value.set(
+        this.pos.x - Math.sin(a) * d,
+        lerp(w[2], w[3], 0.15 + Math.random() * 0.35),
+        this.pos.z - Math.cos(a) * d,
+        0,
+      );
+      this.ui?.api.thunder((d * 1000) / 343);
+    }
+    u.uFl.value.w = this.flash;
+    if (this.fall) {
+      const F = this.fall,
+        day = smoothstep(s.y, -0.12, 0.2);
+      F.tick(dt, time, day);
+      this.pos.y = F.h / 1000;
+      this.camera.quaternion.copy(F.cam);
+      this.finish(dt, time, F.rig);
+      this.rain = 0;
+      return;
+    }
     // Flying
-    let f = p.f, b = p.s; const under = this.floor(this.pos.x, this.pos.z), ahead = Math.max(under, this.floor(this.pos.x - Math.sin(this.yaw) * 1.4, this.pos.z - Math.cos(this.yaw) * 1.4), this.floor(this.pos.x - Math.sin(this.yaw) * 3, this.pos.z - Math.cos(this.yaw) * 3) - 0.3);
-    if (this.auto) { const mid = lerp(w[2], w[3], 0.30 + 0.34 * Math.sin(time * 0.071)), want = Math.max(mid, ahead + (this.land === 'alps' ? 0.95 : 0.5)); f = clamp((want - this.pos.y) * 1.7, -0.55, 0.65); b = Math.sin(time * 0.093) * 0.42 + Math.sin(time * 0.037 + 1) * 0.3; }
-    const low = this.pos.y - ahead; if (low < 0.28) f = Math.max(f, 1 - low / 0.28); if (this.pos.y > 11.5) f = Math.min(f, 0);
-    this.climb += (f - this.climb) * (1 - Math.exp(-dt * 1.6)); this.bank += (b - this.bank) * (1 - Math.exp(-dt * 1.9)); this.pitch += (this.climb * 0.52 - this.pitch) * (1 - Math.exp(-dt * 1.8)); this.roll += (-this.bank * 1.05 - this.roll) * (1 - Math.exp(-dt * 2.4));
-    const fast = p.run ? 0.27 : 0.13, v = (this.v += ((this.auto || p.run || this.v > 0.2 ? fast : this.v) - this.v) * (1 - Math.exp(-dt * 0.7))); this.yaw += Math.tan(this.roll) * 0.19 * dt; const bump = 0.5 * w[5] + 0.18 * w[4] + 0.05, jx = (Math.sin(time * 7.1) + Math.sin(time * 11.3 + 1)) * bump * 0.006, jy = (Math.sin(time * 8.3 + 2) + Math.sin(time * 13.7)) * bump * 0.005;
-    const q = this.plane.group.quaternion.setFromEuler(new THREE.Euler(this.pitch + jy, this.yaw, this.roll + jx, 'YXZ')), dir = V(0, 0, -1).applyQuaternion(q); this.pos.addScaledVector(dir, v * dt); this.pos.y = Math.max(this.pos.y, under + 0.03); this.pull += ((Math.abs(this.bank) * 0.8 + Math.max(0, f) * 0.5) - this.pull) * (1 - Math.exp(-dt * 2));
+    let f = p.f,
+      b = p.s;
+    const under = this.floor(this.pos.x, this.pos.z),
+      ahead = Math.max(
+        under,
+        this.floor(this.pos.x - Math.sin(this.yaw) * 1.4, this.pos.z - Math.cos(this.yaw) * 1.4),
+        this.floor(this.pos.x - Math.sin(this.yaw) * 3, this.pos.z - Math.cos(this.yaw) * 3) - 0.3,
+      );
+    if (this.auto) {
+      const mid = lerp(w[2], w[3], 0.3 + 0.34 * Math.sin(time * 0.071)),
+        want = Math.max(mid, ahead + (this.land === 'alps' ? 0.95 : 0.5));
+      f = clamp((want - this.pos.y) * 1.7, -0.55, 0.65);
+      b = Math.sin(time * 0.093) * 0.42 + Math.sin(time * 0.037 + 1) * 0.3;
+    }
+    const low = this.pos.y - ahead;
+    if (low < 0.28) f = Math.max(f, 1 - low / 0.28);
+    if (this.pos.y > 11.5) f = Math.min(f, 0);
+    this.climb += (f - this.climb) * (1 - Math.exp(-dt * 1.6));
+    this.bank += (b - this.bank) * (1 - Math.exp(-dt * 1.9));
+    this.pitch += (this.climb * 0.52 - this.pitch) * (1 - Math.exp(-dt * 1.8));
+    this.roll += (-this.bank * 1.05 - this.roll) * (1 - Math.exp(-dt * 2.4));
+    const fast = p.run ? 0.27 : 0.13,
+      v = (this.v +=
+        ((this.auto || p.run || this.v > 0.2 ? fast : this.v) - this.v) * (1 - Math.exp(-dt * 0.7)));
+    this.yaw += Math.tan(this.roll) * 0.19 * dt;
+    const bump = 0.5 * w[5] + 0.18 * w[4] + 0.05,
+      jx = (Math.sin(time * 7.1) + Math.sin(time * 11.3 + 1)) * bump * 0.006,
+      jy = (Math.sin(time * 8.3 + 2) + Math.sin(time * 13.7)) * bump * 0.005;
+    const q = this.plane.group.quaternion.setFromEuler(
+        new THREE.Euler(this.pitch + jy, this.yaw, this.roll + jx, 'YXZ'),
+      ),
+      dir = V(0, 0, -1).applyQuaternion(q);
+    this.pos.addScaledVector(dir, v * dt);
+    this.pos.y = Math.max(this.pos.y, under + 0.03);
+    this.pull += (Math.abs(this.bank) * 0.8 + Math.max(0, f) * 0.5 - this.pull) * (1 - Math.exp(-dt * 2));
     // The camera follows a little late, which shows how she moves
-    if ((this.held -= dt) < 0 && !this.inside) { const k = Math.exp(-dt * 0.9); this.look.x *= k; this.look.y *= k; } const cam = this.camera, rig = V();
-    if (this.inside) { cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-this.look.y * 0.9 - 0.12, this.look.x, 0, 'YXZ'))); rig.copy(this.plane.eye).applyQuaternion(q); }
-    else { this.camQ.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch * 0.75, this.yaw, this.roll * 0.22, 'YXZ')), 1 - Math.exp(-dt * 2.6)); cam.quaternion.copy(this.camQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.10 - this.look.y, this.look.x, 0, 'YXZ'))); rig.set(0, 1.1, 0).add(V(0, 0, 12 + v * 16).applyQuaternion(cam.quaternion)); rig.y = Math.max(rig.y, -(this.pos.y - under) * 1000 + 2); }
-    this.finish(dt, time, rig); const day = smoothstep(s.y, -0.12, 0.2); this.plane.tick(dt, time, { v, inside: this.inside, night: 1 - day, alt: this.pos.y * 1000, pitch: this.pitch, roll: this.roll, yaw: this.yaw, hour: this.hour, bank: this.bank, climb: this.climb, rise: Math.sin(this.pitch) * v * 1000, x: this.pos.x, z: this.pos.z, ground: under * 1000, sky: SKIES[this.sky].name, warm: (this.land === 'alps' ? 8 : 24) - this.pos.y * 6.5 });
-    const wet = this.pos.y > w[2] && this.pos.y < w[3] ? 1 : 0; for (const [t, x] of [[this.trailL, -1], [this.trailR, 1]] as const) t.push(V(this.plane.tip.x * x, this.plane.tip.y, this.plane.tip.z).applyQuaternion(q), dir.clone().multiplyScalar(v * 1000 * dt), clamp(this.pull * 1.1 - 0.35 + wet * 0.25, 0, 1) * (this.inside ? 0.5 : 1), dt, day);
-    this.rain = w[4] * (this.pos.y < w[2] + 0.5 ? 0.8 : 0.12) * (this.inside ? 1 : 0.6); if (time - this.told > 9999) this.told = time;
+    if ((this.held -= dt) < 0 && !this.inside) {
+      const k = Math.exp(-dt * 0.9);
+      this.look.x *= k;
+      this.look.y *= k;
+    }
+    const cam = this.camera,
+      rig = V();
+    if (this.inside) {
+      cam.quaternion
+        .copy(q)
+        .multiply(
+          new THREE.Quaternion().setFromEuler(
+            new THREE.Euler(-this.look.y * 0.9 - 0.12, this.look.x, 0, 'YXZ'),
+          ),
+        );
+      rig.copy(this.plane.eye).applyQuaternion(q);
+    } else {
+      this.camQ.slerp(
+        new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(this.pitch * 0.75, this.yaw, this.roll * 0.22, 'YXZ'),
+        ),
+        1 - Math.exp(-dt * 2.6),
+      );
+      cam.quaternion
+        .copy(this.camQ)
+        .multiply(
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.1 - this.look.y, this.look.x, 0, 'YXZ')),
+        );
+      rig.set(0, 1.1, 0).add(V(0, 0, 12 + v * 16).applyQuaternion(cam.quaternion));
+      rig.y = Math.max(rig.y, -(this.pos.y - under) * 1000 + 2);
+    }
+    this.finish(dt, time, rig);
+    const day = smoothstep(s.y, -0.12, 0.2);
+    this.plane.tick(dt, time, {
+      v,
+      inside: this.inside,
+      night: 1 - day,
+      alt: this.pos.y * 1000,
+      pitch: this.pitch,
+      roll: this.roll,
+      yaw: this.yaw,
+      hour: this.hour,
+      bank: this.bank,
+      climb: this.climb,
+      rise: Math.sin(this.pitch) * v * 1000,
+      x: this.pos.x,
+      z: this.pos.z,
+      ground: under * 1000,
+      sky: SKIES[this.sky].name,
+      warm: (this.land === 'alps' ? 8 : 24) - this.pos.y * 6.5,
+    });
+    const wet = this.pos.y > w[2] && this.pos.y < w[3] ? 1 : 0;
+    for (const [t, x] of [
+      [this.trailL, -1],
+      [this.trailR, 1],
+    ] as const)
+      t.push(
+        V(this.plane.tip.x * x, this.plane.tip.y, this.plane.tip.z).applyQuaternion(q),
+        dir.clone().multiplyScalar(v * 1000 * dt),
+        clamp(this.pull * 1.1 - 0.35 + wet * 0.25, 0, 1) * (this.inside ? 0.5 : 1),
+        dt,
+        day,
+      );
+    this.rain = w[4] * (this.pos.y < w[2] + 0.5 ? 0.8 : 0.12) * (this.inside ? 1 : 0.6);
+    if (time - this.told > 9999) this.told = time;
   }
   /** Coming home on parachutes. */
   fall: Splash | null = null;
-  splash(on: boolean) { if (on === !!this.fall) return; if (on) { this.fall = this.chutes ??= new Splash(); this.fall.start(); this.near!.scene.add(this.fall.group); this.plane.group.visible = this.trailL.mesh.visible = this.trailR.mesh.visible = false; this.was = { sky: this.sky, hour: this.hour, changing: this.changing, clock: this.clock }; this.sky = 'fair'; this.now = [...SKIES.fair.v]; this.now[0] = 0.5; this.changing = false; this.clock = 0; this.hour = 8.1; let b = [0, 0, -9]; for (let i = 0; i < 900; i++) { const a = i * 2.4, R = 1.2 * Math.sqrt(i), x = Math.cos(a) * R, z = Math.sin(a) * R; let n = 0; for (let k = 0; k < 10; k++) for (const d of [0.8, 2, 4, 7]) if (this.floor(x + Math.cos(k * 0.63) * d, z + Math.sin(k * 0.63) * d) <= 0) n++; if (this.floor(x, z) <= 0 && n - R * 0.05 > b[2]) b = [x, z, n - R * 0.05]; } this.pos.set(b[0], 5.2, b[1]); this.fresh = true; } else { this.near!.scene.remove(this.fall!.group); this.fall = null; this.plane.group.visible = this.trailL.mesh.visible = this.trailR.mesh.visible = true; if (this.was) Object.assign(this, this.was); this.pos.y = 2.3; } }
-  private chutes: Splash | null = null; private was: { sky: Sky; hour: number; changing: boolean; clock: number } | null = null; again: () => void = () => {};
+  splash(on: boolean) {
+    if (on === !!this.fall) return;
+    if (on) {
+      this.fall = this.chutes ??= new Splash();
+      this.fall.start();
+      this.near!.scene.add(this.fall.group);
+      this.plane.group.visible = this.trailL.mesh.visible = this.trailR.mesh.visible = false;
+      this.was = { sky: this.sky, hour: this.hour, changing: this.changing, clock: this.clock };
+      this.sky = 'fair';
+      this.now = [...SKIES.fair.v];
+      this.now[0] = 0.5;
+      this.changing = false;
+      this.clock = 0;
+      this.hour = 8.1;
+      let b = [0, 0, -9];
+      for (let i = 0; i < 900; i++) {
+        const a = i * 2.4,
+          R = 1.2 * Math.sqrt(i),
+          x = Math.cos(a) * R,
+          z = Math.sin(a) * R;
+        let n = 0;
+        for (let k = 0; k < 10; k++)
+          for (const d of [0.8, 2, 4, 7])
+            if (this.floor(x + Math.cos(k * 0.63) * d, z + Math.sin(k * 0.63) * d) <= 0) n++;
+        if (this.floor(x, z) <= 0 && n - R * 0.05 > b[2]) b = [x, z, n - R * 0.05];
+      }
+      this.pos.set(b[0], 5.2, b[1]);
+      this.fresh = true;
+    } else {
+      this.near!.scene.remove(this.fall!.group);
+      this.fall = null;
+      this.plane.group.visible = this.trailL.mesh.visible = this.trailR.mesh.visible = true;
+      if (this.was) Object.assign(this, this.was);
+      this.pos.y = 2.3;
+    }
+  }
+  private chutes: Splash | null = null;
+  private was: { sky: Sky; hour: number; changing: boolean; clock: number } | null = null;
+  again: () => void = () => {};
   private finish(dt: number, time: number, rig: THREE.Vector3) {
-    const cam = this.camera, nc = this.near!.camera as THREE.PerspectiveCamera, s = this.u.uSun.value as THREE.Vector3, w = this.now;
-    cam.position.copy(this.pos).addScaledVector(rig, 0.001); this.aim(dt, time); nc.fov = cam.fov; nc.aspect = cam.aspect; nc.updateProjectionMatrix(); nc.position.copy(rig); nc.quaternion.copy(cam.quaternion); nc.updateMatrixWorld();
+    const cam = this.camera,
+      nc = this.near!.camera as THREE.PerspectiveCamera,
+      s = this.u.uSun.value as THREE.Vector3,
+      w = this.now;
+    cam.position.copy(this.pos).addScaledVector(rig, 0.001);
+    this.aim(dt, time);
+    nc.fov = cam.fov;
+    nc.aspect = cam.aspect;
+    nc.updateProjectionMatrix();
+    nc.position.copy(rig);
+    nc.quaternion.copy(cam.quaternion);
+    nc.updateMatrixWorld();
     // Light on the plane
-    const e = s.y, day = smoothstep(e, -0.12, 0.2), gold = 1 - smoothstep(e, 0, 0.36), shade = 1 - 0.75 * w[4]; this.sun.position.copy(s).multiplyScalar(12); { const c = this.sun.shadow.camera, b = this.inside ? 1.75 : 6.6; if (c.right !== b) { c.left = c.bottom = -b; c.right = c.top = b; c.near = 1; c.far = 24; c.updateProjectionMatrix(); this.sun.shadow.normalBias = this.inside ? 0.006 : 0.03; } } this.sun.color.setRGB(1, lerp(0.95, 0.60, gold), lerp(0.88, 0.32, gold)); this.sun.intensity = 4.2 * smoothstep(e, -0.03, 0.12) * shade; this.fill.color.setRGB(lerp(0.62, 0.9, gold), 0.74, lerp(1, 0.86, gold)); this.fill.groundColor.setRGB(0.34, 0.36, 0.33); this.fill.intensity = 0.10 + 1.25 * day; this.exposure = lerp(3.6, 1.02, smoothstep(e, -0.16, 0.10));
-    (this.veil.material as THREE.ShaderMaterial).uniforms.uNear.value = this.inside ? 0.0025 : rig.length() * 0.001;
+    const e = s.y,
+      day = smoothstep(e, -0.12, 0.2),
+      gold = 1 - smoothstep(e, 0, 0.36),
+      shade = 1 - 0.75 * w[4];
+    this.sun.position.copy(s).multiplyScalar(12);
+    {
+      const c = this.sun.shadow.camera,
+        b = this.inside ? 1.75 : 6.6;
+      if (c.right !== b) {
+        c.left = c.bottom = -b;
+        c.right = c.top = b;
+        c.near = 1;
+        c.far = 24;
+        c.updateProjectionMatrix();
+        this.sun.shadow.normalBias = this.inside ? 0.006 : 0.03;
+      }
+    }
+    this.sun.color.setRGB(1, lerp(0.95, 0.6, gold), lerp(0.88, 0.32, gold));
+    this.sun.intensity = 4.2 * smoothstep(e, -0.03, 0.12) * shade;
+    this.fill.color.setRGB(lerp(0.62, 0.9, gold), 0.74, lerp(1, 0.86, gold));
+    this.fill.groundColor.setRGB(0.34, 0.36, 0.33);
+    this.fill.intensity = 0.1 + 1.25 * day;
+    this.exposure = lerp(3.6, 1.02, smoothstep(e, -0.16, 0.1));
+    (this.veil.material as THREE.ShaderMaterial).uniforms.uNear.value = this.inside
+      ? 0.0025
+      : rig.length() * 0.001;
   }
-  prepare(r: THREE.WebGLRenderer) { super.prepare(r); }
+  prepare(r: THREE.WebGLRenderer) {
+    super.prepare(r);
+  }
   mount(ui: PlayUi) {
-    this.ui = ui; if (this.fall) { ui.title('Coming home', 'Under three parachutes', 'Drag to look around'); ui.panel(); ui.dock([{ text: 'Skip ahead', icon: 'speed', run: () => this.fall?.skip(), hide: () => !this.fall || this.fall.h < 160 }]); return; } ui.title('Fly', 'Through the clouds', LANDS[this.land].line); const panel = () => {
-      if (!this.side) { ui.panel(); return; } const land = choose<Land>((Object.keys(LANDS) as Land[]).map((k) => [k, LANDS[k].name]), this.land, (k) => this.onLand(k));
-      const sky = choose<Sky>((Object.keys(SKIES) as Sky[]).map((k) => [k, SKIES[k].name]), this.sky, (k) => { this.changing = false; this.setSky(k); panel(); }), t = slider('Time of day', 0, 23.98, 0.02, this.hour, (v) => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.floor((v % 1) * 60)).padStart(2, '0')}`, (v) => { this.hour = v; }); this.set = t.set;
-      const run = choose<number>([[0, 'Stands still'], [1, 'A day in 7 minutes'], [5, 'Fast']], this.clock, (k) => { this.clock = k; }), turn = h('button', 'Weather changes by itself', { onclick: () => { this.changing = !this.changing; turn.setAttribute('aria-pressed', String(this.changing)); } }); turn.setAttribute('aria-pressed', String(this.changing)); for (const b of [land.box, sky.box, run.box]) b.classList.add('two'); ui.panel(h('p', 'Land', { className: 'cap' }), land.box, h('p', 'Sky', { className: 'cap' }), sky.box, turn, t.box, run.box);
-    }; panel();
-    ui.dock([{ text: 'Flies by itself', icon: 'motion', run: () => { this.auto = !this.auto; if (this.auto) ui.note('She flies by herself again.'); }, on: () => this.auto }, { text: 'Cockpit', icon: 'seat', run: () => { this.inside = !this.inside; this.look.x = this.look.y = 0; }, on: () => this.inside }, { text: 'Sky and land', icon: 'cloud', run: () => { this.side = !this.side; panel(); }, on: () => this.side }, { text: 'Next weather', run: () => { const l = Object.keys(SKIES) as Sky[]; this.setSky(l[(l.indexOf(this.sky) + 1) % l.length]); panel(); } }]);
+    this.ui = ui;
+    if (this.fall) {
+      ui.title('Coming home', 'Under three parachutes', 'Drag to look around');
+      ui.panel();
+      ui.dock([
+        {
+          text: 'Skip ahead',
+          icon: 'speed',
+          run: () => this.fall?.skip(),
+          hide: () => !this.fall || this.fall.h < 160,
+        },
+      ]);
+      return;
+    }
+    ui.title('Fly', 'Through the clouds', LANDS[this.land].line);
+    const panel = () => {
+      if (!this.side) {
+        ui.panel();
+        return;
+      }
+      const land = choose<Land>(
+        (Object.keys(LANDS) as Land[]).map((k) => [k, LANDS[k].name]),
+        this.land,
+        (k) => this.onLand(k),
+      );
+      const sky = choose<Sky>(
+          (Object.keys(SKIES) as Sky[]).map((k) => [k, SKIES[k].name]),
+          this.sky,
+          (k) => {
+            this.changing = false;
+            this.setSky(k);
+            panel();
+          },
+        ),
+        t = slider(
+          'Time of day',
+          0,
+          23.98,
+          0.02,
+          this.hour,
+          (v) =>
+            `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.floor((v % 1) * 60)).padStart(2, '0')}`,
+          (v) => {
+            this.hour = v;
+          },
+        );
+      this.set = t.set;
+      const run = choose<number>(
+          [
+            [0, 'Stands still'],
+            [1, 'A day in 7 minutes'],
+            [5, 'Fast'],
+          ],
+          this.clock,
+          (k) => {
+            this.clock = k;
+          },
+        ),
+        turn = h('button', 'Weather changes by itself', {
+          onclick: () => {
+            this.changing = !this.changing;
+            turn.setAttribute('aria-pressed', String(this.changing));
+          },
+        });
+      turn.setAttribute('aria-pressed', String(this.changing));
+      for (const b of [land.box, sky.box, run.box]) b.classList.add('two');
+      ui.panel(
+        h('p', 'Land', { className: 'cap' }),
+        land.box,
+        h('p', 'Sky', { className: 'cap' }),
+        sky.box,
+        turn,
+        t.box,
+        run.box,
+      );
+    };
+    panel();
+    ui.dock([
+      {
+        text: 'Flies by itself',
+        icon: 'motion',
+        run: () => {
+          this.auto = !this.auto;
+          if (this.auto) ui.note('She flies by herself again.');
+        },
+        on: () => this.auto,
+      },
+      {
+        text: 'Cockpit',
+        icon: 'seat',
+        run: () => {
+          this.inside = !this.inside;
+          this.look.x = this.look.y = 0;
+        },
+        on: () => this.inside,
+      },
+      {
+        text: 'Sky and land',
+        icon: 'cloud',
+        run: () => {
+          this.side = !this.side;
+          panel();
+        },
+        on: () => this.side,
+      },
+      {
+        text: 'Next weather',
+        run: () => {
+          const l = Object.keys(SKIES) as Sky[];
+          this.setSky(l[(l.indexOf(this.sky) + 1) % l.length]);
+          panel();
+        },
+      },
+    ]);
   }
-  hud(ui: PlayUi) { if (this.fall) { const F = this.fall; ui.data([['Height', `${Math.round(F.h / 10) * 10} m`], ['Falling', F.wet >= 0 ? 'You are swimming' : `${Math.round(F.vy * 3.6)} km/h`]]); return; } if (this.inside) { ui.data([]); return; } const km = this.pos.y, t = `${String(Math.floor(this.hour)).padStart(2, '0')}:${String(Math.floor((this.hour % 1) * 60)).padStart(2, '0')}`; ui.data([['Height', `${(Math.round(km * 100) * 10).toLocaleString('en')} m`], ['Flying at', `${Math.round((this.v * 3600) / 5) * 5} km/h`], ['Outside', `${Math.round((this.land === 'alps' ? 8 : 24) - km * 6.5)} °C`.replace('-', '−')], ['Time', t], ['Sky', SKIES[this.sky].name]]); if (this.side && document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.hour); }
+  hud(ui: PlayUi) {
+    if (this.fall) {
+      const F = this.fall;
+      ui.data([
+        ['Height', `${Math.round(F.h / 10) * 10} m`],
+        ['Falling', F.wet >= 0 ? 'You are swimming' : `${Math.round(F.vy * 3.6)} km/h`],
+      ]);
+      return;
+    }
+    if (this.inside) {
+      ui.data([]);
+      return;
+    }
+    const km = this.pos.y,
+      t = `${String(Math.floor(this.hour)).padStart(2, '0')}:${String(Math.floor((this.hour % 1) * 60)).padStart(2, '0')}`;
+    ui.data([
+      ['Height', `${(Math.round(km * 100) * 10).toLocaleString('en')} m`],
+      ['Flying at', `${Math.round((this.v * 3600) / 5) * 5} km/h`],
+      ['Outside', `${Math.round((this.land === 'alps' ? 8 : 24) - km * 6.5)} °C`.replace('-', '−')],
+      ['Time', t],
+      ['Sky', SKIES[this.sky].name],
+    ]);
+    if (this.side && document.activeElement?.getAttribute('type') !== 'range') this.set?.(this.hour);
+  }
 }
 
 /** Density of the clouds at a point. All lengths in km. */

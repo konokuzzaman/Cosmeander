@@ -14,160 +14,692 @@ const RAD = Math.PI / 180;
 
 /** What a world looks like from close by. Heights in km. */
 export interface Close {
-  km: number; tex?: string; tint: [number, number, number];
+  km: number;
+  tex?: string;
+  tint: [number, number, number];
   /** Lowest height to fly at, and the highest ground. */
-  min: number; top: number;
+  min: number;
+  top: number;
   /** Height of craters, ridges and rolling ground, and the size of the largest pattern in km. */
-  rough: [number, number, number]; scale: number;
+  rough: [number, number, number];
+  scale: number;
   look: 0 | 1 | 2; // bare ground, Earth, clouds without a ground
   /** Air: how strongly it scatters red, green and blue light per km, how thick it is, and haze. */
-  air?: { ray: [number, number, number]; h: number; mie: number; mieCol: [number, number, number]; g: number };
+  air?: {
+    ray: [number, number, number];
+    h: number;
+    mie: number;
+    mieCol: [number, number, number];
+    g: number;
+  };
   gain?: number;
 }
-const rock = (km: number, tex: string | undefined, craters: number, ridges: number, roll: number, scale: number, tint: [number, number, number] = [1, 1, 1], more: Partial<Close> = {}): Close => ({ km, tex, tint, min: Math.max(1.6, craters * 1.1 + ridges * 1.0), top: craters * 1.0 + ridges * 1.75 + roll * 1.6, rough: [craters * 3.6, ridges, roll], scale, look: 0, ...more });
+const rock = (
+  km: number,
+  tex: string | undefined,
+  craters: number,
+  ridges: number,
+  roll: number,
+  scale: number,
+  tint: [number, number, number] = [1, 1, 1],
+  more: Partial<Close> = {},
+): Close => ({
+  km,
+  tex,
+  tint,
+  min: Math.max(1.6, craters * 1.1 + ridges * 1.0),
+  top: craters * 1.0 + ridges * 1.75 + roll * 1.6,
+  rough: [craters * 3.6, ridges, roll],
+  scale,
+  look: 0,
+  ...more,
+});
 export const CLOSE: Record<string, Close> = {
   mercury: rock(2439.7, 'mercury', 2.6, 0.7, 0.5, 420),
-  venus: { km: 6051.8, tint: [0.95, 0.74, 0.42], min: 74, top: 3, rough: [0, 0.3, 2.9], scale: 300, look: 2, air: { ray: [0.0016, 0.0022, 0.0028], h: 12, mie: 0.0055, mieCol: [1, 0.80, 0.46], g: 0.7 } },
-  earth: { km: 6371, tex: 'earth', tint: [1, 1, 1], min: 12, top: 10.5, rough: [0, 7, 0.7], scale: 620, look: 1, air: { ray: [0.0058, 0.0135, 0.0331], h: 8.2, mie: 0.0011, mieCol: [1, 1, 1], g: 0.76 } },
+  venus: {
+    km: 6051.8,
+    tint: [0.95, 0.74, 0.42],
+    min: 74,
+    top: 3,
+    rough: [0, 0.3, 2.9],
+    scale: 300,
+    look: 2,
+    air: { ray: [0.0016, 0.0022, 0.0028], h: 12, mie: 0.0055, mieCol: [1, 0.8, 0.46], g: 0.7 },
+  },
+  earth: {
+    km: 6371,
+    tex: 'earth',
+    tint: [1, 1, 1],
+    min: 12,
+    top: 10.5,
+    rough: [0, 7, 0.7],
+    scale: 620,
+    look: 1,
+    air: { ray: [0.0058, 0.0135, 0.0331], h: 8.2, mie: 0.0011, mieCol: [1, 1, 1], g: 0.76 },
+  },
   moon: rock(1737.4, 'moon', 3.0, 0.6, 0.5, 300),
-  mars: rock(3389.5, 'mars', 1.5, 4.2, 0.9, 520, [1, 1, 1], { min: 6, air: { ray: [0.0016, 0.0012, 0.0008], h: 11, mie: 0.0052, mieCol: [1, 0.72, 0.48], g: 0.72 } }),
-  jupiter: { km: 69911, tex: 'jupiter', tint: [1, 1, 1], min: 130, top: 75, rough: [0, 9, 62], scale: 2600, look: 2, air: { ray: [0.00016, 0.00024, 0.00042], h: 27, mie: 0.00016, mieCol: [1, 0.9, 0.75], g: 0.7 } },
-  saturn: { km: 58232, tex: 'saturn', tint: [1, 1, 1], min: 130, top: 65, rough: [0, 7, 54], scale: 2600, look: 2, air: { ray: [0.00010, 0.00013, 0.00019], h: 55, mie: 0.00016, mieCol: [1, 0.92, 0.72], g: 0.7 } },
-  uranus: { km: 25362, tex: 'uranus', tint: [1, 1, 1], min: 70, top: 34, rough: [0, 3, 28], scale: 1700, look: 2, air: { ray: [0.00014, 0.0004, 0.0006], h: 28, mie: 0.0002, mieCol: [0.7, 0.95, 1], g: 0.7 } },
-  neptune: { km: 24622, tex: 'neptune', tint: [1, 1, 1], min: 70, top: 40, rough: [0, 4, 32], scale: 1700, look: 2, air: { ray: [0.00012, 0.0004, 0.0010], h: 21, mie: 0.0002, mieCol: [0.6, 0.8, 1], g: 0.7 } },
-  pluto: rock(1188.3, 'pluto', 0.9, 3.4, 0.4, 260, [1, 1, 1], { min: 3.5, air: { ray: [0.0004, 0.0008, 0.0020], h: 50, mie: 0.0002, mieCol: [0.6, 0.75, 1], g: 0.6 } }),
-  titan: { km: 2574.7, tint: [0.86, 0.58, 0.24], min: 190, top: 2, rough: [0, 0, 1.6], scale: 260, look: 2, air: { ray: [0.0008, 0.0010, 0.0014], h: 42, mie: 0.0022, mieCol: [1, 0.66, 0.28], g: 0.6 } },
-  io: rock(1821.6, 'io', 0, 4.6, 0.5, 340), europa: rock(1560.8, 'europa', 0.1, 0.55, 0.25, 150), ganymede: rock(2634.1, 'ganymede', 1.4, 0.9, 0.4, 340), callisto: rock(2410.3, 'callisto', 2.2, 0.2, 0.5, 330),
-  enceladus: rock(252.1, 'enceladus', 0.35, 0.6, 0.2, 70, [1, 1, 1], { gain: 0.8 }), mimas: rock(198.2, 'mimas', 2.4, 0, 0.5, 70), tethys: rock(531.1, 'tethys', 1.8, 0.2, 0.4, 130), dione: rock(561.4, 'dione', 1.7, 0.4, 0.4, 130), rhea: rock(763.8, 'rhea', 2, 0.2, 0.4, 170), iapetus: rock(734.5, 'iapetus', 2.4, 1.2, 0.5, 170),
-  miranda: rock(235.8, 'miranda', 1, 2.2, 0.5, 70), ariel: rock(578.9, 'ariel', 1.2, 1.2, 0.4, 130), umbriel: rock(584.7, 'umbriel', 1.7, 0.2, 0.4, 130), titania: rock(788.4, 'titania', 1.6, 0.7, 0.4, 170), oberon: rock(761.4, 'oberon', 1.8, 0.6, 0.4, 170), triton: rock(1353.4, undefined, 0.15, 0.4, 0.3, 180, [0.80, 0.70, 0.66]), charon: rock(606, 'charon', 1.2, 1.6, 0.4, 130),
+  mars: rock(3389.5, 'mars', 1.5, 4.2, 0.9, 520, [1, 1, 1], {
+    min: 6,
+    air: { ray: [0.0016, 0.0012, 0.0008], h: 11, mie: 0.0052, mieCol: [1, 0.72, 0.48], g: 0.72 },
+  }),
+  jupiter: {
+    km: 69911,
+    tex: 'jupiter',
+    tint: [1, 1, 1],
+    min: 130,
+    top: 75,
+    rough: [0, 9, 62],
+    scale: 2600,
+    look: 2,
+    air: { ray: [0.00016, 0.00024, 0.00042], h: 27, mie: 0.00016, mieCol: [1, 0.9, 0.75], g: 0.7 },
+  },
+  saturn: {
+    km: 58232,
+    tex: 'saturn',
+    tint: [1, 1, 1],
+    min: 130,
+    top: 65,
+    rough: [0, 7, 54],
+    scale: 2600,
+    look: 2,
+    air: { ray: [0.0001, 0.00013, 0.00019], h: 55, mie: 0.00016, mieCol: [1, 0.92, 0.72], g: 0.7 },
+  },
+  uranus: {
+    km: 25362,
+    tex: 'uranus',
+    tint: [1, 1, 1],
+    min: 70,
+    top: 34,
+    rough: [0, 3, 28],
+    scale: 1700,
+    look: 2,
+    air: { ray: [0.00014, 0.0004, 0.0006], h: 28, mie: 0.0002, mieCol: [0.7, 0.95, 1], g: 0.7 },
+  },
+  neptune: {
+    km: 24622,
+    tex: 'neptune',
+    tint: [1, 1, 1],
+    min: 70,
+    top: 40,
+    rough: [0, 4, 32],
+    scale: 1700,
+    look: 2,
+    air: { ray: [0.00012, 0.0004, 0.001], h: 21, mie: 0.0002, mieCol: [0.6, 0.8, 1], g: 0.7 },
+  },
+  pluto: rock(1188.3, 'pluto', 0.9, 3.4, 0.4, 260, [1, 1, 1], {
+    min: 3.5,
+    air: { ray: [0.0004, 0.0008, 0.002], h: 50, mie: 0.0002, mieCol: [0.6, 0.75, 1], g: 0.6 },
+  }),
+  titan: {
+    km: 2574.7,
+    tint: [0.86, 0.58, 0.24],
+    min: 190,
+    top: 2,
+    rough: [0, 0, 1.6],
+    scale: 260,
+    look: 2,
+    air: { ray: [0.0008, 0.001, 0.0014], h: 42, mie: 0.0022, mieCol: [1, 0.66, 0.28], g: 0.6 },
+  },
+  io: rock(1821.6, 'io', 0, 4.6, 0.5, 340),
+  europa: rock(1560.8, 'europa', 0.1, 0.55, 0.25, 150),
+  ganymede: rock(2634.1, 'ganymede', 1.4, 0.9, 0.4, 340),
+  callisto: rock(2410.3, 'callisto', 2.2, 0.2, 0.5, 330),
+  enceladus: rock(252.1, 'enceladus', 0.35, 0.6, 0.2, 70, [1, 1, 1], { gain: 0.8 }),
+  mimas: rock(198.2, 'mimas', 2.4, 0, 0.5, 70),
+  tethys: rock(531.1, 'tethys', 1.8, 0.2, 0.4, 130),
+  dione: rock(561.4, 'dione', 1.7, 0.4, 0.4, 130),
+  rhea: rock(763.8, 'rhea', 2, 0.2, 0.4, 170),
+  iapetus: rock(734.5, 'iapetus', 2.4, 1.2, 0.5, 170),
+  miranda: rock(235.8, 'miranda', 1, 2.2, 0.5, 70),
+  ariel: rock(578.9, 'ariel', 1.2, 1.2, 0.4, 130),
+  umbriel: rock(584.7, 'umbriel', 1.7, 0.2, 0.4, 130),
+  titania: rock(788.4, 'titania', 1.6, 0.7, 0.4, 170),
+  oberon: rock(761.4, 'oberon', 1.8, 0.6, 0.4, 170),
+  triton: rock(1353.4, undefined, 0.15, 0.4, 0.3, 180, [0.8, 0.7, 0.66]),
+  charon: rock(606, 'charon', 1.2, 1.6, 0.4, 130),
 };
 
-export interface Pose { pos: THREE.Vector3; q: THREE.Quaternion; fov: number }
+export interface Pose {
+  pos: THREE.Vector3;
+  q: THREE.Quaternion;
+  fov: number;
+}
 
 /** Close to a world at its true size: from a few thousand km up, down to just above the ground. Everything is in km, in a frame that turns with the world. */
 export class Skim extends QuadStage {
   /** The world whose maps are loaded, or nothing yet. */
-  id = ''; c: Close = CLOSE.earth; mode: 'fly' | 'land' | 'rise' = 'fly';
+  id = '';
+  c: Close = CLOSE.earth;
+  mode: 'fly' | 'land' | 'rise' = 'fly';
   /** Height above the ground's mean level. */
-  h = 400; hGoal = 400; speed = 0;
-  keys = new Set<string>(); stick = { x: 0, y: 0 }; steer = true;
+  h = 400;
+  hGoal = 400;
+  speed = 0;
+  keys = new Set<string>();
+  stick = { x: 0, y: 0 };
+  steer = true;
   onDone: () => void = () => {};
-  near: Stage['near'] = null; overlay: Stage['overlay'] = null; ride: Ride | null = null; private pics!: GroundPics; private hills!: Heights; private held = 0;
-  t = 0; secs = 14; done = false; rich = false; fine = false; sharp = false;
-  private up = new THREE.Vector3(0, 1, 0); private fwd = new THREE.Vector3(0, 0, -1); private pitch = -0.2; private lookP = -0.2; private turnV = 0; private roll = 0; private dyaw = 0; private dpitch = 0; private cruise = 0;
-  private a: Pose = { pos: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 42 }; private site = { up: new THREE.Vector3(), yaw: 0, h: 60, pitch: -0.9, fov: 62 };
-  private maps = new Map<string, Promise<THREE.Texture>>(); private relief: THREE.Texture | null = null; private mats: Partial<Record<string, THREE.ShaderMaterial>> = {}; private loader = new THREE.TextureLoader();
+  near: Stage['near'] = null;
+  overlay: Stage['overlay'] = null;
+  ride: Ride | null = null;
+  private pics!: GroundPics;
+  private hills!: Heights;
+  private held = 0;
+  t = 0;
+  secs = 14;
+  done = false;
+  rich = false;
+  fine = false;
+  sharp = false;
+  private up = new THREE.Vector3(0, 1, 0);
+  private fwd = new THREE.Vector3(0, 0, -1);
+  private pitch = -0.2;
+  private lookP = -0.2;
+  private turnV = 0;
+  private roll = 0;
+  private dyaw = 0;
+  private dpitch = 0;
+  private cruise = 0;
+  private a: Pose = { pos: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 42 };
+  private site = { up: new THREE.Vector3(), yaw: 0, h: 60, pitch: -0.9, fov: 62 };
+  private maps = new Map<string, Promise<THREE.Texture>>();
+  private relief: THREE.Texture | null = null;
+  private mats: Partial<Record<string, THREE.ShaderMaterial>> = {};
+  private loader = new THREE.TextureLoader();
   constructor(noise: THREE.Texture, stars: THREE.Texture, pics: GroundPics, hills: Heights) {
-    super(); this.pics = pics; this.hills = hills; Object.assign(this.u, pics.u, hills.u, { uMerc: { value: 0 } }); this.blend = 0.42; this.bloom = 0.35; this.resolution = 0.8; const u = this.u; u.tN.value = noise; u.tSky.value = stars;
-    Object.assign(u, { tMap: { value: null }, tAux: { value: null }, tRel: { value: null }, tHost: { value: null }, tRing: { value: null }, uPos: { value: new THREE.Vector3() }, uH: { value: 400 }, uR: { value: 6371 }, uRel: { value: new THREE.Vector4() }, uScale: { value: 500 }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uRay: { value: new THREE.Vector3() }, uMie: { value: new THREE.Vector4() }, uG: { value: 0.7 }, uAirH: { value: 0 }, uW: { value: new THREE.Matrix3() }, uHost: { value: new THREE.Vector4() }, uHostM: { value: new THREE.Matrix3() }, uMap: { value: 1 }, uRingOn: { value: 0 }, uMarch: { value: 1 }, uPxA: { value: 0.001 }, uGain: { value: 1 }, uGlowC: { value: new THREE.Vector4() }, uEnd: { value: 0 }, uEndC: { value: new THREE.Vector3() }, uSunK: { value: 1 }, uPrec: { value: 1 } });
+    super();
+    this.pics = pics;
+    this.hills = hills;
+    Object.assign(this.u, pics.u, hills.u, { uMerc: { value: 0 } });
+    this.blend = 0.42;
+    this.bloom = 0.35;
+    this.resolution = 0.8;
+    const u = this.u;
+    u.tN.value = noise;
+    u.tSky.value = stars;
+    Object.assign(u, {
+      tMap: { value: null },
+      tAux: { value: null },
+      tRel: { value: null },
+      tHost: { value: null },
+      tRing: { value: null },
+      uPos: { value: new THREE.Vector3() },
+      uH: { value: 400 },
+      uR: { value: 6371 },
+      uRel: { value: new THREE.Vector4() },
+      uScale: { value: 500 },
+      uSun: { value: new THREE.Vector3(1, 0, 0) },
+      uTint: { value: new THREE.Vector3(1, 1, 1) },
+      uRay: { value: new THREE.Vector3() },
+      uMie: { value: new THREE.Vector4() },
+      uG: { value: 0.7 },
+      uAirH: { value: 0 },
+      uW: { value: new THREE.Matrix3() },
+      uHost: { value: new THREE.Vector4() },
+      uHostM: { value: new THREE.Matrix3() },
+      uMap: { value: 1 },
+      uRingOn: { value: 0 },
+      uMarch: { value: 1 },
+      uPxA: { value: 0.001 },
+      uGain: { value: 1 },
+      uGlowC: { value: new THREE.Vector4() },
+      uEnd: { value: 0 },
+      uEndC: { value: new THREE.Vector3() },
+      uSunK: { value: 1 },
+      uPrec: { value: 1 },
+    });
   }
 
   /** Loads the maps of one world. */
   async ready(id: string, r: THREE.WebGLRenderer) {
-    const c = CLOSE[id], fine = this.sharp && ['earth', 'mars', 'moon', 'mercury', 'jupiter', 'saturn'].includes(id);
-    if (!this.relief) this.relief = bakeRelief(r); const get = (f: string, srgb = true) => { let p = this.maps.get(f); if (!p) this.maps.set(f, (p = this.loader.loadAsync(`./textures/${f}`).then(async (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; await gentle.send(t); return t; }))); return p; };
+    const c = CLOSE[id],
+      fine = this.sharp && ['earth', 'mars', 'moon', 'mercury', 'jupiter', 'saturn'].includes(id);
+    if (!this.relief) this.relief = bakeRelief(r);
+    const get = (f: string, srgb = true) => {
+      let p = this.maps.get(f);
+      if (!p)
+        this.maps.set(
+          f,
+          (p = this.loader.loadAsync(`./textures/${f}`).then(async (t) => {
+            if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+            t.wrapS = THREE.RepeatWrapping;
+            t.anisotropy = 4;
+            await gentle.send(t);
+            return t;
+          })),
+        );
+      return p;
+    };
     // Large maps of worlds that are no longer near are let go again.
-    for (const [f, p] of this.maps) if (f.startsWith('hd/') && !f.startsWith(`hd/${id}`)) { this.maps.delete(f); void p.then((t) => t.dispose()); }
-    const map = c.tex ? await get(fine ? `hd/${c.tex}.webp` : `${c.tex}.jpg`) : null, aux = id === 'earth' ? await get(fine ? 'hd/earth_aux.webp' : 'earth_aux.jpg', false) : null, ring = id === 'saturn' ? await get('saturn_ring.png') : null;
-    const m = this.mats[c.look] ?? (this.mats[c.look] = this.material(`#define LOOK ${c.look}\n${SKIM}`)); this.quad.material = m;
+    for (const [f, p] of this.maps)
+      if (f.startsWith('hd/') && !f.startsWith(`hd/${id}`)) {
+        this.maps.delete(f);
+        void p.then((t) => t.dispose());
+      }
+    const map = c.tex ? await get(fine ? `hd/${c.tex}.webp` : `${c.tex}.jpg`) : null,
+      aux = id === 'earth' ? await get(fine ? 'hd/earth_aux.webp' : 'earth_aux.jpg', false) : null,
+      ring = id === 'saturn' ? await get('saturn_ring.png') : null;
+    const m = this.mats[c.look] ?? (this.mats[c.look] = this.material(`#define LOOK ${c.look}\n${SKIM}`));
+    this.quad.material = m;
     await this.warmUp(r);
     return { map, aux, ring };
   }
   /** Shows a world. The sun direction and turn come from the solar system view, so the picture matches. */
   open(id: string, t: { map: THREE.Texture | null; aux: THREE.Texture | null; ring: THREE.Texture | null }) {
-    const c = CLOSE[id], u = this.u; this.id = id; this.c = c; this.quad.material = this.mats[c.look]!;
-    u.tMap.value = t.map; u.uMap.value = t.map ? 1 : 0; u.tAux.value = t.aux; u.tRing.value = t.ring; u.uRingOn.value = t.ring ? 1 : 0; u.tRel.value = this.relief; u.uR.value = c.km; u.uRel.value.set(...c.rough, c.top); u.uScale.value = c.scale; u.uTint.value.set(...c.tint); u.uGain.value = c.gain ?? 1;
-    if (c.air) { u.uRay.value.set(...c.air.ray); u.uMie.value.set(...c.air.mieCol, c.air.mie); u.uG.value = c.air.g; u.uAirH.value = c.air.h; } else { u.uRay.value.set(0, 0, 0); u.uMie.value.set(0, 0, 0, 0); u.uAirH.value = 0; }
-    u.uHost.value.set(0, 0, 0, 0); this.fresh = true; this.done = false; this.t = 0; this.pics.open(id); u.uMerc.value = this.pics.world ? (MAPS[this.pics.world].merc ? 2 : 1) : 0; if (c.look === 2) u.uMerc.value = 0;
+    const c = CLOSE[id],
+      u = this.u;
+    this.id = id;
+    this.c = c;
+    this.quad.material = this.mats[c.look]!;
+    u.tMap.value = t.map;
+    u.uMap.value = t.map ? 1 : 0;
+    u.tAux.value = t.aux;
+    u.tRing.value = t.ring;
+    u.uRingOn.value = t.ring ? 1 : 0;
+    u.tRel.value = this.relief;
+    u.uR.value = c.km;
+    u.uRel.value.set(...c.rough, c.top);
+    u.uScale.value = c.scale;
+    u.uTint.value.set(...c.tint);
+    u.uGain.value = c.gain ?? 1;
+    if (c.air) {
+      u.uRay.value.set(...c.air.ray);
+      u.uMie.value.set(...c.air.mieCol, c.air.mie);
+      u.uG.value = c.air.g;
+      u.uAirH.value = c.air.h;
+    } else {
+      u.uRay.value.set(0, 0, 0);
+      u.uMie.value.set(0, 0, 0, 0);
+      u.uAirH.value = 0;
+    }
+    u.uHost.value.set(0, 0, 0, 0);
+    this.fresh = true;
+    this.done = false;
+    this.t = 0;
+    this.pics.open(id);
+    u.uMerc.value = this.pics.world ? (MAPS[this.pics.world].merc ? 2 : 1) : 0;
+    if (c.look === 2) u.uMerc.value = 0;
   }
   /** Direction of the Sun, and the turn from this frame to the stars. */
-  frame(sun: THREE.Vector3, toWorld: THREE.Quaternion, au: number) { this.spin = 0; this.u.uSun.value.copy(sun).normalize(); this.u.uW.value.setFromMatrix4(M1.makeRotationFromQuaternion(toWorld)); this.u.uSunK.value = clamp(1 / Math.sqrt(au), 0.16, 1.6); }
+  frame(sun: THREE.Vector3, toWorld: THREE.Quaternion, au: number) {
+    this.spin = 0;
+    this.u.uSun.value.copy(sun).normalize();
+    this.u.uW.value.setFromMatrix4(M1.makeRotationFromQuaternion(toWorld));
+    this.u.uSunK.value = clamp(1 / Math.sqrt(au), 0.16, 1.6);
+  }
   /** The planet that a moon goes around, hanging in its sky. `at` in km from the middle of this world. */
-  hostAt(map: THREE.Texture | null, at: THREE.Vector3, km: number, turn: THREE.Quaternion) { this.u.tHost.value = map; this.u.uHost.value.set(at.x, at.y, at.z, map ? km : 0); this.u.uHostM.value.setFromMatrix4(M1.makeRotationFromQuaternion(turn)); }
+  hostAt(map: THREE.Texture | null, at: THREE.Vector3, km: number, turn: THREE.Quaternion) {
+    this.u.tHost.value = map;
+    this.u.uHost.value.set(at.x, at.y, at.z, map ? km : 0);
+    this.u.uHostM.value.setFromMatrix4(M1.makeRotationFromQuaternion(turn));
+  }
 
-  private static dir(lat: number, lon: number, out = new THREE.Vector3()) { const k = Math.cos(lat * RAD); return out.set(k * Math.cos(lon * RAD), Math.sin(lat * RAD), -k * Math.sin(lon * RAD)); }
+  private static dir(lat: number, lon: number, out = new THREE.Vector3()) {
+    const k = Math.cos(lat * RAD);
+    return out.set(k * Math.cos(lon * RAD), Math.sin(lat * RAD), -k * Math.sin(lon * RAD));
+  }
   /** East, up and south at a point, as the ground stage uses them. */
-  private static basis(up: THREE.Vector3, m = new THREE.Matrix4()) { const e = V1.set(0, 1, 0).cross(up); if (e.lengthSq() < 1e-8) e.set(1, 0, 0); e.normalize(); return m.makeBasis(e, up, V2.copy(e).cross(up)); }
+  private static basis(up: THREE.Vector3, m = new THREE.Matrix4()) {
+    const e = V1.set(0, 1, 0).cross(up);
+    if (e.lengthSq() < 1e-8) e.set(1, 0, 0);
+    e.normalize();
+    return m.makeBasis(e, up, V2.copy(e).cross(up));
+  }
 
   /** From wherever the camera is, down to a height above a place, looking along a compass direction. */
-  land(from: Pose, lat: number, lon: number, end: { h: number; yaw: number; pitch: number; fov: number }, secs: number) {
-    this.mode = 'land'; this.a = { pos: from.pos.clone(), q: from.q.clone(), fov: from.fov }; this.t = 0; this.done = false; this.secs = secs; this.dyaw = this.dpitch = 0; Skim.dir(lat, lon, this.site.up); Object.assign(this.site, end); this.pose(0);
+  land(
+    from: Pose,
+    lat: number,
+    lon: number,
+    end: { h: number; yaw: number; pitch: number; fov: number },
+    secs: number,
+  ) {
+    this.mode = 'land';
+    this.a = { pos: from.pos.clone(), q: from.q.clone(), fov: from.fov };
+    this.t = 0;
+    this.done = false;
+    this.secs = secs;
+    this.dyaw = this.dpitch = 0;
+    Skim.dir(lat, lon, this.site.up);
+    Object.assign(this.site, end);
+    this.pose(0);
   }
   /** Straight back up from a place, to look at the whole world. */
-  rise(lat: number, lon: number, from: { h: number; yaw: number; pitch: number; fov: number }, to: Pose, secs: number) { this.land(to, lat, lon, from, secs); this.mode = 'rise'; this.free = null; this.t = 0; this.pose(1); }
+  rise(
+    lat: number,
+    lon: number,
+    from: { h: number; yaw: number; pitch: number; fov: number },
+    to: Pose,
+    secs: number,
+  ) {
+    this.land(to, lat, lon, from, secs);
+    this.mode = 'rise';
+    this.free = null;
+    this.t = 0;
+    this.pose(1);
+  }
   /** From the present view up to another one. */
-  leave(to: Pose, secs: number) { const cam = this.camera, from: Pose = { pos: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov }; this.mode = 'rise'; this.free = { from, to: { pos: to.pos.clone(), q: to.q.clone(), fov: to.fov } }; this.t = 0; this.done = false; this.secs = secs; }
+  leave(to: Pose, secs: number) {
+    const cam = this.camera,
+      from: Pose = { pos: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
+    this.mode = 'rise';
+    this.free = { from, to: { pos: to.pos.clone(), q: to.q.clone(), fov: to.fov } };
+    this.t = 0;
+    this.done = false;
+    this.secs = secs;
+  }
   /** Lets the hours pass on the way down, so that the place is reached at a given local time. */
-  dayAt(lon: number, hour: number) { const s = this.u.uSun.value as THREE.Vector3, now = 12 + (lon - Math.atan2(-s.z, s.x) / RAD) / 15; let d = (hour - now) % 24; if (d > 12) d -= 24; if (d < -12) d += 24; this.spin = -d * 15 * RAD; this.spun = 0; }
-  private spin = 0; private spun = 0;
+  dayAt(lon: number, hour: number) {
+    const s = this.u.uSun.value as THREE.Vector3,
+      now = 12 + (lon - Math.atan2(-s.z, s.x) / RAD) / 15;
+    let d = (hour - now) % 24;
+    if (d > 12) d -= 24;
+    if (d < -12) d += 24;
+    this.spin = -d * 15 * RAD;
+    this.spun = 0;
+  }
+  private spin = 0;
+  private spun = 0;
   private free: { from: Pose; to: Pose } | null = null;
-  fly(lat: number, lon: number, h: number, yaw = 0) { this.mode = 'fly'; Skim.dir(lat, lon, this.up); const m = Skim.basis(this.up); this.fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)).applyMatrix4(m).normalize(); this.h = this.hGoal = h; this.pitch = this.lookP = this.horizon() * 0.8; this.cruise = 0.4; this.u.uEnd.value = 0; this.done = false; }
+  fly(lat: number, lon: number, h: number, yaw = 0) {
+    this.mode = 'fly';
+    Skim.dir(lat, lon, this.up);
+    const m = Skim.basis(this.up);
+    this.fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)).applyMatrix4(m).normalize();
+    this.h = this.hGoal = h;
+    this.pitch = this.lookP = this.horizon() * 0.8;
+    this.cruise = 0.4;
+    this.u.uEnd.value = 0;
+    this.done = false;
+  }
   /** Carries on by hand from the present view. */
-  takeOver() { const cam = this.camera; this.up.copy(cam.position).normalize(); this.h = cam.position.length() - this.c.km; this.hGoal = clamp(this.h, this.c.min, this.c.km * 0.5); this.fwd.set(0, 0, -1).applyQuaternion(cam.quaternion).addScaledVector(this.up, -V1.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(this.up)).normalize(); this.lookP = this.pitch = Math.asin(clamp(V1.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(this.up), -1, 1)); this.mode = 'fly'; }
+  takeOver() {
+    const cam = this.camera;
+    this.up.copy(cam.position).normalize();
+    this.h = cam.position.length() - this.c.km;
+    this.hGoal = clamp(this.h, this.c.min, this.c.km * 0.5);
+    this.fwd
+      .set(0, 0, -1)
+      .applyQuaternion(cam.quaternion)
+      .addScaledVector(this.up, -V1.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(this.up))
+      .normalize();
+    this.lookP = this.pitch = Math.asin(
+      clamp(V1.set(0, 0, -1).applyQuaternion(cam.quaternion).dot(this.up), -1, 1),
+    );
+    this.mode = 'fly';
+  }
   /** Angle of the horizon below level. */
-  horizon(h = this.h) { return -Math.acos(clamp(this.c.km / (this.c.km + Math.max(h, 0.001)), 0, 1)); }
-  get lat() { return Math.asin(clamp(this.camera.position.y / this.camera.position.length(), -1, 1)) / RAD; }
-  get lon() { return Math.atan2(-this.camera.position.z, this.camera.position.x) / RAD; }
+  horizon(h = this.h) {
+    return -Math.acos(clamp(this.c.km / (this.c.km + Math.max(h, 0.001)), 0, 1));
+  }
+  get lat() {
+    return Math.asin(clamp(this.camera.position.y / this.camera.position.length(), -1, 1)) / RAD;
+  }
+  get lon() {
+    return Math.atan2(-this.camera.position.z, this.camera.position.x) / RAD;
+  }
   /** Width of ground in view, for the scale ruler. */
-  get scale() { return Math.log10(Math.max(1, 2 * Math.min(Math.sqrt(2 * this.c.km * this.h + this.h * this.h), this.c.km) * 1000)); }
+  get scale() {
+    return Math.log10(
+      Math.max(1, 2 * Math.min(Math.sqrt(2 * this.c.km * this.h + this.h * this.h), this.c.km) * 1000),
+    );
+  }
 
   private pose(k: number) {
-    if (this.free && this.mode === 'rise') { const { from: f, to: g } = this.free, R = this.c.km, x = 1 - k, e = x * x * (3 - 2 * x), cam = this.camera, h = Math.exp(lerp(Math.log(Math.max(f.pos.length() - R, 1)), Math.log(g.pos.length() - R), e)); cam.position.copy(V5.copy(f.pos).normalize().lerp(V4.copy(g.pos).normalize(), e).normalize()).multiplyScalar(R + h); this.h = h; cam.quaternion.copy(f.q).slerp(g.q, smoothstep(x, 0.05, 0.9)); cam.fov = lerp(f.fov, g.fov, e); cam.updateProjectionMatrix(); return; }
-    const s = this.site, R = this.c.km, cam = this.camera, a = this.a, h0 = Math.max(a.pos.length() - R, 1);
+    if (this.free && this.mode === 'rise') {
+      const { from: f, to: g } = this.free,
+        R = this.c.km,
+        x = 1 - k,
+        e = x * x * (3 - 2 * x),
+        cam = this.camera,
+        h = Math.exp(lerp(Math.log(Math.max(f.pos.length() - R, 1)), Math.log(g.pos.length() - R), e));
+      cam.position
+        .copy(V5.copy(f.pos).normalize().lerp(V4.copy(g.pos).normalize(), e).normalize())
+        .multiplyScalar(R + h);
+      this.h = h;
+      cam.quaternion.copy(f.q).slerp(g.q, smoothstep(x, 0.05, 0.9));
+      cam.fov = lerp(f.fov, g.fov, e);
+      cam.updateProjectionMatrix();
+      return;
+    }
+    const s = this.site,
+      R = this.c.km,
+      cam = this.camera,
+      a = this.a,
+      h0 = Math.max(a.pos.length() - R, 1);
     // Height falls by a constant share each second, slower at both ends.
-    const e = k * k * k * (k * (k * 6 - 15) + 10), kh = lerp(k, e, 0.72), h = Math.exp(lerp(Math.log(h0), Math.log(s.h), kh));
-    const m = Skim.basis(s.up, M2), back = V3.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).applyMatrix4(m); // behind the place, along the way we look
-    const off = ((h - s.h) * 0.55) / R, ang = Math.min(off, 0.5), goal = V4.copy(s.up).multiplyScalar(Math.cos(ang)).addScaledVector(back, Math.sin(ang)).normalize();
-    const w = smoothstep(k, 0, 0.55), dir = V5.copy(a.pos).normalize().lerp(goal, w).normalize(); { const L = this.hills; if (L.on) { const g = L.at(Math.asin(dir.y), Math.atan2(-dir.z, dir.x)), want = Math.max(0, g + Math.min(1.2, s.h * 0.6) - h); this.held += (want - this.held) * 0.12; } } const h2 = h + this.held; cam.position.copy(dir).multiplyScalar(R + h2); this.h = h2;
+    const e = k * k * k * (k * (k * 6 - 15) + 10),
+      kh = lerp(k, e, 0.72),
+      h = Math.exp(lerp(Math.log(h0), Math.log(s.h), kh));
+    const m = Skim.basis(s.up, M2),
+      back = V3.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).applyMatrix4(m); // behind the place, along the way we look
+    const off = ((h - s.h) * 0.55) / R,
+      ang = Math.min(off, 0.5),
+      goal = V4.copy(s.up).multiplyScalar(Math.cos(ang)).addScaledVector(back, Math.sin(ang)).normalize();
+    const w = smoothstep(k, 0, 0.55),
+      dir = V5.copy(a.pos).normalize().lerp(goal, w).normalize();
+    {
+      const L = this.hills;
+      if (L.on) {
+        const g = L.at(Math.asin(dir.y), Math.atan2(-dir.z, dir.x)),
+          want = Math.max(0, g + Math.min(1.2, s.h * 0.6) - h);
+        this.held += (want - this.held) * 0.12;
+      }
+    }
+    const h2 = h + this.held;
+    cam.position.copy(dir).multiplyScalar(R + h2);
+    this.h = h2;
     // Look at the place at first, then level out.
-    const mm = Skim.basis(dir, M3), level = Q1.setFromEuler(E1.set(lerp(-1.18, s.pitch, smoothstep(k, 0.35, 0.96)), s.yaw, 0, 'YXZ')).premultiply(Q2.setFromRotationMatrix(mm));
-    cam.quaternion.copy(a.q).slerp(level, smoothstep(k, 0.02, 0.5)); cam.quaternion.multiply(Q2.setFromEuler(E1.set(this.dpitch, this.dyaw, 0, 'YXZ'))); cam.fov = lerp(a.fov, s.fov, smoothstep(k, 0, 0.6)); cam.updateProjectionMatrix();
+    const mm = Skim.basis(dir, M3),
+      level = Q1.setFromEuler(
+        E1.set(lerp(-1.18, s.pitch, smoothstep(k, 0.35, 0.96)), s.yaw, 0, 'YXZ'),
+      ).premultiply(Q2.setFromRotationMatrix(mm));
+    cam.quaternion.copy(a.q).slerp(level, smoothstep(k, 0.02, 0.5));
+    cam.quaternion.multiply(Q2.setFromEuler(E1.set(this.dpitch, this.dyaw, 0, 'YXZ')));
+    cam.fov = lerp(a.fov, s.fov, smoothstep(k, 0, 0.6));
+    cam.updateProjectionMatrix();
   }
 
-  drag(dx: number, dy: number) { this.look(-dx * 0.003, -dy * 0.003); }
-  look(y: number, p: number) { if (this.mode === 'fly') { this.fwd.applyAxisAngle(this.up, y); this.lookP = clamp(this.lookP + p, -1.5, 1.2); } else { this.dyaw = clamp(this.dyaw + y, -1.2, 1.2); this.dpitch = clamp(this.dpitch + p, -0.8, 0.8); } }
-  wheel(d: number) { if (this.mode === 'fly') this.hGoal = clamp(this.hGoal * Math.exp(d * 0.0011), this.c.min, this.c.km * 0.6); }
+  drag(dx: number, dy: number) {
+    this.look(-dx * 0.003, -dy * 0.003);
+  }
+  look(y: number, p: number) {
+    if (this.mode === 'fly') {
+      this.fwd.applyAxisAngle(this.up, y);
+      this.lookP = clamp(this.lookP + p, -1.5, 1.2);
+    } else {
+      this.dyaw = clamp(this.dyaw + y, -1.2, 1.2);
+      this.dpitch = clamp(this.dpitch + p, -0.8, 0.8);
+    }
+  }
+  wheel(d: number) {
+    if (this.mode === 'fly')
+      this.hGoal = clamp(this.hGoal * Math.exp(d * 0.0011), this.c.min, this.c.km * 0.6);
+  }
 
   update(dt: number, time: number) {
-    const cam = this.camera, u = this.u, R = this.c.km;
+    const cam = this.camera,
+      u = this.u,
+      R = this.c.km;
     if (this.mode === 'fly') {
-      const k = this.keys, has = (...c: string[]) => (c.some((x) => k.has(x)) ? 1 : 0), f = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.stick.y, side = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + this.stick.x, climb = has('KeyE', 'Space') - has('KeyQ', 'KeyC'), fast = has('ShiftLeft', 'ShiftRight') ? 3.2 : 1;
-      if (climb) this.hGoal = clamp(this.hGoal * Math.exp(climb * dt * 1.1), this.c.min, R * 0.6); this.h = Math.exp(lerp(Math.log(this.h), Math.log(this.hGoal), 1 - Math.exp(-dt * 1.6)));
-      this.cruise += ((f || 0.28) * fast - this.cruise) * (1 - Math.exp(-dt * 1.4)); this.turnV += (-side * 0.55 - this.turnV) * (1 - Math.exp(-dt * 2.2)); this.fwd.applyAxisAngle(this.up, this.turnV * dt);
-      const v = this.cruise * (this.h * 0.42 + 0.4); this.speed = v; const a = (v * dt) / (R + this.h), axis = V1.crossVectors(this.up, this.fwd).normalize(); this.up.applyAxisAngle(axis, a).normalize(); this.fwd.applyAxisAngle(axis, a); this.fwd.addScaledVector(this.up, -this.fwd.dot(this.up)).normalize();
-      this.pitch += (this.lookP - this.pitch) * (1 - Math.exp(-dt * 12)); this.roll += (this.turnV * 0.42 - this.roll) * (1 - Math.exp(-dt * 3));
-      cam.position.copy(this.up).multiplyScalar(R + this.h); M2.makeBasis(V1.crossVectors(this.fwd, this.up).normalize(), this.up, V2.copy(this.fwd).negate()); cam.quaternion.setFromRotationMatrix(M2).multiply(Q2.setFromEuler(E1.set(this.pitch, 0, this.roll, 'YXZ'))); if (Math.abs(cam.fov - 62) > 0.05) { cam.fov += (62 - cam.fov) * (1 - Math.exp(-dt * 2)); cam.updateProjectionMatrix(); }
+      const k = this.keys,
+        has = (...c: string[]) => (c.some((x) => k.has(x)) ? 1 : 0),
+        f = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.stick.y,
+        side = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + this.stick.x,
+        climb = has('KeyE', 'Space') - has('KeyQ', 'KeyC'),
+        fast = has('ShiftLeft', 'ShiftRight') ? 3.2 : 1;
+      if (climb) this.hGoal = clamp(this.hGoal * Math.exp(climb * dt * 1.1), this.c.min, R * 0.6);
+      this.h = Math.exp(lerp(Math.log(this.h), Math.log(this.hGoal), 1 - Math.exp(-dt * 1.6)));
+      this.cruise += ((f || 0.28) * fast - this.cruise) * (1 - Math.exp(-dt * 1.4));
+      this.turnV += (-side * 0.55 - this.turnV) * (1 - Math.exp(-dt * 2.2));
+      this.fwd.applyAxisAngle(this.up, this.turnV * dt);
+      const v = this.cruise * (this.h * 0.42 + 0.4);
+      this.speed = v;
+      const a = (v * dt) / (R + this.h),
+        axis = V1.crossVectors(this.up, this.fwd).normalize();
+      this.up.applyAxisAngle(axis, a).normalize();
+      this.fwd.applyAxisAngle(axis, a);
+      this.fwd.addScaledVector(this.up, -this.fwd.dot(this.up)).normalize();
+      this.pitch += (this.lookP - this.pitch) * (1 - Math.exp(-dt * 12));
+      this.roll += (this.turnV * 0.42 - this.roll) * (1 - Math.exp(-dt * 3));
+      cam.position.copy(this.up).multiplyScalar(R + this.h);
+      M2.makeBasis(V1.crossVectors(this.fwd, this.up).normalize(), this.up, V2.copy(this.fwd).negate());
+      cam.quaternion
+        .setFromRotationMatrix(M2)
+        .multiply(Q2.setFromEuler(E1.set(this.pitch, 0, this.roll, 'YXZ')));
+      if (Math.abs(cam.fov - 62) > 0.05) {
+        cam.fov += (62 - cam.fov) * (1 - Math.exp(-dt * 2));
+        cam.updateProjectionMatrix();
+      }
     } else {
-      this.t = Math.min(1, this.t + dt / this.secs); this.pose(this.mode === 'land' ? this.t : 1 - this.t); if (this.t >= 1 && !this.done) { this.done = true; this.onDone(); }
-      if (this.spin && this.mode === 'land') { const a = this.spin * smoothstep(this.t, 0.04, 0.6); (u.uSun.value as THREE.Vector3).applyAxisAngle(Y, a - this.spun); this.spun = a; if (this.t > 0.6) this.spin = 0; }
+      this.t = Math.min(1, this.t + dt / this.secs);
+      this.pose(this.mode === 'land' ? this.t : 1 - this.t);
+      if (this.t >= 1 && !this.done) {
+        this.done = true;
+        this.onDone();
+      }
+      if (this.spin && this.mode === 'land') {
+        const a = this.spin * smoothstep(this.t, 0.04, 0.6);
+        (u.uSun.value as THREE.Vector3).applyAxisAngle(Y, a - this.spun);
+        this.spun = a;
+        if (this.t > 0.6) this.spin = 0;
+      }
       u.uEnd.value = (1 - smoothstep(this.h, this.site.h * 1.3, this.site.h * 14)) * (this.ending ? 1 : 0);
     }
-    this.hills.update(dt); this.real(dt); this.fly2(dt, time);
-    this.aim(dt, time); u.uPos.value.copy(cam.position); u.uH.value = this.h; u.uMarch.value = this.rich ? (this.fine ? 2 : 1) : 0; u.uPxA.value = (2 * u.uTan.value.y) / Math.max(1, this.rt.height);
+    this.hills.update(dt);
+    this.real(dt);
+    this.fly2(dt, time);
+    this.aim(dt, time);
+    u.uPos.value.copy(cam.position);
+    u.uH.value = this.h;
+    u.uMarch.value = this.rich ? (this.fine ? 2 : 1) : 0;
+    u.uPxA.value = (2 * u.uTan.value.y) / Math.max(1, this.rt.height);
   }
   /** Asks for true pictures of the ground that is in view. */
-  private real(dt: number) { const p = this.pics; if (!this.u.uMerc.value || !p.world) return; const w = p.world as MapWorld, h = Math.max(this.h, 1), v = V1.set(0, 0, -1).applyQuaternion(this.camera.quaternion), g = V2.copy(this.camera.position).addScaledVector(v, clamp(h / Math.max(0.35, -v.dot(V3.copy(this.camera.position).normalize())), 0, this.c.km * 0.5)).normalize(); if (this.mode === 'land') g.lerp(this.site.up, smoothstep(this.t, 0.3, 0.7)).normalize(); p.aim(Math.asin(g.y), Math.atan2(-g.z, g.x), Math.log2((40030 * (this.c.km / 6371)) / (256 * h * 0.0016)) - (MAPS[w].merc ? 0 : 1)); p.update(dt); }
+  private real(dt: number) {
+    const p = this.pics;
+    if (!this.u.uMerc.value || !p.world) return;
+    const w = p.world as MapWorld,
+      h = Math.max(this.h, 1),
+      v = V1.set(0, 0, -1).applyQuaternion(this.camera.quaternion),
+      g = V2.copy(this.camera.position)
+        .addScaledVector(
+          v,
+          clamp(h / Math.max(0.35, -v.dot(V3.copy(this.camera.position).normalize())), 0, this.c.km * 0.5),
+        )
+        .normalize();
+    if (this.mode === 'land') g.lerp(this.site.up, smoothstep(this.t, 0.3, 0.7)).normalize();
+    p.aim(
+      Math.asin(g.y),
+      Math.atan2(-g.z, g.x),
+      Math.log2((40030 * (this.c.km / 6371)) / (256 * h * 0.0016)) - (MAPS[w].merc ? 0 : 1),
+    );
+    p.update(dt);
+  }
   /** The ship on its way to the air. */
-  private fly2(dt: number, time: number) { this.near = this.overlay = null; const r = this.ride; if (!r || this.mode !== 'land' || !this.steer2) return; const m = Skim.basis(F1.copy(this.camera.position).normalize(), M2), q = QF.setFromRotationMatrix(m).invert(), sun = F2.copy(this.u.uSun.value as THREE.Vector3); const cam = CAM; cam.fov = this.camera.fov; cam.aspect = this.camera.aspect; cam.quaternion.copy(q).multiply(this.camera.quaternion); E1.setFromQuaternion(cam.quaternion, 'YXZ'); cam.quaternion.setFromEuler(E1.set(E1.x, E1.y - this.site.yaw, E1.z, 'YXZ')); cam.updateMatrixWorld(); sun.applyQuaternion(q).applyAxisAngle(Y, -this.site.yaw); const enter = smoothstep(this.t, 0.30, 0.62); if (enter <= 0 && !r.inside) return; const air = this.c.air; r.update(dt, time, { cam, sun, sunK: 4.6, sky: (air ? C1.setRGB(...air.ray).multiplyScalar(14) : C1.setRGB(0.01, 0.01, 0.01)), ground: C2.setRGB(...this.c.tint).multiplyScalar(0.5), heat: 0, burn: this.c.look === 0 && !air ? smoothstep(this.t, 0.72, 0.86) : 0, k: 0, enter, yaw: 0, view: null, exposure: this.exposure, scene: `s${this.id}`, height: this.h, speed: Math.min(28000, 7000 + this.h * 9), note: 'On the way down', near: `Above ${this.id === 'moon' ? 'the Moon' : this.id[0].toUpperCase() + this.id.slice(1)}`, bar: 0, space: true }); this.near = r.near; this.overlay = r.overlay; }
+  private fly2(dt: number, time: number) {
+    this.near = this.overlay = null;
+    const r = this.ride;
+    if (!r || this.mode !== 'land' || !this.steer2) return;
+    const m = Skim.basis(F1.copy(this.camera.position).normalize(), M2),
+      q = QF.setFromRotationMatrix(m).invert(),
+      sun = F2.copy(this.u.uSun.value as THREE.Vector3);
+    const cam = CAM;
+    cam.fov = this.camera.fov;
+    cam.aspect = this.camera.aspect;
+    cam.quaternion.copy(q).multiply(this.camera.quaternion);
+    E1.setFromQuaternion(cam.quaternion, 'YXZ');
+    cam.quaternion.setFromEuler(E1.set(E1.x, E1.y - this.site.yaw, E1.z, 'YXZ'));
+    cam.updateMatrixWorld();
+    sun.applyQuaternion(q).applyAxisAngle(Y, -this.site.yaw);
+    const enter = smoothstep(this.t, 0.3, 0.62);
+    if (enter <= 0 && !r.inside) return;
+    const air = this.c.air;
+    r.update(dt, time, {
+      cam,
+      sun,
+      sunK: 4.6,
+      sky: air ? C1.setRGB(...air.ray).multiplyScalar(14) : C1.setRGB(0.01, 0.01, 0.01),
+      ground: C2.setRGB(...this.c.tint).multiplyScalar(0.5),
+      heat: 0,
+      burn: this.c.look === 0 && !air ? smoothstep(this.t, 0.72, 0.86) : 0,
+      k: 0,
+      enter,
+      yaw: 0,
+      view: null,
+      exposure: this.exposure,
+      scene: `s${this.id}`,
+      height: this.h,
+      speed: Math.min(28000, 7000 + this.h * 9),
+      note: 'On the way down',
+      near: `Above ${this.id === 'moon' ? 'the Moon' : this.id[0].toUpperCase() + this.id.slice(1)}`,
+      bar: 0,
+      space: true,
+    });
+    this.near = r.near;
+    this.overlay = r.overlay;
+  }
   /** Off for flights that end in flying by hand. */
   steer2 = true;
   /** The colour of the ground at the place we are about to reach, so that the two pictures meet. */
-  private ending = false; meet(c: [number, number, number] | null) { this.ending = !!c; if (c) this.u.uEndC.value.set(...c); else this.u.uEnd.value = 0; }
+  private ending = false;
+  meet(c: [number, number, number] | null) {
+    this.ending = !!c;
+    if (c) this.u.uEndC.value.set(...c);
+    else this.u.uEnd.value = 0;
+  }
 }
-const F1 = new THREE.Vector3(), F2 = new THREE.Vector3(), QF = new THREE.Quaternion(), CAM = new THREE.PerspectiveCamera(), C1 = new THREE.Color(), C2 = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), V5 = new THREE.Vector3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E1 = new THREE.Euler();
+const F1 = new THREE.Vector3(),
+  F2 = new THREE.Vector3(),
+  QF = new THREE.Quaternion(),
+  CAM = new THREE.PerspectiveCamera(),
+  C1 = new THREE.Color(),
+  C2 = new THREE.Color(),
+  Y = new THREE.Vector3(0, 1, 0),
+  V1 = new THREE.Vector3(),
+  V2 = new THREE.Vector3(),
+  V3 = new THREE.Vector3(),
+  V4 = new THREE.Vector3(),
+  V5 = new THREE.Vector3(),
+  M1 = new THREE.Matrix4(),
+  M2 = new THREE.Matrix4(),
+  M3 = new THREE.Matrix4(),
+  Q1 = new THREE.Quaternion(),
+  Q2 = new THREE.Quaternion(),
+  E1 = new THREE.Euler();
 
 /** A repeating sheet of ground shapes: craters, mountain ridges, rolling hills and fine grain. */
 function bakeRelief(r: THREE.WebGLRenderer) {
-  const S = 1024, rt = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
-  const m = new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, depthTest: false, depthWrite: false, fragmentShader: `varying vec2 vUv;
+  const S = 1024,
+    rt = new THREE.WebGLRenderTarget(S, S, {
+      type: THREE.HalfFloatType,
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+    });
+  const m = new THREE.ShaderMaterial({
+    vertexShader: QUAD_VERT,
+    depthTest: false,
+    depthWrite: false,
+    fragmentShader: `varying vec2 vUv;
     vec3 h(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)+n*.0137); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
     float pn(vec2 p,float n){ vec2 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.); float s=0.; for(int k=0;k<4;k++){ vec2 o=vec2(k&1,k>>1); float a=h(i+o,n).x*6.2832; s+=dot(vec2(cos(a),sin(a)),f-o)*mix(1.-u.x,u.x,o.x)*mix(1.-u.y,u.y,o.y); } return s*1.5; }
     float fb(vec2 p,float n){ float s=0.,a=.5; for(int i=0;i<6;i++){ s+=a*pn(p*n,n); a*=.5; n*=2.; } return s; }
     float rid(vec2 p,float n){ float s=0.,a=.5,w=1.; for(int i=0;i<7;i++){ float r=1.-abs(pn(p*n,n))*1.25; r*=r*w; w=clamp(r*1.7,0.,1.); s+=a*r; a*=.52; n*=2.; } return s; }
     float cr(vec2 p,float n,float keep){ p*=n; vec2 i=floor(p); float s=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 c=i+vec2(x,y); vec3 k=h(c,n); if(k.z>keep) continue; float r=.14+.34*k.z/keep*k.z/keep; vec2 v=c+.3+.4*k.xy-p; float d=length(v)/r; d*=1.+.05*sin(atan(v.y,v.x)*7.+k.x*40.); if(d<2.) s+=r*(d<1.?mix(-.55,.30,pow(d,2.6)):.30*exp(-(d-1.)*3.6)-.0)*(1.-smoothstep(1.4,2.,d)); if(r>.3&&d<.22) s+=r*.35*(1.-d/.22); } return s; }
     void main(){ vec2 u=vUv; float w=.012*pn(u*5.,5.); vec2 q=u+w; float c=cr(q,3.,.8)*1.+cr(q+.37,7.,.75)*.46+cr(q+.11,16.,.7)*.21+cr(q+.7,37.,.7)*.095+cr(q+.2,83.,.6)*.045;
-      gl_FragColor=vec4(c,rid(u+.02*pn(u*7.,7.),4.),fb(u,5.),fb(u+.5,23.)); }` });
-  const q = new FullScreenQuad(m); r.setRenderTarget(rt); q.render(r); r.setRenderTarget(null); rt.texture.anisotropy = 4; m.dispose(); return rt.texture;
+      gl_FragColor=vec4(c,rid(u+.02*pn(u*7.,7.),4.),fb(u,5.),fb(u+.5,23.)); }`,
+  });
+  const q = new FullScreenQuad(m);
+  r.setRenderTarget(rt);
+  q.render(r);
+  r.setRenderTarget(null);
+  rt.texture.anisotropy = 4;
+  m.dispose();
+  return rt.texture;
 }
 
 const SKIM = /* glsl */ `

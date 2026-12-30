@@ -1,430 +1,1745 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
-<title>Cosmeander</title>
-<meta name="description" content="Travel from the edge of the universe to neutron stars, nebulae, moons and comets, and walk from the pyramids to the plains of Pluto. Fly a rocket from its cockpit to thousands of real star systems, float through the space station, and fall into a black hole.">
-<meta name="theme-color" content="#050406">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-</head>
-<body data-stage="cosmos" data-intro="1">
-<canvas id="view" tabindex="0" aria-label="3D view. Drag to look around, scroll to zoom."></canvas>
-<div id="labels" aria-hidden="true"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content"
+    />
+    <title>Cosmeander</title>
+    <meta
+      name="description"
+      content="Travel from the edge of the universe to neutron stars, nebulae, moons and comets, and walk from the pyramids to the plains of Pluto. Fly a rocket from its cockpit to thousands of real star systems, float through the space station, and fall into a black hole."
+    />
+    <meta name="theme-color" content="#050406" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body data-stage="cosmos" data-intro="1">
+    <canvas id="view" tabindex="0" aria-label="3D view. Drag to look around, scroll to zoom."></canvas>
+    <div id="labels" aria-hidden="true"></div>
 
-<header>
-  <div class="brand"><button id="sideBtn" class="pill" data-i="more" aria-expanded="false" aria-controls="side">Menu</button><span class="mark"><img src="./icon.svg" alt="" width="24" height="24">Cosmeander<small class="beta">Beta</small></span><button id="wayBack" class="pill" data-i="back" hidden title="Back to where you were ( Backspace )"><span>Back to <b></b></span></button><nav id="trail" aria-label="Where you are"></nav></div>
-  <nav aria-label="Main">
-    <button id="find" class="pill" data-i="search" title="Everything you can see and do ( / )">Explore</button>
-    <button id="helpBtn" class="round" data-i="help" data-pop="popHelp" aria-label="Help: keys and tutorial" aria-expanded="false" title="Keys for this place, and the tutorial"></button>
-    <button id="mute" class="round" data-i="sound" aria-label="Sound" aria-pressed="true" title="Sound on or off ( N )"></button>
-    <button id="lookBtn" class="round" data-i="brush" data-pop="popStyle" aria-label="Picture style" aria-expanded="false" title="Picture style: real, anime, painting, sketch ( G )"></button>
-    <button id="moreBtn" class="round" data-i="gfx" data-pop="more" aria-label="Settings" aria-expanded="false" title="Settings"></button>
-  </nav>
-  <div id="more" class="pop" hidden>
-    <p class="cap">Live</p>
-    <button id="toWatch" data-i="live">Live Earth from satellites</button>
-    <button id="liveBtn" data-i="sat">Live numbers from space</button>
-    <p class="cap">Options</p>
-    <button id="real" class="solar-only" data-i="scale" data-keep aria-pressed="false">True sizes and distances</button>
-    <button id="drift" class="solar-only" data-i="orbit" data-keep aria-pressed="true">Slowly turning view</button>
-    <button id="motion" class="solar-only" data-i="motion" aria-pressed="false">How the Sun travels</button>
-    <button id="sound" data-i="sound" data-keep aria-pressed="true">Sound</button>
-    <button id="hum" data-i="wind" data-keep aria-pressed="true" title="A low hum while you are in space. Real space is silent.">Hum in space</button>
-    <button id="surr" data-i="sound" data-keep aria-pressed="true">3D sound, best with headphones</button>
-    <button id="tell" data-i="book" data-keep aria-pressed="true" title="Short facts while you look around in space, and stories at the places you visit">Texts about space and places</button>
-    <button data-autoland data-i="rocket" data-keep aria-pressed="true" title="When the rocket comes very close to a world where you can stand, it lands after a short countdown">Rocket lands by itself</button>
-    <button id="graphics" data-i="gfx" title="Picture quality and looks">Graphics</button>
-    <button id="styleBtn" data-i="brush" data-pop="popStyle" aria-expanded="false">Picture style</button>
-    <button id="full" data-i="scale" data-keep aria-pressed="false" hidden>Full screen</button>
-    <button id="vrBtn" data-i="helmet" aria-pressed="false">VR headset</button>
-    <button id="photo" data-i="camera" title="P">Save a picture</button>
-    <button id="link" data-i="link">Copy a link to this place</button>
-    <button id="srcBtn" data-i="info" data-pop="popSrc" aria-expanded="false">Reference and facts</button>
-    <button id="about" data-i="book">What is real here</button>
-    <button id="aboutBtn" data-i="info">About Cosmeander</button>
-    <button id="feedback" data-i="globe" hidden>Send feedback</button>
-  </div>
-  <div id="popHelp" class="pop" hidden><div id="helpBody"></div><button id="helpTour" data-i="help">Start the tutorial</button></div>
-  <div id="popSrc" class="pop" hidden><h2>Reference and facts</h2><p class="soft" id="srcFor"></p><div id="srcList"></div><button id="srcAll" data-i="book">Everything about sources</button></div>
-  <div id="popStyle" class="pop" hidden><h2>Picture style</h2><div id="styles"></div><p class="soft">Works everywhere, on the ground and in space. Press G for the next one.</p></div>
-</header>
+    <header>
+      <div class="brand">
+        <button id="sideBtn" class="pill" data-i="more" aria-expanded="false" aria-controls="side">
+          Menu</button
+        ><span class="mark"
+          ><img src="./icon.svg" alt="" width="24" height="24" />Cosmeander<small class="beta"
+            >Beta</small
+          ></span
+        ><button id="wayBack" class="pill" data-i="back" hidden title="Back to where you were ( Backspace )">
+          <span>Back to <b></b></span>
+        </button>
+        <nav id="trail" aria-label="Where you are"></nav>
+      </div>
+      <nav aria-label="Main">
+        <button id="find" class="pill" data-i="search" title="Everything you can see and do ( / )">
+          Explore
+        </button>
+        <button
+          id="helpBtn"
+          class="round"
+          data-i="help"
+          data-pop="popHelp"
+          aria-label="Help: keys and tutorial"
+          aria-expanded="false"
+          title="Keys for this place, and the tutorial"
+        ></button>
+        <button
+          id="mute"
+          class="round"
+          data-i="sound"
+          aria-label="Sound"
+          aria-pressed="true"
+          title="Sound on or off ( N )"
+        ></button>
+        <button
+          id="lookBtn"
+          class="round"
+          data-i="brush"
+          data-pop="popStyle"
+          aria-label="Picture style"
+          aria-expanded="false"
+          title="Picture style: real, anime, painting, sketch ( G )"
+        ></button>
+        <button
+          id="moreBtn"
+          class="round"
+          data-i="gfx"
+          data-pop="more"
+          aria-label="Settings"
+          aria-expanded="false"
+          title="Settings"
+        ></button>
+      </nav>
+      <div id="more" class="pop" hidden>
+        <p class="cap">Live</p>
+        <button id="toWatch" data-i="live">Live Earth from satellites</button>
+        <button id="liveBtn" data-i="sat">Live numbers from space</button>
+        <p class="cap">Options</p>
+        <button id="real" class="solar-only" data-i="scale" data-keep aria-pressed="false">
+          True sizes and distances
+        </button>
+        <button id="drift" class="solar-only" data-i="orbit" data-keep aria-pressed="true">
+          Slowly turning view
+        </button>
+        <button id="motion" class="solar-only" data-i="motion" aria-pressed="false">
+          How the Sun travels
+        </button>
+        <button id="sound" data-i="sound" data-keep aria-pressed="true">Sound</button>
+        <button
+          id="hum"
+          data-i="wind"
+          data-keep
+          aria-pressed="true"
+          title="A low hum while you are in space. Real space is silent."
+        >
+          Hum in space
+        </button>
+        <button id="surr" data-i="sound" data-keep aria-pressed="true">3D sound, best with headphones</button>
+        <button
+          id="tell"
+          data-i="book"
+          data-keep
+          aria-pressed="true"
+          title="Short facts while you look around in space, and stories at the places you visit"
+        >
+          Texts about space and places
+        </button>
+        <button
+          data-autoland
+          data-i="rocket"
+          data-keep
+          aria-pressed="true"
+          title="When the rocket comes very close to a world where you can stand, it lands after a short countdown"
+        >
+          Rocket lands by itself
+        </button>
+        <button id="graphics" data-i="gfx" title="Picture quality and looks">Graphics</button>
+        <button id="styleBtn" data-i="brush" data-pop="popStyle" aria-expanded="false">Picture style</button>
+        <button id="full" data-i="scale" data-keep aria-pressed="false" hidden>Full screen</button>
+        <button id="vrBtn" data-i="helmet" aria-pressed="false">VR headset</button>
+        <button id="photo" data-i="camera" title="P">Save a picture</button>
+        <button id="link" data-i="link">Copy a link to this place</button>
+        <button id="srcBtn" data-i="info" data-pop="popSrc" aria-expanded="false">Reference and facts</button>
+        <button id="about" data-i="book">What is real here</button>
+        <button id="aboutBtn" data-i="info">About Cosmeander</button>
+        <button id="feedback" data-i="globe" hidden>Send feedback</button>
+      </div>
+      <div id="popHelp" class="pop" hidden>
+        <div id="helpBody"></div>
+        <button id="helpTour" data-i="help">Start the tutorial</button>
+      </div>
+      <div id="popSrc" class="pop" hidden>
+        <h2>Reference and facts</h2>
+        <p class="soft" id="srcFor"></p>
+        <div id="srcList"></div>
+        <button id="srcAll" data-i="book">Everything about sources</button>
+      </div>
+      <div id="popStyle" class="pop" hidden>
+        <h2>Picture style</h2>
+        <div id="styles"></div>
+        <p class="soft">Works everywhere, on the ground and in space. Press G for the next one.</p>
+      </div>
+    </header>
 
-<nav id="side" aria-label="Places and things to do"></nav>
+    <nav id="side" aria-label="Places and things to do"></nav>
 
-<aside id="ruler" aria-label="Scale of the view">
-  <div class="rail"></div><div class="needle"><output id="width"></output><small>across this view</small></div>
-</aside>
+    <aside id="ruler" aria-label="Scale of the view">
+      <div class="rail"></div>
+      <div class="needle"><output id="width"></output><small>across this view</small></div>
+    </aside>
 
-<section id="intro">
-  <h1>From the edge of everything to you</h1>
-  <p>One minute, from the whole universe down to you. Best with sound. Or scroll to steer the journey yourself.</p>
-  <div class="row"><button id="begin" class="primary" disabled>Begin</button><button id="open">Explore everything</button><button id="skip">Skip to the solar system</button></div>
-</section>
+    <section id="intro">
+      <h1>From the edge of everything to you</h1>
+      <p>
+        One minute, from the whole universe down to you. Best with sound. Or scroll to steer the journey
+        yourself.
+      </p>
+      <div class="row">
+        <button id="begin" class="primary" disabled>Begin</button><button id="open">Explore everything</button
+        ><button id="skip">Skip to the solar system</button>
+      </div>
+    </section>
 
-<p id="caption" role="status"></p>
-<p id="told" aria-live="polite"></p>
-<p id="skipFilm">Click anywhere to skip</p>
+    <p id="caption" role="status"></p>
+    <p id="told" aria-live="polite"></p>
+    <p id="skipFilm">Click anywhere to skip</p>
 
-<aside id="live" aria-label="Live data" hidden><div class="head"><h2>Live now</h2><button id="liveClose">Close</button></div><p class="soft">Real numbers and pictures, asked for by your own browser.</p><div id="liveList"></div></aside>
+    <aside id="live" aria-label="Live data" hidden>
+      <div class="head">
+        <h2>Live now</h2>
+        <button id="liveClose">Close</button>
+      </div>
+      <p class="soft">Real numbers and pictures, asked for by your own browser.</p>
+      <div id="liveList"></div>
+    </aside>
 
-<section id="orbitinfo" class="card" aria-live="polite">
-  <h2>Our orbit</h2>
-  <p>The Sun carries every planet around the centre of the Milky Way at about 828,000 km/h. One lap takes about 230 million years.</p>
-  <p><output id="years"></output><small>years passed in this view</small></p>
-  <p class="soft">The black hole at the centre is not what holds us here. The gravity of the whole galaxy inside our orbit does, about 100 billion Suns in all.</p>
-</section>
+    <section id="orbitinfo" class="card" aria-live="polite">
+      <h2>Our orbit</h2>
+      <p>
+        The Sun carries every planet around the centre of the Milky Way at about 828,000 km/h. One lap takes
+        about 230 million years.
+      </p>
+      <p><output id="years"></output><small>years passed in this view</small></p>
+      <p class="soft">
+        The black hole at the centre is not what holds us here. The gravity of the whole galaxy inside our
+        orbit does, about 100 billion Suns in all.
+      </p>
+    </section>
 
-<section id="holeinfo" class="card" aria-live="polite">
-  <h2></h2><p class="kind"></p><p class="line"></p><dl></dl><p class="soft"></p>
-  <button id="fallIn" class="primary">Fall in</button>
-</section>
-<nav id="holenav" class="strip" aria-label="Kinds of black hole"></nav>
-<section id="fallinfo"><output id="fallAt"></output><button id="fallOut">Get me out</button></section>
+    <section id="holeinfo" class="card" aria-live="polite">
+      <h2></h2>
+      <p class="kind"></p>
+      <p class="line"></p>
+      <dl></dl>
+      <p class="soft"></p>
+      <button id="fallIn" class="primary">Fall in</button>
+    </section>
+    <nav id="holenav" class="strip" aria-label="Kinds of black hole"></nav>
+    <section id="fallinfo"><output id="fallAt"></output><button id="fallOut">Get me out</button></section>
 
-<section id="eva" class="card" aria-live="off">
-  <h2 id="evaName">Spacewalk</h2>
-  <p id="evaRoom" hidden></p>
-  <dl><dt>Below you</dt><dd id="evaBelow"></dd><dt>Side of Earth</dt><dd id="evaDay"></dd><dt>Your drift</dt><dd id="evaDrift"></dd><dt>To the station</dt><dd id="evaFar"></dd></dl>
-  <p class="soft" id="evaNote">The station is as wide as a football field, and circles Earth every 92 minutes. Its crew sees 16 sunrises a day.</p>
-  <div class="row"><button id="evaIn" class="primary">Go inside</button><button id="evaView">See yourself</button><button id="evaTime" title="How fast you go around Earth">Orbit: 4 min</button><button id="evaLeave">Go back to orbit view</button></div>
-  <p class="keys" id="evaKeys"></p>
-</section>
+    <section id="eva" class="card" aria-live="off">
+      <h2 id="evaName">Spacewalk</h2>
+      <p id="evaRoom" hidden></p>
+      <dl>
+        <dt>Below you</dt>
+        <dd id="evaBelow"></dd>
+        <dt>Side of Earth</dt>
+        <dd id="evaDay"></dd>
+        <dt>Your drift</dt>
+        <dd id="evaDrift"></dd>
+        <dt>To the station</dt>
+        <dd id="evaFar"></dd>
+      </dl>
+      <p class="soft" id="evaNote">
+        The station is as wide as a football field, and circles Earth every 92 minutes. Its crew sees 16
+        sunrises a day.
+      </p>
+      <div class="row">
+        <button id="evaIn" class="primary">Go inside</button><button id="evaView">See yourself</button
+        ><button id="evaTime" title="How fast you go around Earth">Orbit: 4 min</button
+        ><button id="evaLeave">Go back to orbit view</button>
+      </div>
+      <p class="keys" id="evaKeys"></p>
+    </section>
 
+    <section id="panel" class="card solar-only" aria-live="polite" hidden>
+      <div class="top">
+        <button id="close" aria-label="Close details">Back to the Sun</button
+        ><button
+          id="fold"
+          class="round"
+          data-i="fold"
+          aria-label="Fold this card"
+          title="Fold this card"
+        ></button>
+      </div>
+      <h2></h2>
+      <p class="kind"></p>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="about" aria-selected="true">About</button
+        ><button role="tab" data-tab="places">Places<i id="siteCount"></i></button
+        ><button role="tab" data-tab="do">Things to do</button>
+      </div>
+      <div class="inner">
+        <p class="line"></p>
+        <dl></dl>
+        <div id="layers" hidden></div>
+        <div id="sites"></div>
+        <div id="extras"></div>
+      </div>
+      <button id="land" class="primary"></button>
+    </section>
 
-<section id="panel" class="card solar-only" aria-live="polite" hidden>
-  <div class="top"><button id="close" aria-label="Close details">Back to the Sun</button><button id="fold" class="round" data-i="fold" aria-label="Fold this card" title="Fold this card"></button></div>
-  <h2></h2><p class="kind"></p>
-  <div class="tabs" role="tablist"><button role="tab" data-tab="about" aria-selected="true">About</button><button role="tab" data-tab="places">Places<i id="siteCount"></i></button><button role="tab" data-tab="do">Things to do</button></div>
-  <div class="inner"><p class="line"></p><dl></dl><div id="layers" hidden></div><div id="sites"></div><div id="extras"></div></div>
-  <button id="land" class="primary"></button>
-</section>
+    <section id="sysinfo" class="card" aria-live="polite">
+      <div class="top"><button id="sysBack" hidden>Whole system</button></div>
+      <h2></h2>
+      <p class="kind"></p>
+      <p class="line"></p>
+      <div id="sysList"></div>
+      <dl></dl>
+      <p class="soft"></p>
+      <button id="sysWalk" class="primary" data-i="pin" hidden>Land on it</button
+      ><button id="sysFly" class="primary" data-i="rocket">Fly here from Earth</button>
+    </section>
+    <nav id="sysnav" class="strip" aria-label="Star systems"></nav>
+    <section id="voyage" aria-live="off">
+      <div id="tripHead">
+        <h2></h2>
+        <p id="tripNote"></p>
+      </div>
+      <dl id="tripData" class="card">
+        <dt>Clock on the ship</dt>
+        <dd id="tShip"></dd>
+        <dt>Clock on Earth</dt>
+        <dd id="tEarth"></dd>
+        <dt>Speed</dt>
+        <dd id="tSpeed"></dd>
+        <dt>From the Sun</dt>
+        <dd id="tSun"></dd>
+        <dt>To go</dt>
+        <dd id="tLeft"></dd>
+      </dl>
+      <div id="tripBar" aria-hidden="true"><i></i></div>
+      <div class="dock" id="tripDock">
+        <button id="tView" data-i="seat" title="C">Outside view</button
+        ><button id="tFast" data-i="speed" aria-pressed="false">Faster</button
+        ><button id="tHow" data-i="info">Is this true?</button
+        ><button id="tLeave" data-i="leave">Go home</button
+        ><button id="tSkip" class="primary" data-i="pin">Arrive now</button>
+      </div>
+    </section>
+    <section id="skyUi" aria-label="Night sky">
+      <div id="kNamesBox" aria-hidden="true"></div>
+      <div id="kScope" aria-hidden="true"></div>
+      <div id="kHead">
+        <h2 id="kPlace"></h2>
+        <p><span id="kWhen"></span><b id="kLiveTag" hidden>now</b></p>
+        <p id="kZoom"></p>
+      </div>
+      <p id="kNote" role="status"></p>
+      <div id="kCard" class="card" hidden>
+        <button id="kShut" class="round" data-i="close" aria-label="Close"></button>
+        <h2></h2>
+        <p class="kind"></p>
+        <p class="line"></p>
+        <dl></dl>
+        <div class="doings"></div>
+      </div>
+      <div class="dock" id="kDock">
+        <button data-pop="popTele" data-i="search" aria-expanded="false">Telescope</button
+        ><button id="kBestBtn" data-pop="popBest" data-i="star" aria-expanded="false" hidden>Best now</button
+        ><button data-pop="popTonight" data-i="star" aria-expanded="false">Tonight</button
+        ><button data-pop="popMoments" data-i="book" aria-expanded="false">Great sights</button
+        ><button data-pop="popPlace" data-i="pin" aria-expanded="false">Place</button
+        ><button data-pop="popWhen" data-i="clock" aria-expanded="false">Time</button
+        ><button data-pop="popNight" data-i="gfx" aria-expanded="false">View</button
+        ><button id="kWide" data-i="fold">Whole sky</button><button id="kLeave" data-i="leave">Leave</button>
+      </div>
+    </section>
+    <div id="popTele" class="pop up wide" hidden>
+      <button data-keep id="kTele" data-i="search" aria-pressed="false">Look through a telescope</button
+      ><button data-keep id="kLive" data-i="pin">My place, right now</button>
+      <div id="kTeleMore" hidden>
+        <p class="cap" id="kEyeCap">Eyepiece: smaller means closer</p>
+        <div id="kEye" class="seg"></div>
+        <button data-keep id="kMotor" data-i="orbit" aria-pressed="true">Motor follows the sky</button
+        ><button data-keep id="kFlip" data-i="fold" aria-pressed="true">
+          Upside down, like the real ones</button
+        ><button data-keep id="kCam" data-i="camera" aria-pressed="false">Camera instead of eye</button>
+        <div id="kExpRow" hidden>
+          <label class="cap" for="kExp">Collect light for <output id="kExpOut"></output></label
+          ><input id="kExp" type="range" min="0" max="11" step="0.1" value="5" />
+        </div>
+      </div>
+      <p class="cap">Telescopes</p>
+      <div id="kScopes" class="rows"></div>
+    </div>
+    <div id="popBest" class="pop up wide" hidden>
+      <p class="cap">Up there now, for this telescope</p>
+      <div id="kBest" class="rows"></div>
+    </div>
+    <div id="popTonight" class="pop up wide" hidden>
+      <p class="cap" id="kSun"></p>
+      <div id="kList" class="rows"></div>
+    </div>
+    <div id="popMoments" class="pop up wide" hidden>
+      <p class="cap">Travel to a place and a moment</p>
+      <div id="kMoments" class="rows"></div>
+    </div>
+    <div id="popPlace" class="pop up wide" hidden>
+      <button data-keep id="kHere" data-i="pin">Use my location</button
+      ><input
+        data-keep
+        id="kFind"
+        type="search"
+        placeholder="Find a city"
+        aria-label="Find a city"
+        autocomplete="off"
+      />
+      <div id="kCities"></div>
+    </div>
+    <div id="popWhen" class="pop up wide" hidden>
+      <label class="cap" for="kTime">Hour of the night</label
+      ><input id="kTime" type="range" min="0" max="1440" step="1" /><label class="cap" for="kDate">Date</label
+      ><input id="kDate" type="date" min="1800-01-01" max="2050-01-01" />
+      <p class="cap">Speed of time</p>
+      <div class="seg">
+        <button data-keep data-krate="1">Real</button><button data-keep data-krate="60">1 min/s</button
+        ><button data-keep data-krate="600">10 min/s</button
+        ><button data-keep data-krate="3600">1 h/s</button>
+      </div>
+      <button data-keep id="kNow" data-i="clock">Now</button>
+    </div>
+    <div id="popNight" class="pop up" hidden>
+      <button data-keep id="kLines" data-i="star" aria-pressed="true">Star figures</button
+      ><button data-keep id="kNames" data-i="info" aria-pressed="true">Names</button
+      ><button data-keep id="kGround" data-i="low" aria-pressed="true">Ground</button
+      ><label class="cap" for="kCity">City light <output id="kCityOut"></output></label
+      ><input id="kCity" type="range" min="0" max="1" step="0.01" />
+    </div>
+    <section id="flightUi" aria-label="Famous flights">
+      <div id="yNames" aria-hidden="true"></div>
+      <div id="yInfo">
+        <h2></h2>
+        <p class="kind"></p>
+        <p id="yDate"></p>
+        <h3 id="yTitle"></h3>
+        <p id="yText"></p>
+      </div>
+      <dl id="yFacts"></dl>
+      <div id="yGraph">
+        <p class="cap">Speed on the way</p>
+        <canvas width="520" height="120"></canvas>
+      </div>
+      <div class="dock" id="yBar">
+        <button id="yPlay" data-i="pause">Pause</button>
+        <div id="yTrack">
+          <input id="ySeek" type="range" min="0" max="1" step="0.0005" aria-label="Position in the flight" />
+          <div id="yTicks"></div>
+        </div>
+        <button id="ySpeed" title="Speed">1×</button
+        ><button id="yWide" data-i="orbit" aria-pressed="false">From above</button
+        ><button id="yPlan" data-i="orbit">Plan your own</button
+        ><button id="yLeave" data-i="leave">Leave</button>
+      </div>
+      <nav id="yNav" class="strip" aria-label="Flights"></nav>
+    </section>
+    <section id="play" aria-label="Instruments">
+      <div id="pMid"></div>
+      <div id="pHead">
+        <p class="kind"></p>
+        <h2></h2>
+        <p id="pLine"></p>
+      </div>
+      <dl id="pData"></dl>
+      <aside id="pSide" class="card" hidden></aside>
+      <p id="pNote" role="status"></p>
+      <div id="pEnd" class="card" role="alertdialog" aria-label="Result" hidden></div>
+      <div class="dock" id="pDock"></div>
+    </section>
+    <section id="atlasUi" aria-label="Star map">
+      <div id="aNames" aria-hidden="true"></div>
+      <div id="aHead">
+        <h2>Other suns</h2>
+        <p id="aCount" role="status"></p>
+        <input
+          id="aFind"
+          type="search"
+          placeholder="Find a star"
+          aria-label="Find a star"
+          autocomplete="off"
+        />
+        <div id="aHits" class="rows" hidden></div>
+      </div>
+      <div id="aCard" class="card" hidden>
+        <button id="aShut" class="round" data-i="close" aria-label="Close"></button>
+        <h2></h2>
+        <p class="kind"></p>
+        <p class="line"></p>
+        <button id="aVisit" class="primary" data-i="pin">Visit it</button
+        ><button id="aFly" data-i="rocket">Fly there with the rocket</button>
+        <div id="aPlanets"></div>
+        <p class="soft" id="aNote"></p>
+      </div>
+      <div id="aTime">
+        <button id="aPlay" data-i="clock">Watch the discoveries</button
+        ><input
+          id="aYear"
+          type="range"
+          min="1992"
+          max="2026"
+          step="1"
+          aria-label="Known until the year"
+        /><output id="aYearOut">2026</output>
+      </div>
+      <div class="dock" id="aDock">
+        <button data-af="all">All</button><button data-af="warm">Small and warm</button
+        ><button data-af="small">Rocky</button><button data-af="hot">Burning hot</button
+        ><button data-af="many">Four planets or more</button><button data-af="visit">Made by hand</button
+        ><button id="aDice" data-i="compass">Any star</button><button id="aHome" data-i="star">Our Sun</button
+        ><button id="aLeave" data-i="leave">Leave</button>
+      </div>
+    </section>
+    <section id="mapUi" aria-label="3D map">
+      <div id="mNames" aria-hidden="true"></div>
+      <div id="mHead">
+        <h2 id="mName"></h2>
+        <p id="mWhere"></p>
+        <p id="mBusy" hidden>Loading the ground<i></i></p>
+        <div id="mSearch">
+          <input
+            id="mFind"
+            type="search"
+            placeholder="Search any place on Earth"
+            aria-label="Search any place on Earth"
+            autocomplete="off"
+          />
+          <div id="mHits" class="rows" hidden></div>
+        </div>
+      </div>
+      <div id="mCard" class="card" hidden>
+        <button id="mShut" class="round" data-i="close" aria-label="Close"></button
+        ><img id="mPic" alt="" hidden />
+        <div>
+          <h2></h2>
+          <p class="kind"></p>
+          <p class="line"></p>
+          <div class="doings"></div>
+          <p class="soft" id="mSrc"></p>
+        </div>
+      </div>
+      <div id="mPad">
+        <button id="mNorth" title="Turn north up" aria-label="Turn north up"><i></i></button
+        ><button id="mIn" title="Closer" aria-label="Closer">+</button
+        ><button id="mOut" title="Farther" aria-label="Farther">−</button
+        ><button id="m2d" title="From above, or in 3D">2D</button
+        ><button id="mMe" data-i="pin" title="Where I am" aria-label="Where I am"></button>
+      </div>
+      <p id="mNote" role="status"></p>
+      <p id="mCredit"></p>
+      <div id="mProfile" class="card" hidden>
+        <button id="mpClose" class="round" data-i="close" aria-label="Close"></button
+        ><b>Cut through the ground</b><canvas width="640" height="180"></canvas>
+        <p class="soft"></p>
+      </div>
+      <div id="diveHud" hidden>
+        <h2 id="dName"></h2>
+        <dl>
+          <dt>Height</dt>
+          <dd id="dH"></dd>
+          <dt>Speed</dt>
+          <dd id="dV"></dd>
+          <dt id="dXt">Air</dt>
+          <dd id="dX"></dd>
+          <dt>Time</dt>
+          <dd id="dT"></dd>
+        </dl>
+        <div id="dFuel" hidden><i></i></div>
+        <p id="dSay" role="status"></p>
+        <div class="row"><button id="dPull" class="primary"></button><button id="dStop">Stop</button></div>
+      </div>
+      <div id="diveEnd" class="card" hidden>
+        <h2></h2>
+        <p class="line"></p>
+        <dl></dl>
+        <div class="row">
+          <button id="dAgain" class="primary" data-i="jump">Dive again</button
+          ><button id="dStay">Look around here</button>
+        </div>
+      </div>
+      <div id="hitCard" class="card" hidden>
+        <button id="hShut" class="round" data-i="close" aria-label="Close"></button>
+        <h2></h2>
+        <p class="kind"></p>
+        <p class="line"></p>
+        <div id="hKey"></div>
+        <p class="soft"></p>
+      </div>
+      <button id="mLand" class="primary" data-i="walk" hidden></button>
+      <div class="dock" id="mDock">
+        <button data-pop="popMap" data-i="orbit" aria-expanded="false" id="mWorld">Earth</button
+        ><button data-pop="popMapGo" data-i="pin" aria-expanded="false">Go to</button
+        ><button data-pop="popMapView" data-i="gfx" aria-expanded="false">Layers</button
+        ><button id="mDive" data-i="jump" class="hot" title="Jump from the edge of space, down to this place">
+          Dive</button
+        ><button data-pop="popMapDo" data-i="debris" aria-expanded="false">Try it</button
+        ><button id="mGlide" data-i="low" aria-pressed="false" title="Fly over the ground by yourself">
+          Fly over</button
+        ><button id="mOrbit" data-i="orbit" aria-pressed="false" title="Circle this place">Circle</button
+        ><button id="mTour" data-i="tour" aria-pressed="false" title="Fly from one famous place to the next">
+          Tour</button
+        ><button
+          id="mCut"
+          data-i="cut"
+          aria-pressed="false"
+          title="Click two places to see the heights between them"
+        >
+          Height line</button
+        ><button id="mLeave" data-i="leave">Leave</button>
+      </div>
+      <p class="keys">
+        <kbd>Drag</kbd> move <kbd>Right drag</kbd> turn and tilt <kbd>Scroll</kbd> zoom
+        <kbd>W A S D</kbd> move <kbd>Q E</kbd> turn
+      </p>
+    </section>
+    <div id="popMap" class="pop up" hidden>
+      <p class="cap">Worlds with measured heights</p>
+      <div id="mWorlds"></div>
+    </div>
+    <div id="popMapGo" class="pop up wide" hidden><div id="mPlaces"></div></div>
+    <div id="popMapDo" class="pop up wide" hidden>
+      <div id="mHitBox">
+        <p class="cap">What if an asteroid hit here? <output id="mHitOut"></output></p>
+        <input
+          data-keep
+          id="mHitSize"
+          type="range"
+          min="1"
+          max="4.1"
+          step="0.01"
+          value="2.15"
+          aria-label="Width of the asteroid"
+        /><button id="mStrike" class="primary" data-i="debris">Let it fall</button>
+      </div>
+      <p class="cap">Put it over this place, at true size</p>
+      <div id="mGuests"></div>
+    </div>
+    <div id="popMapView" class="pop up wide" hidden>
+      <p class="cap">Picture</p>
+      <div class="seg" id="mSkin" role="group" aria-label="Picture">
+        <button data-keep data-skin="photo">Satellite</button
+        ><button data-keep data-skin="today">Yesterday</button
+        ><button data-keep data-skin="relief">Heights</button>
+      </div>
+      <label for="mHour" class="cap">Time of day <output id="mHourOut"></output></label
+      ><input id="mHour" type="range" min="4" max="22" step="0.05" value="9.5" />
+      <label for="mEx" class="cap">Heights drawn <output id="mExOut"></output></label
+      ><input id="mEx" type="range" min="1" max="6" step="0.25" value="1.5" />
+      <div id="mSeaBox">
+        <label for="mSea" class="cap">Sea level <output id="mSeaOut"></output></label
+        ><input id="mSea" type="range" min="-120" max="80" step="1" value="0" />
+        <p class="soft" id="mSeaNote">
+          Minus 120 m was the last ice age. If all ice melted, the sea would rise by about 65 m.
+        </p>
+      </div>
+      <button data-keep id="mFloor" data-i="cut" aria-pressed="false">Sea floor</button
+      ><button data-keep id="mLines" data-i="scale" aria-pressed="false">Height lines</button
+      ><button data-keep id="mHouses" data-i="scale" aria-pressed="true">Buildings in 3D</button
+      ><button data-keep id="mTrees" data-i="cloud" aria-pressed="true">
+        Trees in 3D, found in the picture</button
+      ><button data-keep id="mWiki" data-i="book" aria-pressed="true">Landmarks to press</button
+      ><button data-keep id="mLabels" data-i="info" aria-pressed="true">Names</button>
+    </div>
+    <section id="watchUi" aria-label="Live Earth">
+      <div id="wNames" aria-hidden="true"></div>
+      <div id="wTag" aria-hidden="true"></div>
+      <div id="wHead" role="status">
+        <h2 id="wName"></h2>
+        <p><span id="wWhen"></span><i id="wBusy" hidden></i></p>
+        <div id="wKey" hidden></div>
+        <p id="wIssAt"></p>
+      </div>
+      <div id="wCard" class="card" hidden>
+        <button id="wClose" class="round" data-i="close" aria-label="Close"></button>
+        <p class="kind" id="wcKind"></p>
+        <h2 id="wcName"></h2>
+        <p id="wcBig"></p>
+        <p id="wcSky"></p>
+        <div id="wcRiver" hidden></div>
+        <div class="row" id="wcRow"></div>
+        <details>
+          <summary>More about this</summary>
+          <dl id="wcFacts"></dl>
+          <p class="soft" id="wcText"></p>
+          <p class="soft" id="wcSrc"></p>
+        </details>
+      </div>
+      <div class="dock" id="wDock">
+        <button data-pop="popView" data-i="sat" aria-expanded="false">View</button
+        ><button data-pop="popEvents" data-i="storm" aria-expanded="false" id="wEv">Events</button
+        ><button data-pop="popSpots" data-i="pin" aria-expanded="false">Go to</button
+        ><button id="wPlay" data-i="speed">Play</button
+        ><input id="wTime" type="range" min="0" max="12" step="1" aria-label="Time of the picture" /><button
+          data-pop="popWatch"
+          data-i="gfx"
+          aria-expanded="false"
+          aria-label="Options for the live Earth"
+        >
+          Options</button
+        ><button id="wLeave" data-i="leave">Leave</button>
+      </div>
+    </section>
+    <div id="popView" class="pop up wide" hidden>
+      <p id="wLine"></p>
+      <p class="soft" id="wSrc"></p>
+      <div id="wViews"></div>
+    </div>
+    <div id="popEvents" class="pop up wide" hidden>
+      <p id="wCount" class="soft"></p>
+      <p id="wFail"></p>
+      <div id="wKinds" role="group" aria-label="Kinds of events"></div>
+      <div id="wList"></div>
+    </div>
+    <div id="popSpots" class="pop up" hidden>
+      <p class="soft">Or press any place on the globe for its weather.</p>
+      <div id="wSpots"></div>
+    </div>
+    <div id="popWatch" class="pop up" hidden>
+      <button id="wFlat" data-i="scale">Flat map</button
+      ><button id="wIss" data-i="sat">Look down from the station</button
+      ><button id="wLines" data-i="compass">Coastlines</button
+      ><button id="wNight" data-i="motion" aria-pressed="false">Night side</button>
+      <p class="cap">Whole photos of Earth</p>
+      <div id="wPhotos"></div>
+    </div>
+    <section id="game" aria-label="Escape the asteroids">
+      <div id="gMenu">
+        <h2>Escape the asteroids</h2>
+        <p id="gLine"></p>
+        <div id="gPlaces" role="group" aria-label="Place"></div>
+        <div class="row">
+          <div id="gLevel" class="seg" role="group" aria-label="Difficulty">
+            <button data-level="easy">Easy</button><button data-level="normal">Normal</button
+            ><button data-level="hard">Hard</button>
+          </div>
+          <button id="gStart" class="primary" data-i="rocket">Start</button><button id="gLeave">Leave</button>
+        </div>
+        <p id="gBest"></p>
+        <p id="gTruth" class="soft"></p>
+        <p class="keys">
+          <kbd>Mouse</kbd> or <kbd>W A S D</kbd> steer <kbd>Click</kbd> or <kbd>Space</kbd> shoot
+          <kbd>Shift</kbd> boost <kbd>Q E</kbd> barrel roll <kbd>C</kbd> cockpit <kbd>Esc</kbd> pause
+        </p>
+      </div>
+      <div id="gHud" aria-hidden="true">
+        <div id="gScore"><output></output><b id="gCombo"></b></div>
+        <div id="gShield"></div>
+        <div id="gBars">
+          <label
+            >Boost<i><b id="gBoost"></b></i></label
+          ><label
+            >Laser heat<i><b id="gHeat"></b></i
+          ></label>
+        </div>
+        <p id="gLeft"></p>
+        <div id="gPops"></div>
+        <i id="gAim"></i>
+      </div>
+      <p id="gSay" role="status"><b></b><span></span></p>
+      <div id="gHurt" aria-hidden="true"></div>
+      <div id="gTouch">
+        <button id="gRollL" aria-label="Roll left">Roll left</button><button id="gBoostB">Boost</button
+        ><button id="gFire">Shoot</button><button id="gRollR" aria-label="Roll right">Roll right</button>
+      </div>
+      <button id="gPause" class="round" data-i="pause" aria-label="Pause" title="Pause ( Esc )"></button>
+      <div id="gCard" class="card" hidden>
+        <h2></h2>
+        <p class="line"></p>
+        <dl></dl>
+        <div class="row">
+          <button id="gAgain" class="primary"></button><button id="gMore">Keep flying</button
+          ><button id="gView">Cockpit view</button><button id="gBack">Choose another place</button>
+        </div>
+      </div>
+    </section>
+    <section id="moveBar" class="card" aria-live="polite" aria-label="How it moves">
+      <h2></h2>
+      <div class="seg" id="moveSteps"></div>
+      <p id="moveText"></p>
+      <dl id="moveRows"></dl>
+      <div class="row">
+        <div class="seg" id="moveSpeed" role="group" aria-label="Speed"></div>
+        <button id="moveDone" data-i="close">Done</button>
+      </div>
+    </section>
+    <div id="throwBar" class="dock" role="group" aria-label="Size of the rock">
+      <span class="cap">Rock</span>
+      <div class="seg" id="rocks"></div>
+      <button id="rockDone" data-i="close">Done</button>
+    </div>
+    <section id="deepinfo" class="card" aria-live="polite">
+      <h2></h2>
+      <p class="kind"></p>
+      <p class="line"></p>
+      <dl></dl>
+      <p class="soft"></p>
+    </section>
+    <nav id="deepnav" class="strip" aria-label="Deep space objects"></nav>
 
-<section id="sysinfo" class="card" aria-live="polite">
-  <div class="top"><button id="sysBack" hidden>Whole system</button></div>
-  <h2></h2><p class="kind"></p><p class="line"></p>
-  <div id="sysList"></div>
-  <dl></dl><p class="soft"></p>
-  <button id="sysWalk" class="primary" data-i="pin" hidden>Land on it</button><button id="sysFly" class="primary" data-i="rocket">Fly here from Earth</button>
-</section>
-<nav id="sysnav" class="strip" aria-label="Star systems"></nav>
-<section id="voyage" aria-live="off">
-  <div id="tripHead"><h2></h2><p id="tripNote"></p></div>
-  <dl id="tripData" class="card"><dt>Clock on the ship</dt><dd id="tShip"></dd><dt>Clock on Earth</dt><dd id="tEarth"></dd><dt>Speed</dt><dd id="tSpeed"></dd><dt>From the Sun</dt><dd id="tSun"></dd><dt>To go</dt><dd id="tLeft"></dd></dl>
-  <div id="tripBar" aria-hidden="true"><i></i></div>
-  <div class="dock" id="tripDock"><button id="tView" data-i="seat" title="C">Outside view</button><button id="tFast" data-i="speed" aria-pressed="false">Faster</button><button id="tHow" data-i="info">Is this true?</button><button id="tLeave" data-i="leave">Go home</button><button id="tSkip" class="primary" data-i="pin">Arrive now</button></div>
-</section>
-<section id="skyUi" aria-label="Night sky">
-  <div id="kNamesBox" aria-hidden="true"></div><div id="kScope" aria-hidden="true"></div>
-  <div id="kHead"><h2 id="kPlace"></h2><p><span id="kWhen"></span><b id="kLiveTag" hidden>now</b></p><p id="kZoom"></p></div><p id="kNote" role="status"></p>
-  <div id="kCard" class="card" hidden><button id="kShut" class="round" data-i="close" aria-label="Close"></button><h2></h2><p class="kind"></p><p class="line"></p><dl></dl><div class="doings"></div></div>
-  <div class="dock" id="kDock"><button data-pop="popTele" data-i="search" aria-expanded="false">Telescope</button><button id="kBestBtn" data-pop="popBest" data-i="star" aria-expanded="false" hidden>Best now</button><button data-pop="popTonight" data-i="star" aria-expanded="false">Tonight</button><button data-pop="popMoments" data-i="book" aria-expanded="false">Great sights</button><button data-pop="popPlace" data-i="pin" aria-expanded="false">Place</button><button data-pop="popWhen" data-i="clock" aria-expanded="false">Time</button><button data-pop="popNight" data-i="gfx" aria-expanded="false">View</button><button id="kWide" data-i="fold">Whole sky</button><button id="kLeave" data-i="leave">Leave</button></div>
-</section>
-<div id="popTele" class="pop up wide" hidden><button data-keep id="kTele" data-i="search" aria-pressed="false">Look through a telescope</button><button data-keep id="kLive" data-i="pin">My place, right now</button><div id="kTeleMore" hidden><p class="cap" id="kEyeCap">Eyepiece: smaller means closer</p><div id="kEye" class="seg"></div><button data-keep id="kMotor" data-i="orbit" aria-pressed="true">Motor follows the sky</button><button data-keep id="kFlip" data-i="fold" aria-pressed="true">Upside down, like the real ones</button><button data-keep id="kCam" data-i="camera" aria-pressed="false">Camera instead of eye</button><div id="kExpRow" hidden><label class="cap" for="kExp">Collect light for <output id="kExpOut"></output></label><input id="kExp" type="range" min="0" max="11" step="0.1" value="5"></div></div><p class="cap">Telescopes</p><div id="kScopes" class="rows"></div></div>
-<div id="popBest" class="pop up wide" hidden><p class="cap">Up there now, for this telescope</p><div id="kBest" class="rows"></div></div>
-<div id="popTonight" class="pop up wide" hidden><p class="cap" id="kSun"></p><div id="kList" class="rows"></div></div>
-<div id="popMoments" class="pop up wide" hidden><p class="cap">Travel to a place and a moment</p><div id="kMoments" class="rows"></div></div>
-<div id="popPlace" class="pop up wide" hidden><button data-keep id="kHere" data-i="pin">Use my location</button><input data-keep id="kFind" type="search" placeholder="Find a city" aria-label="Find a city" autocomplete="off"><div id="kCities"></div></div>
-<div id="popWhen" class="pop up wide" hidden><label class="cap" for="kTime">Hour of the night</label><input id="kTime" type="range" min="0" max="1440" step="1"><label class="cap" for="kDate">Date</label><input id="kDate" type="date" min="1800-01-01" max="2050-01-01"><p class="cap">Speed of time</p><div class="seg"><button data-keep data-krate="1">Real</button><button data-keep data-krate="60">1 min/s</button><button data-keep data-krate="600">10 min/s</button><button data-keep data-krate="3600">1 h/s</button></div><button data-keep id="kNow" data-i="clock">Now</button></div>
-<div id="popNight" class="pop up" hidden><button data-keep id="kLines" data-i="star" aria-pressed="true">Star figures</button><button data-keep id="kNames" data-i="info" aria-pressed="true">Names</button><button data-keep id="kGround" data-i="low" aria-pressed="true">Ground</button><label class="cap" for="kCity">City light <output id="kCityOut"></output></label><input id="kCity" type="range" min="0" max="1" step="0.01"></div>
-<section id="flightUi" aria-label="Famous flights">
-  <div id="yNames" aria-hidden="true"></div>
-  <div id="yInfo"><h2></h2><p class="kind"></p><p id="yDate"></p><h3 id="yTitle"></h3><p id="yText"></p></div>
-  <dl id="yFacts"></dl><div id="yGraph"><p class="cap">Speed on the way</p><canvas width="520" height="120"></canvas></div>
-  <div class="dock" id="yBar"><button id="yPlay" data-i="pause">Pause</button><div id="yTrack"><input id="ySeek" type="range" min="0" max="1" step="0.0005" aria-label="Position in the flight"><div id="yTicks"></div></div><button id="ySpeed" title="Speed">1×</button><button id="yWide" data-i="orbit" aria-pressed="false">From above</button><button id="yPlan" data-i="orbit">Plan your own</button><button id="yLeave" data-i="leave">Leave</button></div>
-  <nav id="yNav" class="strip" aria-label="Flights"></nav>
-</section>
-<section id="play" aria-label="Instruments">
-  <div id="pMid"></div>
-  <div id="pHead"><p class="kind"></p><h2></h2><p id="pLine"></p></div>
-  <dl id="pData"></dl>
-  <aside id="pSide" class="card" hidden></aside>
-  <p id="pNote" role="status"></p>
-  <div id="pEnd" class="card" role="alertdialog" aria-label="Result" hidden></div>
-  <div class="dock" id="pDock"></div>
-</section>
-<section id="atlasUi" aria-label="Star map">
-  <div id="aNames" aria-hidden="true"></div>
-  <div id="aHead"><h2>Other suns</h2><p id="aCount" role="status"></p><input id="aFind" type="search" placeholder="Find a star" aria-label="Find a star" autocomplete="off"><div id="aHits" class="rows" hidden></div></div>
-  <div id="aCard" class="card" hidden><button id="aShut" class="round" data-i="close" aria-label="Close"></button><h2></h2><p class="kind"></p><p class="line"></p><button id="aVisit" class="primary" data-i="pin">Visit it</button><button id="aFly" data-i="rocket">Fly there with the rocket</button><div id="aPlanets"></div><p class="soft" id="aNote"></p></div>
-  <div id="aTime"><button id="aPlay" data-i="clock">Watch the discoveries</button><input id="aYear" type="range" min="1992" max="2026" step="1" aria-label="Known until the year"><output id="aYearOut">2026</output></div>
-  <div class="dock" id="aDock"><button data-af="all">All</button><button data-af="warm">Small and warm</button><button data-af="small">Rocky</button><button data-af="hot">Burning hot</button><button data-af="many">Four planets or more</button><button data-af="visit">Made by hand</button><button id="aDice" data-i="compass">Any star</button><button id="aHome" data-i="star">Our Sun</button><button id="aLeave" data-i="leave">Leave</button></div>
-</section>
-<section id="mapUi" aria-label="3D map">
-  <div id="mNames" aria-hidden="true"></div>
-  <div id="mHead"><h2 id="mName"></h2><p id="mWhere"></p><p id="mBusy" hidden>Loading the ground<i></i></p><div id="mSearch"><input id="mFind" type="search" placeholder="Search any place on Earth" aria-label="Search any place on Earth" autocomplete="off"><div id="mHits" class="rows" hidden></div></div></div>
-  <div id="mCard" class="card" hidden><button id="mShut" class="round" data-i="close" aria-label="Close"></button><img id="mPic" alt="" hidden><div><h2></h2><p class="kind"></p><p class="line"></p><div class="doings"></div><p class="soft" id="mSrc"></p></div></div>
-  <div id="mPad"><button id="mNorth" title="Turn north up" aria-label="Turn north up"><i></i></button><button id="mIn" title="Closer" aria-label="Closer">+</button><button id="mOut" title="Farther" aria-label="Farther">−</button><button id="m2d" title="From above, or in 3D">2D</button><button id="mMe" data-i="pin" title="Where I am" aria-label="Where I am"></button></div>
-  <p id="mNote" role="status"></p><p id="mCredit"></p>
-  <div id="mProfile" class="card" hidden><button id="mpClose" class="round" data-i="close" aria-label="Close"></button><b>Cut through the ground</b><canvas width="640" height="180"></canvas><p class="soft"></p></div>
-  <div id="diveHud" hidden><h2 id="dName"></h2><dl><dt>Height</dt><dd id="dH"></dd><dt>Speed</dt><dd id="dV"></dd><dt id="dXt">Air</dt><dd id="dX"></dd><dt>Time</dt><dd id="dT"></dd></dl><div id="dFuel" hidden><i></i></div><p id="dSay" role="status"></p><div class="row"><button id="dPull" class="primary"></button><button id="dStop">Stop</button></div></div>
-  <div id="diveEnd" class="card" hidden><h2></h2><p class="line"></p><dl></dl><div class="row"><button id="dAgain" class="primary" data-i="jump">Dive again</button><button id="dStay">Look around here</button></div></div>
-  <div id="hitCard" class="card" hidden><button id="hShut" class="round" data-i="close" aria-label="Close"></button><h2></h2><p class="kind"></p><p class="line"></p><div id="hKey"></div><p class="soft"></p></div>
-  <button id="mLand" class="primary" data-i="walk" hidden></button>
-  <div class="dock" id="mDock"><button data-pop="popMap" data-i="orbit" aria-expanded="false" id="mWorld">Earth</button><button data-pop="popMapGo" data-i="pin" aria-expanded="false">Go to</button><button data-pop="popMapView" data-i="gfx" aria-expanded="false">Layers</button><button id="mDive" data-i="jump" class="hot" title="Jump from the edge of space, down to this place">Dive</button><button data-pop="popMapDo" data-i="debris" aria-expanded="false">Try it</button><button id="mGlide" data-i="low" aria-pressed="false" title="Fly over the ground by yourself">Fly over</button><button id="mOrbit" data-i="orbit" aria-pressed="false" title="Circle this place">Circle</button><button id="mTour" data-i="tour" aria-pressed="false" title="Fly from one famous place to the next">Tour</button><button id="mCut" data-i="cut" aria-pressed="false" title="Click two places to see the heights between them">Height line</button><button id="mLeave" data-i="leave">Leave</button></div>
-  <p class="keys"><kbd>Drag</kbd> move <kbd>Right drag</kbd> turn and tilt <kbd>Scroll</kbd> zoom <kbd>W A S D</kbd> move <kbd>Q E</kbd> turn</p>
-</section>
-<div id="popMap" class="pop up" hidden><p class="cap">Worlds with measured heights</p><div id="mWorlds"></div></div>
-<div id="popMapGo" class="pop up wide" hidden><div id="mPlaces"></div></div>
-<div id="popMapDo" class="pop up wide" hidden><div id="mHitBox"><p class="cap">What if an asteroid hit here? <output id="mHitOut"></output></p><input data-keep id="mHitSize" type="range" min="1" max="4.1" step="0.01" value="2.15" aria-label="Width of the asteroid"><button id="mStrike" class="primary" data-i="debris">Let it fall</button></div><p class="cap">Put it over this place, at true size</p><div id="mGuests"></div></div>
-<div id="popMapView" class="pop up wide" hidden>
-  <p class="cap">Picture</p><div class="seg" id="mSkin" role="group" aria-label="Picture"><button data-keep data-skin="photo">Satellite</button><button data-keep data-skin="today">Yesterday</button><button data-keep data-skin="relief">Heights</button></div>
-  <label for="mHour" class="cap">Time of day <output id="mHourOut"></output></label><input id="mHour" type="range" min="4" max="22" step="0.05" value="9.5">
-  <label for="mEx" class="cap">Heights drawn <output id="mExOut"></output></label><input id="mEx" type="range" min="1" max="6" step="0.25" value="1.5">
-  <div id="mSeaBox"><label for="mSea" class="cap">Sea level <output id="mSeaOut"></output></label><input id="mSea" type="range" min="-120" max="80" step="1" value="0"><p class="soft" id="mSeaNote">Minus 120 m was the last ice age. If all ice melted, the sea would rise by about 65 m.</p></div>
-  <button data-keep id="mFloor" data-i="cut" aria-pressed="false">Sea floor</button><button data-keep id="mLines" data-i="scale" aria-pressed="false">Height lines</button><button data-keep id="mHouses" data-i="scale" aria-pressed="true">Buildings in 3D</button><button data-keep id="mTrees" data-i="cloud" aria-pressed="true">Trees in 3D, found in the picture</button><button data-keep id="mWiki" data-i="book" aria-pressed="true">Landmarks to press</button><button data-keep id="mLabels" data-i="info" aria-pressed="true">Names</button></div>
-<section id="watchUi" aria-label="Live Earth">
-  <div id="wNames" aria-hidden="true"></div><div id="wTag" aria-hidden="true"></div>
-  <div id="wHead" role="status"><h2 id="wName"></h2><p><span id="wWhen"></span><i id="wBusy" hidden></i></p><div id="wKey" hidden></div><p id="wIssAt"></p></div>
-  <div id="wCard" class="card" hidden><button id="wClose" class="round" data-i="close" aria-label="Close"></button><p class="kind" id="wcKind"></p><h2 id="wcName"></h2><p id="wcBig"></p><p id="wcSky"></p><div id="wcRiver" hidden></div><div class="row" id="wcRow"></div><details><summary>More about this</summary><dl id="wcFacts"></dl><p class="soft" id="wcText"></p><p class="soft" id="wcSrc"></p></details></div>
-  <div class="dock" id="wDock"><button data-pop="popView" data-i="sat" aria-expanded="false">View</button><button data-pop="popEvents" data-i="storm" aria-expanded="false" id="wEv">Events</button><button data-pop="popSpots" data-i="pin" aria-expanded="false">Go to</button><button id="wPlay" data-i="speed">Play</button><input id="wTime" type="range" min="0" max="12" step="1" aria-label="Time of the picture"><button data-pop="popWatch" data-i="gfx" aria-expanded="false" aria-label="Options for the live Earth">Options</button><button id="wLeave" data-i="leave">Leave</button></div>
-</section>
-<div id="popView" class="pop up wide" hidden><p id="wLine"></p><p class="soft" id="wSrc"></p><div id="wViews"></div></div>
-<div id="popEvents" class="pop up wide" hidden><p id="wCount" class="soft"></p><p id="wFail"></p><div id="wKinds" role="group" aria-label="Kinds of events"></div><div id="wList"></div></div>
-<div id="popSpots" class="pop up" hidden><p class="soft">Or press any place on the globe for its weather.</p><div id="wSpots"></div></div>
-<div id="popWatch" class="pop up" hidden><button id="wFlat" data-i="scale">Flat map</button><button id="wIss" data-i="sat">Look down from the station</button><button id="wLines" data-i="compass">Coastlines</button><button id="wNight" data-i="motion" aria-pressed="false">Night side</button><p class="cap">Whole photos of Earth</p><div id="wPhotos"></div></div>
-<section id="game" aria-label="Escape the asteroids">
-  <div id="gMenu"><h2>Escape the asteroids</h2><p id="gLine"></p>
-    <div id="gPlaces" role="group" aria-label="Place"></div>
-    <div class="row"><div id="gLevel" class="seg" role="group" aria-label="Difficulty"><button data-level="easy">Easy</button><button data-level="normal">Normal</button><button data-level="hard">Hard</button></div><button id="gStart" class="primary" data-i="rocket">Start</button><button id="gLeave">Leave</button></div>
-    <p id="gBest"></p><p id="gTruth" class="soft"></p>
-    <p class="keys"><kbd>Mouse</kbd> or <kbd>W A S D</kbd> steer <kbd>Click</kbd> or <kbd>Space</kbd> shoot <kbd>Shift</kbd> boost <kbd>Q E</kbd> barrel roll <kbd>C</kbd> cockpit <kbd>Esc</kbd> pause</p></div>
-  <div id="gHud" aria-hidden="true"><div id="gScore"><output></output><b id="gCombo"></b></div><div id="gShield"></div><div id="gBars"><label>Boost<i><b id="gBoost"></b></i></label><label>Laser heat<i><b id="gHeat"></b></i></label></div><p id="gLeft"></p><div id="gPops"></div><i id="gAim"></i></div>
-  <p id="gSay" role="status"><b></b><span></span></p><div id="gHurt" aria-hidden="true"></div>
-  <div id="gTouch"><button id="gRollL" aria-label="Roll left">Roll left</button><button id="gBoostB">Boost</button><button id="gFire">Shoot</button><button id="gRollR" aria-label="Roll right">Roll right</button></div>
-  <button id="gPause" class="round" data-i="pause" aria-label="Pause" title="Pause ( Esc )"></button>
-  <div id="gCard" class="card" hidden><h2></h2><p class="line"></p><dl></dl><div class="row"><button id="gAgain" class="primary"></button><button id="gMore">Keep flying</button><button id="gView">Cockpit view</button><button id="gBack">Choose another place</button></div></div>
-</section>
-<section id="moveBar" class="card" aria-live="polite" aria-label="How it moves"><h2></h2><div class="seg" id="moveSteps"></div><p id="moveText"></p><dl id="moveRows"></dl><div class="row"><div class="seg" id="moveSpeed" role="group" aria-label="Speed"></div><button id="moveDone" data-i="close">Done</button></div></section>
-<div id="throwBar" class="dock" role="group" aria-label="Size of the rock"><span class="cap">Rock</span><div class="seg" id="rocks"></div><button id="rockDone" data-i="close">Done</button></div>
-<section id="deepinfo" class="card" aria-live="polite">
-  <h2></h2><p class="kind"></p><p class="line"></p><dl></dl><p class="soft"></p>
-</section>
-<nav id="deepnav" class="strip" aria-label="Deep space objects"></nav>
+    <section id="storyinfo" aria-live="polite">
+      <p class="kind" id="storyName"></p>
+      <h2 id="stepTitle"></h2>
+      <p id="stepClock"><output></output> <small></small> <span id="known"></span></p>
+      <p id="stepText"></p>
+    </section>
+    <section id="storybar">
+      <button id="storyPlay" aria-label="Play or pause">Pause</button>
+      <div id="track">
+        <input id="seek" type="range" min="0" max="1" step="0.001" aria-label="Position in the story" />
+        <div id="ticks"></div>
+      </div>
+      <button id="storySpeed" title="Speed">1×</button
+      ><button id="storySure" aria-expanded="false">How sure is this?</button>
+    </section>
+    <p id="sureText" hidden></p>
+    <dl id="gaugebox" aria-label="Measurements"></dl>
+    <nav id="storynav" class="strip" aria-label="Stories"></nav>
 
-<section id="storyinfo" aria-live="polite">
-  <p class="kind" id="storyName"></p><h2 id="stepTitle"></h2><p id="stepClock"><output></output> <small></small> <span id="known"></span></p><p id="stepText"></p>
-</section>
-<section id="storybar">
-  <button id="storyPlay" aria-label="Play or pause">Pause</button>
-  <div id="track"><input id="seek" type="range" min="0" max="1" step="0.001" aria-label="Position in the story"><div id="ticks"></div></div>
-  <button id="storySpeed" title="Speed">1×</button><button id="storySure" aria-expanded="false">How sure is this?</button>
-</section>
-<p id="sureText" hidden></p>
-<dl id="gaugebox" aria-label="Measurements"></dl>
-<nav id="storynav" class="strip" aria-label="Stories"></nav>
+    <section id="lab">
+      <div id="labmodes" role="group" aria-label="Kind of redshift"></div>
+      <p id="labline"></p>
+      <canvas
+        id="spectrum"
+        width="1400"
+        height="190"
+        aria-label="Spectrum in the lab and as it reaches us"
+      ></canvas>
+      <label for="zed"><span id="zedName">Redshift</span> <output id="zedOut"></output></label>
+      <input id="zed" type="range" min="0" max="1" step="0.0005" />
+      <div class="row" id="labex"></div>
+      <dl id="labfacts"></dl>
+    </section>
 
-<section id="lab">
-  <div id="labmodes" role="group" aria-label="Kind of redshift"></div>
-  <p id="labline"></p>
-  <canvas id="spectrum" width="1400" height="190" aria-label="Spectrum in the lab and as it reaches us"></canvas>
-  <label for="zed"><span id="zedName">Redshift</span> <output id="zedOut"></output></label>
-  <input id="zed" type="range" min="0" max="1" step="0.0005">
-  <div class="row" id="labex"></div>
-  <dl id="labfacts"></dl>
-</section>
+    <section id="sizeinfo" class="card" aria-live="polite">
+      <h2></h2>
+      <p class="kind"></p>
+      <p class="line"></p>
+      <div class="row">
+        <button id="smaller">Smaller</button><button id="bigger" class="primary">Bigger</button>
+      </div>
+    </section>
+    <nav id="sizenav" class="strip" aria-label="Objects by size"></nav>
+    <section id="core" class="card" aria-live="off">
+      <p class="kind">Journey to the centre</p>
+      <h2></h2>
+      <p id="coreLayer"></p>
+      <p id="coreNote"></p>
+      <dl>
+        <dt>Below the top</dt>
+        <dd id="coreKm"></dd>
+        <dt>Temperature</dt>
+        <dd id="coreT"></dd>
+        <dt>Pressure</dt>
+        <dd id="coreP"></dd>
+      </dl>
+      <label for="coreAt">How deep</label
+      ><input id="coreAt" type="range" min="0" max="1000" value="0" step="1" />
+      <div class="row">
+        <button id="coreFall" class="primary">Fall to the centre</button
+        ><button id="coreField" aria-pressed="false">Magnetic field</button
+        ><button id="coreQuake">Send an earthquake</button><button id="coreBack">Back to the planet</button>
+      </div>
+      <p class="soft" id="coreSure"></p>
+    </section>
+    <div id="corelabels" aria-hidden="true"></div>
+    <nav id="corenav" class="strip" aria-label="Worlds you can look into"></nav>
+    <button id="back">Back to the Milky Way</button>
 
-<section id="sizeinfo" class="card" aria-live="polite"><h2></h2><p class="kind"></p><p class="line"></p><div class="row"><button id="smaller">Smaller</button><button id="bigger" class="primary">Bigger</button></div></section>
-<nav id="sizenav" class="strip" aria-label="Objects by size"></nav>
-<section id="core" class="card" aria-live="off"><p class="kind">Journey to the centre</p><h2></h2><p id="coreLayer"></p><p id="coreNote"></p>
-  <dl><dt>Below the top</dt><dd id="coreKm"></dd><dt>Temperature</dt><dd id="coreT"></dd><dt>Pressure</dt><dd id="coreP"></dd></dl>
-  <label for="coreAt">How deep</label><input id="coreAt" type="range" min="0" max="1000" value="0" step="1">
-  <div class="row"><button id="coreFall" class="primary">Fall to the centre</button><button id="coreField" aria-pressed="false">Magnetic field</button><button id="coreQuake">Send an earthquake</button><button id="coreBack">Back to the planet</button></div><p class="soft" id="coreSure"></p></section>
-<div id="corelabels" aria-hidden="true"></div>
-<nav id="corenav" class="strip" aria-label="Worlds you can look into"></nav>
-<button id="back">Back to the Milky Way</button>
+    <section id="pilot">
+      <div id="reticle" aria-hidden="true"><i></i></div>
+      <div id="gauges">
+        <div id="thr" aria-hidden="true"><i></i></div>
+        <b id="pSpeed"></b>
+        <p id="pTime" class="soft"></p>
+        <p id="pNear"></p>
+        <p id="pTrip" class="soft"></p>
+      </div>
+      <div class="dock" id="pilotDock">
+        <button data-pop="popFly" data-i="compass" aria-expanded="false">Fly to</button>
+        <div id="gears" role="group" aria-label="Speed of the rocket"></div>
+        <button id="pView" data-i="seat" title="C">Outside view</button>
+        <button id="pStar" data-pop="popStars" data-i="star" aria-expanded="false">Another star</button>
+        <button id="pLook" data-i="person" aria-pressed="false" title="F: look and move around the cabin">
+          Free look
+        </button>
+        <button id="pLeave" data-i="leave">Leave</button>
+        <button id="pLand" class="primary" data-i="pin" hidden></button>
+      </div>
+      <p class="keys">
+        <kbd>Mouse</kbd> or <kbd>A D ↑ ↓</kbd> steer <kbd>W S</kbd> power <kbd>1</kbd> to <kbd>4</kbd> speed
+        <kbd>Shift</kbd> boost <kbd>Q E</kbd> roll <kbd>F</kbd> free look <kbd>C</kbd> view
+      </p>
+    </section>
+    <div id="popFly" class="pop up wide" hidden>
+      <button id="grand" class="primary">Grand tour: visit 11 worlds</button
+      ><button data-keep data-autoland data-i="pin" class="onoff" aria-pressed="true">
+        Land by itself when very close
+      </button>
+      <p class="cap">Autopilot</p>
+      <div id="targets"></div>
+      <p class="cap">Rocket</p>
+      <div class="two" role="group" aria-label="Rocket">
+        <button data-keep data-rig="real">Realistic</button
+        ><button data-keep data-rig="simple">Classic</button>
+      </div>
+      <p class="cap">Cockpit</p>
+      <div class="two" role="group" aria-label="Cockpit">
+        <button data-keep data-cab="new">New, wide windows</button
+        ><button data-keep data-cab="old">Older cabin</button>
+      </div>
+    </div>
+    <div id="popStars" class="pop up wide" hidden>
+      <p class="cap">Fly to another star</p>
+      <p class="soft">
+        Real stars with real planets, at their real distances. The rocket speeds up at one g to the middle,
+        then turns round and brakes.
+      </p>
+      <div id="starList"></div>
+    </div>
+    <div id="tripLine" aria-hidden="true">
+      <b id="tlFrom"></b><span><i></i></span><b id="tlTo"></b>
+    </div>
+    <div id="wait" role="status" aria-hidden="true">
+      <i></i><i></i><i></i>
+      <p>Getting ready</p>
+    </div>
+    <output id="count" hidden></output>
+    <div id="goDown" class="card" role="alertdialog" aria-label="Landing" hidden>
+      <i class="ring" aria-hidden="true"><b id="goSecs">6</b></i>
+      <div>
+        <h3 id="goName"></h3>
+        <p class="soft">You are very close. The rocket goes down by itself.</p>
+        <div class="row">
+          <button id="goNow" class="primary">Land now</button
+          ><button id="goStay">Stay in space <kbd>Esc</kbd></button>
+        </div>
+      </div>
+    </div>
 
-<section id="pilot">
-  <div id="reticle" aria-hidden="true"><i></i></div>
-  <div id="gauges"><div id="thr" aria-hidden="true"><i></i></div><b id="pSpeed"></b><p id="pTime" class="soft"></p><p id="pNear"></p><p id="pTrip" class="soft"></p></div>
-  <div class="dock" id="pilotDock">
-    <button data-pop="popFly" data-i="compass" aria-expanded="false">Fly to</button>
-    <div id="gears" role="group" aria-label="Speed of the rocket"></div>
-    <button id="pView" data-i="seat" title="C">Outside view</button>
-    <button id="pStar" data-pop="popStars" data-i="star" aria-expanded="false">Another star</button>
-    <button id="pLook" data-i="person" aria-pressed="false" title="F: look and move around the cabin">Free look</button>
-    <button id="pLeave" data-i="leave">Leave</button>
-    <button id="pLand" class="primary" data-i="pin" hidden></button>
-  </div>
-  <p class="keys"><kbd>Mouse</kbd> or <kbd>A D ↑ ↓</kbd> steer <kbd>W S</kbd> power <kbd>1</kbd> to <kbd>4</kbd> speed <kbd>Shift</kbd> boost <kbd>Q E</kbd> roll <kbd>F</kbd> free look <kbd>C</kbd> view</p>
-</section>
-<div id="popFly" class="pop up wide" hidden><button id="grand" class="primary">Grand tour: visit 11 worlds</button><button data-keep data-autoland data-i="pin" class="onoff" aria-pressed="true">Land by itself when very close</button><p class="cap">Autopilot</p><div id="targets"></div><p class="cap">Rocket</p><div class="two" role="group" aria-label="Rocket"><button data-keep data-rig="real">Realistic</button><button data-keep data-rig="simple">Classic</button></div><p class="cap">Cockpit</p><div class="two" role="group" aria-label="Cockpit"><button data-keep data-cab="new">New, wide windows</button><button data-keep data-cab="old">Older cabin</button></div></div>
-<div id="popStars" class="pop up wide" hidden><p class="cap">Fly to another star</p><p class="soft">Real stars with real planets, at their real distances. The rocket speeds up at one g to the middle, then turns round and brakes.</p><div id="starList"></div></div>
-<div id="tripLine" aria-hidden="true"><b id="tlFrom"></b><span><i></i></span><b id="tlTo"></b></div>
-<div id="wait" role="status" aria-hidden="true"><i></i><i></i><i></i><p>Getting ready</p></div>
-<output id="count" hidden></output>
-<div id="goDown" class="card" role="alertdialog" aria-label="Landing" hidden><i class="ring" aria-hidden="true"><b id="goSecs">6</b></i><div><h3 id="goName"></h3><p class="soft">You are very close. The rocket goes down by itself.</p><div class="row"><button id="goNow" class="primary">Land now</button><button id="goStay">Stay in space <kbd>Esc</kbd></button></div></div></div>
+    <section id="sunhud" class="card" aria-live="off">
+      <h2>The Sun</h2>
+      <dl>
+        <dt>Height</dt>
+        <dd id="sunAlt"></dd>
+        <dt>Surface below</dt>
+        <dd>5,500 °C</dd>
+        <dt>Gas around you</dt>
+        <dd>1 to 2 million °C</dd>
+      </dl>
+      <p class="soft">
+        The thin outer gas is far hotter than the surface. Nobody is fully sure why. Each bright grain is a
+        bubble of rising gas about 1,000 km wide in life.
+      </p>
+      <div class="row"><button id="leaveSun">Return to orbit</button></div>
+      <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
+    </section>
 
-<section id="sunhud" class="card" aria-live="off">
-  <h2>The Sun</h2>
-  <dl><dt>Height</dt><dd id="sunAlt"></dd><dt>Surface below</dt><dd>5,500 °C</dd><dt>Gas around you</dt><dd>1 to 2 million °C</dd></dl>
-  <p class="soft">The thin outer gas is far hotter than the surface. Nobody is fully sure why. Each bright grain is a bubble of rising gas about 1,000 km wide in life.</p>
-  <div class="row"><button id="leaveSun">Return to orbit</button></div>
-  <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
-</section>
+    <section id="skim" class="card" aria-live="off">
+      <h2 id="skimName"></h2>
+      <dl>
+        <dt>Height</dt>
+        <dd id="skimAlt"></dd>
+        <dt>Speed</dt>
+        <dd id="skimSpeed"></dd>
+        <dt>Above</dt>
+        <dd id="skimAt"></dd>
+      </dl>
+      <div id="skimHeights" class="row"></div>
+      <label for="skimHour">Time of day <output id="skimHourOut"></output></label
+      ><input id="skimHour" type="range" min="0" max="24" step="0.05" />
+      <div id="skimSites" class="row"></div>
+      <div class="row">
+        <button id="skimSkip">Skip</button><button id="skimLeave">Return to orbit</button>
+      </div>
+      <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
+    </section>
 
-<section id="skim" class="card" aria-live="off">
-  <h2 id="skimName"></h2>
-  <dl><dt>Height</dt><dd id="skimAlt"></dd><dt>Speed</dt><dd id="skimSpeed"></dd><dt>Above</dt><dd id="skimAt"></dd></dl>
-  <div id="skimHeights" class="row"></div>
-  <label for="skimHour">Time of day <output id="skimHourOut"></output></label><input id="skimHour" type="range" min="0" max="24" step="0.05">
-  <div id="skimSites" class="row"></div>
-  <div class="row"><button id="skimSkip">Skip</button><button id="skimLeave">Return to orbit</button></div>
-  <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
-</section>
+    <section id="airs" aria-live="off">
+      <p id="airTo"></p>
+      <p id="airKm"></p>
+      <p id="airData"></p>
+      <ol id="airList"></ol>
+    </section>
+    <div id="rideDock" class="dock">
+      <button id="rideView" data-i="seat" title="C">Cockpit</button
+      ><button id="rideSkip" data-i="speed">Skip</button
+      ><button id="rideUp" data-i="orbit">Return to orbit</button>
+    </div>
+    <p id="airCredit"></p>
+    <section id="fall" class="card" aria-live="off">
+      <h2 id="fallName"></h2>
+      <dl>
+        <dt id="altLabel">Height</dt>
+        <dd id="alt"></dd>
+        <dt>Pressure</dt>
+        <dd id="bar"></dd>
+        <dt>Temperature</dt>
+        <dd id="deg"></dd>
+      </dl>
+      <div class="row"><button id="skipFall">Skip</button><button id="leave">Return to orbit</button></div>
+      <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
+    </section>
 
-<section id="airs" aria-live="off">
-  <p id="airTo"></p><p id="airKm"></p><p id="airData"></p>
-  <ol id="airList"></ol>
-</section>
-<div id="rideDock" class="dock"><button id="rideView" data-i="seat" title="C">Cockpit</button><button id="rideSkip" data-i="speed">Skip</button><button id="rideUp" data-i="orbit">Return to orbit</button></div>
-<p id="airCredit"></p>
-<section id="fall" class="card" aria-live="off">
-  <h2 id="fallName"></h2>
-  <dl><dt id="altLabel">Height</dt><dd id="alt"></dd><dt>Pressure</dt><dd id="bar"></dd><dt>Temperature</dt><dd id="deg"></dd></dl>
-  <div class="row"><button id="skipFall">Skip</button><button id="leave">Return to orbit</button></div>
-  <p class="keys"><kbd>W A S D</kbd> fly <kbd>Q E</kbd> down, up <kbd>Shift</kbd> faster</p>
-</section>
+    <footer class="solar-only">
+      <nav id="bodies" class="dock" aria-label="Go to"></nav>
+      <div id="clock">
+        <button
+          class="pill"
+          data-pop="popTime"
+          data-i="clock"
+          aria-expanded="false"
+          title="Date and speed of time"
+        >
+          <time id="date"></time><small id="rateNow"></small>
+        </button>
+      </div>
+    </footer>
+    <div id="popTime" class="pop" hidden>
+      <p class="cap">Speed of time</p>
+      <div id="rates" role="group" aria-label="Speed of time"></div>
+      <label class="cap" for="goDate">Go to a date</label
+      ><input id="goDate" type="date" min="1800-01-01" max="2050-01-01" />
+      <div id="whens">
+        <button
+          data-keep
+          data-when="1986-02-09"
+          data-body="halley-s-comet"
+          data-note="Halley’s Comet at its closest to the Sun. It comes back in 2061."
+        >
+          Halley’s Comet, 1986</button
+        ><button
+          data-keep
+          data-when="1977-09-05"
+          data-body="sun"
+          data-note="Voyager 1 leaves. The giant planets stand so that one ship can visit them all, once in 176 years."
+        >
+          The Voyager line-up, 1977</button
+        ><button
+          data-keep
+          data-when="2003-08-27"
+          data-body="mars"
+          data-note="Mars is 55.76 million km from Earth, closer than at any time in 60,000 years."
+        >
+          Mars at its nearest, 2003</button
+        ><button
+          data-keep
+          data-when="2029-04-13"
+          data-body="apophis"
+          data-note="The asteroid Apophis passes below our TV satellites. It will miss."
+        >
+          Apophis comes by, 2029
+        </button>
+      </div>
+    </div>
 
-<footer class="solar-only">
-  <nav id="bodies" class="dock" aria-label="Go to"></nav>
-  <div id="clock"><button class="pill" data-pop="popTime" data-i="clock" aria-expanded="false" title="Date and speed of time"><time id="date"></time><small id="rateNow"></small></button></div>
-</footer>
-<div id="popTime" class="pop" hidden><p class="cap">Speed of time</p><div id="rates" role="group" aria-label="Speed of time"></div><label class="cap" for="goDate">Go to a date</label><input id="goDate" type="date" min="1800-01-01" max="2050-01-01"><div id="whens"><button data-keep data-when="1986-02-09" data-body="halley-s-comet" data-note="Halley’s Comet at its closest to the Sun. It comes back in 2061.">Halley’s Comet, 1986</button><button data-keep data-when="1977-09-05" data-body="sun" data-note="Voyager 1 leaves. The giant planets stand so that one ship can visit them all, once in 176 years.">The Voyager line-up, 1977</button><button data-keep data-when="2003-08-27" data-body="mars" data-note="Mars is 55.76 million km from Earth, closer than at any time in 60,000 years.">Mars at its nearest, 2003</button><button data-keep data-when="2029-04-13" data-body="apophis" data-note="The asteroid Apophis passes below our TV satellites. It will miss.">Apophis comes by, 2029</button></div></div>
+    <div id="surface" class="surface-only">
+      <div id="compass" aria-hidden="true"><div></div></div>
+      <div id="site"><b id="siteName"></b><span id="readout"></span></div>
+      <div class="dock" id="dock">
+        <button data-pop="popPlaces" data-i="pin" aria-expanded="false">Places</button>
+        <button data-pop="popSky" data-i="cloud" aria-expanded="false">Sky</button>
+        <button id="sizeBtn" data-pop="popSize" data-i="scale" aria-expanded="false">Your size</button>
+        <button id="lamp" data-i="lamp" aria-pressed="false" title="F">Lamp</button>
+        <button id="drive" data-i="car" aria-pressed="false" title="R" hidden>Drive</button>
+        <button id="hop" class="touch" data-i="jump">Jump</button>
+        <button id="orbit" data-i="orbit">Orbit</button>
+        <button id="launch" class="primary" data-i="rocket">Take off</button>
+      </div>
+      <div id="driveHud" hidden>
+        <p><b id="dvSpeed">0</b> km/h</p>
+        <p id="dvTo"><i id="dvArrow" aria-hidden="true"></i><span id="dvNext"></span></p>
+        <p class="dvd">Driven <span id="dvDone">0 m</span></p>
+        <div class="dock">
+          <button id="driveView" data-i="seat" title="C">From the seat</button
+          ><button id="realSpeed" aria-pressed="false">Real speed</button
+          ><button id="driveOut" data-i="walk" title="R">Get out</button>
+        </div>
+      </div>
+      <div id="handHud" hidden>
+        <p id="haMsg"></p>
+        <dl>
+          <div>
+            <dt>Height</dt>
+            <dd id="haH"></dd>
+          </div>
+          <div>
+            <dt>Sinking</dt>
+            <dd id="haV"></dd>
+          </div>
+          <div>
+            <dt>Sideways</dt>
+            <dd id="haS"></dd>
+          </div>
+          <div>
+            <dt>Fuel</dt>
+            <dd id="haF"></dd>
+          </div>
+          <div>
+            <dt>Good ground</dt>
+            <dd><i class="arrow" aria-hidden="true"></i><span id="haD"></span></dd>
+          </div>
+        </dl>
+        <p class="keys2">
+          <kbd>W A S D</kbd> steer <kbd>Space</kbd> hold on, rise <kbd>Shift</kbd> sink faster
+          <kbd>C</kbd> inside or outside
+        </p>
+        <div class="dock">
+          <button id="haUp" class="touch">Rise</button
+          ><button id="haAuto" aria-pressed="false">Let the computer land</button>
+        </div>
+      </div>
+      <div id="goal" hidden>
+        <i class="arrow" aria-hidden="true"></i><span id="goalText"></span
+        ><button id="goalGet" class="primary" hidden>Pick it up ( E )</button>
+      </div>
+      <div id="eclHud" hidden>
+        <p id="eclName"></p>
+        <p id="eclTime"><b></b></p>
+        <p id="eclSun"></p>
+        <div class="dock">
+          <button id="eclLook" data-i="search">Turn to the Sun</button
+          ><button id="eclGlass" aria-pressed="false">Eclipse glasses</button
+          ><button id="eclSkip">Shadow comes</button><button id="eclEnd" data-i="close">End</button>
+        </div>
+      </div>
+      <p id="keys" class="keys">
+        <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>F</kbd> lamp <kbd>H</kbd> hide
+        all
+      </p>
+      <div id="stick" class="touch"><i></i></div>
+    </div>
+    <div id="popPlaces" class="pop up" hidden>
+      <p class="cap">Go to</p>
+      <ul id="places" aria-label="Places to visit"></ul>
+    </div>
+    <div id="popSky" class="pop up" hidden>
+      <label for="hour">Local time <output id="hourOut"></output></label
+      ><input id="hour" type="range" min="0" max="24" step="0.02" />
+      <div id="flow" class="seg" role="group" aria-label="How fast the day goes by">
+        <button data-flow="0">Stand still</button><button data-flow="1">Slow</button
+        ><button data-flow="14">Fast</button>
+      </div>
+      <button id="eclGo" data-i="star" hidden></button>
+      <p class="cap">Weather</p>
+      <div id="weather" role="group" aria-label="Weather"></div>
+      <p class="cap" id="mistCap">Mist in the distance</p>
+      <div id="mist" class="seg" role="group" aria-label="Mist in the distance">
+        <button data-mist="0">Off</button><button data-mist="0.5">Light</button
+        ><button data-mist="1">Natural</button><button data-mist="2">Thick</button>
+      </div>
+    </div>
+    <div id="popSize" class="pop up" hidden>
+      <label for="mySize">You are <output id="mySizeOut"></output> tall</label
+      ><input id="mySize" type="range" min="-2" max="2" step="0.01" value="0" />
+      <div id="sizes3" class="seg wrap" role="group" aria-label="Sizes"></div>
+      <p class="soft" id="mySizeWhy"></p>
+      <button id="intoYou" data-i="search">Go smaller still: into your own hand</button>
+    </div>
+    <div id="look" hidden>Click to look around</div>
+    <div id="near" hidden>Press <kbd>E</kbd> to board your rocket</div>
+    <div id="ride" hidden>
+      <button id="swap"><kbd>C</kbd> Inside or outside</button
+      ><button id="skipUp"><kbd>Space</kbd> Skip ahead</button>
+    </div>
+    <div id="toast" role="status"></div>
+    <div id="tmWait" role="status" aria-live="polite">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.915" />
+        <circle cx="18" cy="18" r="15.915" />
+      </svg>
+      <p class="kind"></p>
+      <h2></h2>
+      <p class="step"></p>
+    </div>
+    <section id="arrive" aria-live="polite" hidden>
+      <canvas id="arriveArt" width="600" height="600"></canvas>
+      <div>
+        <p class="kind" id="arriveKind"></p>
+        <h2 id="arriveName"></h2>
+        <p id="arriveFact"></p>
+        <div class="bar"><i></i></div>
+        <p class="step" id="arriveStep"></p>
+      </div>
+    </section>
 
-<div id="surface" class="surface-only">
-  <div id="compass" aria-hidden="true"><div></div></div>
-  <div id="site"><b id="siteName"></b><span id="readout"></span></div>
-  <div class="dock" id="dock">
-    <button data-pop="popPlaces" data-i="pin" aria-expanded="false">Places</button>
-    <button data-pop="popSky" data-i="cloud" aria-expanded="false">Sky</button>
-    <button id="sizeBtn" data-pop="popSize" data-i="scale" aria-expanded="false">Your size</button>
-    <button id="lamp" data-i="lamp" aria-pressed="false" title="F">Lamp</button>
-    <button id="drive" data-i="car" aria-pressed="false" title="R" hidden>Drive</button>
-    <button id="hop" class="touch" data-i="jump">Jump</button>
-    <button id="orbit" data-i="orbit">Orbit</button>
-    <button id="launch" class="primary" data-i="rocket">Take off</button>
-  </div>
-  <div id="driveHud" hidden><p><b id="dvSpeed">0</b> km/h</p><p id="dvTo"><i id="dvArrow" aria-hidden="true"></i><span id="dvNext"></span></p><p class="dvd">Driven <span id="dvDone">0 m</span></p><div class="dock"><button id="driveView" data-i="seat" title="C">From the seat</button><button id="realSpeed" aria-pressed="false">Real speed</button><button id="driveOut" data-i="walk" title="R">Get out</button></div></div>
-  <div id="handHud" hidden><p id="haMsg"></p><dl><div><dt>Height</dt><dd id="haH"></dd></div><div><dt>Sinking</dt><dd id="haV"></dd></div><div><dt>Sideways</dt><dd id="haS"></dd></div><div><dt>Fuel</dt><dd id="haF"></dd></div><div><dt>Good ground</dt><dd><i class="arrow" aria-hidden="true"></i><span id="haD"></span></dd></div></dl><p class="keys2"><kbd>W A S D</kbd> steer <kbd>Space</kbd> hold on, rise <kbd>Shift</kbd> sink faster <kbd>C</kbd> inside or outside</p><div class="dock"><button id="haUp" class="touch">Rise</button><button id="haAuto" aria-pressed="false">Let the computer land</button></div></div>
-  <div id="goal" hidden><i class="arrow" aria-hidden="true"></i><span id="goalText"></span><button id="goalGet" class="primary" hidden>Pick it up ( E )</button></div>
-  <div id="eclHud" hidden><p id="eclName"></p><p id="eclTime"><b></b></p><p id="eclSun"></p><div class="dock"><button id="eclLook" data-i="search">Turn to the Sun</button><button id="eclGlass" aria-pressed="false">Eclipse glasses</button><button id="eclSkip">Shadow comes</button><button id="eclEnd" data-i="close">End</button></div></div>
-  <p id="keys" class="keys"><kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>F</kbd> lamp <kbd>H</kbd> hide all</p>
-  <div id="stick" class="touch"><i></i></div>
-</div>
-<div id="popPlaces" class="pop up" hidden><p class="cap">Go to</p><ul id="places" aria-label="Places to visit"></ul></div>
-<div id="popSky" class="pop up" hidden><label for="hour">Local time <output id="hourOut"></output></label><input id="hour" type="range" min="0" max="24" step="0.02"><div id="flow" class="seg" role="group" aria-label="How fast the day goes by"><button data-flow="0">Stand still</button><button data-flow="1">Slow</button><button data-flow="14">Fast</button></div><button id="eclGo" data-i="star" hidden></button><p class="cap">Weather</p><div id="weather" role="group" aria-label="Weather"></div><p class="cap" id="mistCap">Mist in the distance</p><div id="mist" class="seg" role="group" aria-label="Mist in the distance"><button data-mist="0">Off</button><button data-mist="0.5">Light</button><button data-mist="1">Natural</button><button data-mist="2">Thick</button></div></div>
-<div id="popSize" class="pop up" hidden><label for="mySize">You are <output id="mySizeOut"></output> tall</label><input id="mySize" type="range" min="-2" max="2" step="0.01" value="0"><div id="sizes3" class="seg wrap" role="group" aria-label="Sizes"></div><p class="soft" id="mySizeWhy"></p><button id="intoYou" data-i="search">Go smaller still: into your own hand</button></div>
-<div id="look" hidden>Click to look around</div>
-<div id="near" hidden>Press <kbd>E</kbd> to board your rocket</div>
-<div id="ride" hidden><button id="swap"><kbd>C</kbd> Inside or outside</button><button id="skipUp"><kbd>Space</kbd> Skip ahead</button></div>
-<div id="toast" role="status"></div>
-<div id="tmWait" role="status" aria-live="polite"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/><circle cx="18" cy="18" r="15.915"/></svg><p class="kind"></p><h2></h2><p class="step"></p></div>
-<section id="arrive" aria-live="polite" hidden><canvas id="arriveArt" width="600" height="600"></canvas><div><p class="kind" id="arriveKind"></p><h2 id="arriveName"></h2><p id="arriveFact"></p><div class="bar"><i></i></div><p class="step" id="arriveStep"></p></div></section>
+    <dialog id="search">
+      <div class="sbar">
+        <input
+          id="query"
+          type="search"
+          placeholder="Search planets, places, stories, stars"
+          aria-label="Search"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form>
+      </div>
+      <nav id="cats" aria-label="Kinds"></nav>
+      <div id="results"></div>
+    </dialog>
 
-<dialog id="search">
-  <div class="sbar"><input id="query" type="search" placeholder="Search planets, places, stories, stars" aria-label="Search" autocomplete="off" spellcheck="false"><form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form></div>
-  <nav id="cats" aria-label="Kinds"></nav>
-  <div id="results"></div>
-</dialog>
+    <dialog id="gfx">
+      <div class="ghead">
+        <h2>Graphics</h2>
+        <form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form>
+      </div>
+      <div id="modes" role="group" aria-label="How to draw">
+        <button data-mode="gpu"><b>Best picture</b><small>For a PC with a graphics card</small></button>
+        <button data-mode="auto"><b>Automatic</b><small>Fits this computer by itself</small></button>
+        <button data-mode="web"><b>Light</b><small>For any browser, phone or old PC</small></button>
+      </div>
+      <div class="cap">Quality</div>
+      <div id="levels" class="seg" role="group" aria-label="Quality"></div>
+      <nav id="gtabs" role="tablist" aria-label="Kinds of settings"></nav>
+      <div id="gbox"></div>
+      <label hidden
+        >Quality
+        <select id="quality">
+          <option value="auto">Auto</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="ultra">Ultra</option>
+          <option value="max">Maximum</option>
+        </select></label
+      >
+      <div class="grow">
+        <span><b>Rocket</b></span>
+        <div class="seg">
+          <button data-rig="real">Realistic</button><button data-rig="simple">Classic</button>
+        </div>
+      </div>
+      <div class="grow">
+        <span><b>Cockpit</b></span>
+        <div class="seg">
+          <button data-cab="new">New</button><button data-cab="old">Older</button
+          ><button data-cab="simple">Simple</button>
+        </div>
+      </div>
+      <p class="small" id="fps"></p>
+      <p class="small" id="mres"></p>
+      <p class="small" id="chip"></p>
+      <div class="gfoot">
+        <button id="measure" type="button">Test this computer</button
+        ><button id="greset" type="button">Reset everything</button>
+      </div>
+    </dialog>
 
-<dialog id="gfx">
-  <div class="ghead"><h2>Graphics</h2><form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form></div>
-  <div id="modes" role="group" aria-label="How to draw">
-    <button data-mode="gpu"><b>Best picture</b><small>For a PC with a graphics card</small></button>
-    <button data-mode="auto"><b>Automatic</b><small>Fits this computer by itself</small></button>
-    <button data-mode="web"><b>Light</b><small>For any browser, phone or old PC</small></button>
-  </div>
-  <div class="cap">Quality</div><div id="levels" class="seg" role="group" aria-label="Quality"></div>
-  <nav id="gtabs" role="tablist" aria-label="Kinds of settings"></nav>
-  <div id="gbox"></div>
-  <label hidden>Quality <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="max">Maximum</option></select></label>
-  <div class="grow"><span><b>Rocket</b></span><div class="seg"><button data-rig="real">Realistic</button><button data-rig="simple">Classic</button></div></div>
-  <div class="grow"><span><b>Cockpit</b></span><div class="seg"><button data-cab="new">New</button><button data-cab="old">Older</button><button data-cab="simple">Simple</button></div></div>
-  <p class="small" id="fps"></p><p class="small" id="mres"></p><p class="small" id="chip"></p>
-  <div class="gfoot"><button id="measure" type="button">Test this computer</button><button id="greset" type="button">Reset everything</button></div>
-</dialog>
+    <dialog id="lost">
+      <h2>The graphics card stopped</h2>
+      <p>
+        This happens when a scene is too heavy for it. The picture quality has been lowered one step, and you
+        can go on from the same place.
+      </p>
+      <button id="again" class="primary">Go on</button>
+    </dialog>
 
-<dialog id="lost">
-  <h2>The graphics card stopped</h2>
-  <p>This happens when a scene is too heavy for it. The picture quality has been lowered one step, and you can go on from the same place.</p>
-  <button id="again" class="primary">Go on</button>
-</dialog>
-
-<dialog id="credits">
-  <h2>What is real here</h2>
-  <p><b>Real data:</b> planet positions and tilts, the orbits of 165 named moons, 32 dwarf planets, asteroids and comets, 28,000 stars, planet and moon maps, landing sites and landmarks, the spacecraft models, and the direction of the Sun, stars and planets in every sky.</p>
-  <p><b>Satellites:</b> 40 well-known ones on their real orbits, from tracking data of June 2026. Satellites drift and steer, so heights and tilts are right, but where each one is along its path is not exact. The same is true of the phase of most moons.</p>
-  <p><b>Insides:</b> layers follow published models. Under each cutaway you can read how sure scientists are. Colours are chosen to tell the layers apart.</p>
-  <p><b>Weather:</b> each world offers only weather that has been observed there or is strongly supported by models. You choose when it happens.</p>
-  <p><b>Artist’s work, based on the science:</b> nebulae, neutron stars and other deep-space objects, the Sun up close, the distant galaxies, the Milky Way’s shape, clouds, and the ground. Each landscape has its site’s real kinds of features, arranged for walking and often smaller than life. It is not a survey map.</p>
-  <p><b>Stories and the redshift lab:</b> made from current science, with a note on how sure it is under each story. Each step also says if it is well measured, likely, possible or only an idea. Times are squeezed, and the pictures are drawn, not filmed. Redshift numbers are calculated with the Planck 2018 values.</p>
-  <p><b>Moving continents:</b> the past follows a published model, simplified to 20 blocks with today’s coastlines. Beyond 50 million years into the future it is a guess.</p>
-  <p><b>Elements and impacts:</b> each element shows its main sources, simplified after Johnson (2019). Impact results use the formulas of Collins, Melosh and Marcus (2005), and are rough.</p>
-  <p><b>Places on Earth:</b> the pyramids and Stonehenge have their real sizes and layout. The ground, the grain of the stone, many plants and the nearest trees are scans of real ones, but not from these very places. Buildings and the rocket are built by hand or by code. Sun, Moon and stars are in their true positions. The rocket flies at up to 20% of the speed of light. No real rocket is that fast yet, but it is possible in theory, because it stays below light speed. On long ways time is sped up, so that hours pass in seconds. From its seat, all sizes and distances are true.</p>
-  <p><b>Clouds and galaxies:</b> the clouds over Earth are calculated in three dimensions, but they are not today’s weather. Galaxies copy the real ones in type, arms, bars and dust; single stars are not real. On the map of our neighbourhood, distances and directions are real.</p>
-  <p><b>Hidden parts of the solar system:</b> zones, belts, streams and field lines are drawn so that you can see them. In life most are far too thin or cannot be seen at all. The Oort Cloud is drawn much too close.</p>
-  <p><b>Black holes:</b> light paths are calculated for holes that do not spin, and for the spinning one with Kerr’s equations. The pair is simplified. Gas, jets and companion stars are drawn, and stand much closer together than in life. The fall is the real view of a falling observer, slowed down.</p>
-  <p><b>Other stars:</b> the stars, their distances, and the sizes, years and warmth of their planets are measured. Nobody has seen these planets up close, so their colours, clouds and ground are imagined to fit. In the overview distances are squeezed and planets enlarged. On the flight, both clocks and the way the sky bends and changes colour follow Einstein’s rules, but the window never shows more than 93% of light speed. The engine is invented.</p>
-  <p><b>Star map:</b> 3,755 stars with known planets, at their measured places. Systems far away and found after early 2023 are mostly missing, and so are planets whose distance is not known. For most planets only the size or the weight is measured, and the other is worked out. How they look follows from size and heat.</p>
-  <p><b>To the Moon and back:</b> distances, speeds and the order of events are those of real flights, but three days pass in a minute or two. The ground at Hadley has its measured shape.</p>
-  <p><b>Real stars:</b> 720,000 stars from the AT-HYG list, most of them with distances from the Gaia spacecraft. The rest of the galaxy is drawn after the shape that astronomers worked out. No ship can fly this fast.</p>
-  <p><b>Seas and caves:</b> the animals, sizes, depths and temperatures are real. The shapes of the reef and the cave walls are drawn from descriptions and photos, not measured. Animals are gathered closer together than you would usually meet them.</p>
-  <p><b>Storms:</b> what happens, and in which order, is true. A whole storm is squeezed into about three minutes, and the farm, the beach and the village are invented. In real life, take shelter.</p>
-  <p><b>Into your hand:</b> sizes and numbers are measured. Things smaller than light waves have no colour, so those colours are invented. Nobody has seen the inside of a proton; that picture shows what the theory says.</p>
-  <p><b>Total eclipses:</b> places, dates and minutes are calculated from the orbits of Earth and Moon, and good to a few seconds. In the wide view, Sun and Moon are drawn twice as large. How the clouds stood on those days is not known here.</p>
-  <p><b>The plane:</b> kinds of clouds, their heights, the rainbow and how light moves inside a cloud follow nature. The land, the plane and the weather of the day are invented.</p>
-  <p><b>Trees:</b> near trees are scans of real ones, and far trees are pictures of the same scans. They are not always the exact kind that grows there. The casuarina trees of Cox’s Bazar are grown by us. The cherry trees, the rainforest and the mangroves are grown by a program that follows how branches divide.</p>
-  <p><b>Rocket builder, docking, time machine and dives:</b> engines, air, gravity and orbits follow published numbers, but wind and failures are left out. Pictures in the telescope are drawn, at the right place, size and brightness. Below 132 km inside Jupiter, only models exist. All life in the sea of Europa is imagined.</p>
-  <p><b>Flying down:</b> heights, pressures and temperatures follow measurements, and the storeys of the air are the ones scientists use. Their edges move with the Sun and the seasons. The clouds are calculated in three dimensions but are not today’s weather. The ground below is a true satellite picture on Earth, the Moon, Mars and Mercury when you are online. The rocket flies slower and glows a little differently than a real one would.</p>
-  <p><b>Mountains on the way down:</b> on Earth, Mars, the Moon and Mercury the land has its measured height, not stretched. On Earth the points lie 10 to 20 metres apart near the landing place, on the other worlds a kilometre or more, so small craters are missing there. The last few hundred metres change from the real land to the place built for walking.</p>
-  <p><b>Rovers:</b> the land around the road of Apollo 15 and Victoria Crater was measured from orbit by NASA, so distances and slopes are real. At Hadley the points lie 87 metres apart; small craters and stones in between are added. The stops stand at published positions, good to about 100 to 200 metres. The capes at Victoria are placed as well as we could match them. The Moon car drives at its real speed. The Mars rover is a copy of Perseverance, which was never at Victoria, and it drives 100 times too fast unless you press “Real speed”.</p>
-  <p><b>Landings:</b> dates, order, machines, heights and speeds follow the records of the missions, a little shortened except for the helicopter, which flies in real time. The Moon landing uses the measured mountains at Hadley. The ground at Jezero and on Titan is built after photos. The camera angles are invented: nobody was there to film. The helicopter, the sky crane and Huygens are models made for this site, simplified.</p>
-  <p><b>Water:</b> the waves follow the real rule for how fast long and short waves run, and shallow water loses its red light first. How high they are and where they break is a likeness, not a measurement. In the opening, the galaxy, the Sun and the planets move much faster than in life, and the coiled paths of the planets are drawn so that they fit on the screen.</p>
-  <p><b>Rocket engines:</b> pushes, pressures and the way each engine drives its pumps are real. The drawing is simplified and the parts are moved apart, so that you can see them. The colours of the pipes show what flows inside.</p>
-  <p><b>Outside the rocket:</b> the happenings are real kinds of events, but they come much more often here than in life.</p>
-  <p><b>Real places and the ages of the Earth:</b> ground, stones, plants, tree bark and clouds are scans and photos of real ones, but the valleys are invented. The trees are living relatives of the old ones. Dinosaurs follow the bones; their skin, colours and voices are a guess, and so is the mammoth’s fur pattern. Victoria Crater and the mountains at the Apollo 15 site have the shape that NASA measured, without exaggeration; the ground close to you is filled in. The wind on Mars is a real recording by the rover Perseverance when you are online, and otherwise Earth wind, dulled as the thin air of Mars does.</p>
-  <p><b>3D map:</b> the satellite pictures are real and up to a few years old. Buildings come from the open street map. Where nobody has entered a height, it is guessed from the size of the house, and windows and wall colours are invented. Roofs carry the satellite picture. Trees in 3D stand where the picture looks dark, green and rough, so a few are missing or wrong. Mountains are drawn 1.5 times too high at first; you can change that under Layers. Where a picture has too few dots, it is enlarged and sharpened, which makes it clearer but adds nothing new. What you search for goes to the search service, not to us.</p>
-  <p><b>Dives:</b> gravity, air and top speed follow the real laws. The long fall is shown up to six times faster. On other worlds you have a small engine that nobody has built. Reach of an asteroid’s damage is a rough estimate.</p>
-  <p><b>Live Earth:</b> the pictures are real and come straight from public services to your browser. They are minutes to a day old, and the age is always shown. When you zoom in, fine lines of the ground are added from sharper map pictures that can be a few years old. Colours in views such as rain, sea and storm tops stand for measured values. Over Asia and Australia, colour pictures of the last minutes are not public, so clouds measured in infrared are laid over a map. Each event shows where it comes from. It is not a warning service: for danger near you, follow your local authorities.</p>
-  <p><b>Escape the asteroids:</b> this is a game. The backgrounds follow real pictures and measurements, but nowhere in space are rocks this close together, and explosions in space make no sound.</p>
-  <p><b>Picture styles:</b> anime, paintings, sketch and the others only change how the finished picture is drawn. The world underneath stays the same.</p>
-  <p><b>Rocket, suit and spacewalk:</b> the space station is NASA’s model. Its rooms are built by hand after photos and plans, and are simpler and tidier than the real ones; only five of about a dozen rooms are here. Both rockets, their cockpits and the suit are invented for this site, not copies of real ones. No rocket this small could reach other planets and return.</p>
-  <p><b>Flying between the planets:</b> sizes and distances are true to scale, so planets stay points of light until you are close. Your rocket never flies faster than light. It reaches at most 20% of light speed, and time is sped up on long ways: the screen shows how much. The sky looks as a camera records it in a long exposure, with nebulae and galaxies in their true directions; the eye would see far less colour. Probes, comets and rocks are placed along your way on purpose. In life you would almost surely meet nothing at all, even in the asteroid belt.</p>
-  <p><b>Sped up or resized:</b> galaxies turn millions of times faster than in life. Planets, spacecraft and comets are enlarged, and distances are squeezed, until you press “Real scale”. Spacecraft stay enlarged even then.</p>
-  <p><b>Gaps:</b> Voyager 2 saw only the southern halves of the moons of Uranus, so their northern halves are mirrored. Triton, the small moons, asteroids and comets have invented surfaces.</p>
-  <button id="realCredits" data-i="info">Credits and copyright</button>
-  <form method="dialog"><button class="primary">Close</button></form>
-</dialog>
-<dialog id="aboutApp" aria-labelledby="aboutName">
-  <div class="ghead"><h2 id="aboutName"><img src="./icon.svg" alt="" width="34" height="34">Cosmeander<small class="beta">Beta 0.6</small></h2><form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form></div>
-  <p>Travel from the edge of the universe, through the Milky Way, down to the planets, and walk on them. Fly a rocket, explore Earth on a 3D map, watch the Big Bang, or fall into a black hole.</p>
-  <p>It runs in your browser. It is free, has no ads and needs no account.</p>
-  <p>This is an early version, so you may find bugs. Your feedback helps to make it better.</p>
-  <p>The name joins <i>cosmos</i> and <i>meander</i>, which means to wander.</p>
-  <p>Made by <a href="https://github.com/konokuzzaman/Cosmeander" target="_blank" rel="noopener">Konokuzzaman</a>.</p>
-  <button id="aboutReal" data-i="book">What is real here</button>
-  <!-- credits: made by tools/make_credits.py -->
-  <h2>Credits</h2>
-  <p><b>Maps of planets and moons</b></p>
-  <ul class="small"><li>Sun, Mercury, Earth, Mars, Jupiter, Saturn with its rings, Uranus, Neptune and the detailed Moon: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changed: made smaller, colours adjusted; the seas of Earth are drawn by us along coastlines of <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain).</li><li>Mercury: also NASA, Johns Hopkins APL, Carnegie Institution. Moon: also NASA’s Scientific Visualization Studio.</li><li>Pluto, Charon, Phobos, Deimos and the moons of Jupiter, Saturn and Uranus: NASA/JPL-Caltech, from <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>.</li><li>Moving continents: Merdith et al. 2021, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, by way of <a href="https://github.com/LewisAJones/PhanGrids" target="_blank" rel="noopener">PhanGrids</a>. Changed: simplified to 20 blocks.</li><li>Coastlines and borders: Natural Earth, by way of <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a> (ISC licence).</li></ul>
-  <p><b>3D map of Earth</b></p>
-  <ul class="small"><li>World photo: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Only for use that earns no money. Changed: colours adjusted, and made finer from close up with <a href="https://github.com/xinntao/Real-ESRGAN" target="_blank" rel="noopener">Real-ESRGAN</a> by Xintao Wang and others (BSD 3-Clause).</li><li>Sharper air photos, colours adjusted. USA: USDA and <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map: Orthoimagery</a>. France: <a href="https://www.ign.fr" target="_blank" rel="noopener">IGN, BD ORTHO</a>, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener">Licence Ouverte 2.0</a>. Spain: PNOA, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a>. Switzerland: © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>. Netherlands: <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener">Beeldmateriaal.nl</a> by way of PDOK, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Japan: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">Geospatial Information Authority of Japan, GSI Tiles</a>.</li><li>Buildings, streets and names: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, served by <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>. Search: <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> by komoot.</li><li>Heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> by Mapzen. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736. Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017. Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich. Canada terrain data contains information licensed under the Open Government Licence – Canada. Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers. Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration. Mexico terrain data source: INEGI, Continental relief, 2016. New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved). Norway terrain data © Kartverket. United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</li><li>Landmarks: texts from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, shortened. Each photo comes from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> and names its photographer and licence next to it.</li><li>3D maps of other worlds: <a href="https://trek.nasa.gov/" target="_blank" rel="noopener">NASA Solar System Treks</a>.</li></ul>
-  <p><b>Live pictures and data</b></p>
-  <ul class="small"><li>Satellite pictures: <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener">NASA GIBS and Worldview</a>, part of NASA’s Earth Science Data and Information System; <a href="https://www.star.nesdis.noaa.gov/goes/" target="_blank" rel="noopener">NOAA</a>; Himawari pictures from the Japan Meteorological Agency; <a href="https://epic.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA EPIC</a>; contains modified <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a> Meteosat data of the year shown.</li><li>The Sun today: courtesy of <a href="https://sdo.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA/SDO</a> and the AIA, EVE, and HMI science teams.</li><li>Events: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>, <a href="https://www.gdacs.org/" target="_blank" rel="noopener">Global Disaster Alert and Coordination System, GDACS</a>, <a href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA EONET</a>, <a href="https://api.nasa.gov/" target="_blank" rel="noopener">NASA NeoWs</a>, <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>. Launches: <a href="https://thespacedevs.com/" target="_blank" rel="noopener">The Space Devs</a>. Station: <a href="https://wheretheiss.at/" target="_blank" rel="noopener">Where the ISS at</a>.</li><li>Weather and rivers: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</li></ul>
-  <p><b>Stars, orbits and spacecraft</b></p>
-  <ul class="small"><li>Stars: HYG and AT-HYG databases by <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">David Nash</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Changed: stars were selected and packed. Our star files are shared under the same licence. This work has made use of data from the European Space Agency (ESA) mission <a href="https://www.cosmos.esa.int/gaia" target="_blank" rel="noopener">Gaia</a>, processed by the Gaia <a href="https://www.cosmos.esa.int/web/gaia/dpac/consortium" target="_blank" rel="noopener">Data Processing and Analysis Consortium (DPAC)</a>.</li><li>Constellation figures: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> by Olaf Frohn (BSD 3-Clause).</li><li>Planets of other stars: <a href="https://github.com/OpenExoplanetCatalogue/oec_tables" target="_blank" rel="noopener">Open Exoplanet Catalogue</a> (MIT). This work has made use of the <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">NASA Exoplanet Archive</a>, operated by the California Institute of Technology under contract with NASA.</li><li>Orbits and paths: NASA/JPL, <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">Horizons</a>, and values of small moons by way of the <a href="https://github.com/CelestiaProject/CelestiaContent" target="_blank" rel="noopener">Celestia</a> project. Satellites: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a>, by way of <a href="https://github.com/Stellarium/stellarium" target="_blank" rel="noopener">Stellarium</a>. Origin of the elements: simplified after Johnson (2019). Moon formula: after Jean Meeus.</li><li>Models of the space station, the telescopes, probes and rovers, and the shapes of Victoria Crater and the Apollo 15 site: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a>. Changed: made lighter. The rocket, the cockpits, the suit and the rooms of the station are our own.</li></ul>
-  <p><b>Nature and animals</b></p>
-  <ul class="small"><li>Dinosaurs, all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: <a href="https://sketchfab.com/3d-models/brachiosaurus-realistic-0846c18d1b0e4fdfba4e9c528ae5ecac" target="_blank" rel="noopener">“Brachiosaurus realistic”</a> by Nazar Striletskyj; <a href="https://sketchfab.com/3d-models/tyrannosaurus-rex-animated-3f39bdd3b5ee4e9494700c6addf51c23" target="_blank" rel="noopener">“Tyrannosaurus rex – Animated”</a> and <a href="https://sketchfab.com/3d-models/male-pteranodon-natural-locomotion-rig-cfc9ae11a807447dbcaece3753ded59f" target="_blank" rel="noopener">“Male Pteranodon – Natural Locomotion Rig”</a> by Animal Animator, <a href="https://animalanimator.com" target="_blank" rel="noopener">animalanimator.com</a>; <a href="https://sketchfab.com/3d-models/triceratops-dinosaur-87527079bad44917ab1b98a456b46c7e" target="_blank" rel="noopener">“Triceratops dinosaur”</a> by wojciechmiedziocha. By way of <a href="https://github.com/danielkogan/draw" target="_blank" rel="noopener">danielkogan/draw</a>. Changed: reduced, given joints, slightly recoloured.</li><li>Ground, plants, rocks and skies: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> and <a href="https://ambientcg.com/" target="_blank" rel="noopener">ambientCG</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</li><li>Sounds, all <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>, from <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a>: isaiah658 (birds), Ylmir (rain), rubberduck (water, thunder), Luke.RUSTLTD (wind), TinyWorlds (forest), RandomMind (waves), PagDev (fire). Wind on Mars: NASA/JPL-Caltech/LANL/CNES/ISAE-Supaéro.</li><li>The mammoth, the Great Sphinx, the calls of the animals, footsteps, rumble, crickets and cicadas were made for Cosmeander by its own scripts, without any outside recording or model.</li></ul>
-  <p><b>Code and fonts</b></p>
-  <ul class="small"><li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> and <a href="https://github.com/zeux/meshoptimizer" target="_blank" rel="noopener">meshoptimizer</a> (MIT). Sharpening after the idea of AMD FidelityFX Super Resolution 1 (MIT).</li><li>Fonts: Hanken Grotesk and Martian Mono (SIL Open Font License 1.1).</li></ul>
-  <p class="small">Cosmeander is free, has no ads and earns no money. It is a personal project. NASA, ESA, NOAA, USGS and all the others named here did not make it, check it or recommend it. Names of missions, companies, products and places belong to their owners and are used only to describe them.</p>
-  <p class="small">If you own something shown here and want it credited in another way or removed, please write to Konokuzzaman through <a href="https://github.com/konokuzzaman/Cosmeander/issues/new" target="_blank" rel="noopener">GitHub Issues</a>.</p>
-  <p class="small"><a href="./licences.html" target="_blank" rel="noopener">Full licence texts</a></p>
-  <p class="own">Cosmeander code © 2026 Konokuzzaman, under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0 license</a>. <a href="https://github.com/konokuzzaman/Cosmeander" target="_blank" rel="noopener">Source code</a>. If you publish your own version, keep the notice “Based on Cosmeander”, with a link to the original project, in its About screen. Third-party assets and data keep their own licenses, listed above.</p>
-  <!-- end of credits -->
-</dialog>
-<noscript>Cosmeander needs JavaScript and WebGL 2.</noscript>
-<script type="module" src="./src/main.ts"></script>
-</body>
+    <dialog id="credits">
+      <h2>What is real here</h2>
+      <p>
+        <b>Real data:</b> planet positions and tilts, the orbits of 165 named moons, 32 dwarf planets,
+        asteroids and comets, 28,000 stars, planet and moon maps, landing sites and landmarks, the spacecraft
+        models, and the direction of the Sun, stars and planets in every sky.
+      </p>
+      <p>
+        <b>Satellites:</b> 40 well-known ones on their real orbits, from tracking data of June 2026.
+        Satellites drift and steer, so heights and tilts are right, but where each one is along its path is
+        not exact. The same is true of the phase of most moons.
+      </p>
+      <p>
+        <b>Insides:</b> layers follow published models. Under each cutaway you can read how sure scientists
+        are. Colours are chosen to tell the layers apart.
+      </p>
+      <p>
+        <b>Weather:</b> each world offers only weather that has been observed there or is strongly supported
+        by models. You choose when it happens.
+      </p>
+      <p>
+        <b>Artist’s work, based on the science:</b> nebulae, neutron stars and other deep-space objects, the
+        Sun up close, the distant galaxies, the Milky Way’s shape, clouds, and the ground. Each landscape has
+        its site’s real kinds of features, arranged for walking and often smaller than life. It is not a
+        survey map.
+      </p>
+      <p>
+        <b>Stories and the redshift lab:</b> made from current science, with a note on how sure it is under
+        each story. Each step also says if it is well measured, likely, possible or only an idea. Times are
+        squeezed, and the pictures are drawn, not filmed. Redshift numbers are calculated with the Planck 2018
+        values.
+      </p>
+      <p>
+        <b>Moving continents:</b> the past follows a published model, simplified to 20 blocks with today’s
+        coastlines. Beyond 50 million years into the future it is a guess.
+      </p>
+      <p>
+        <b>Elements and impacts:</b> each element shows its main sources, simplified after Johnson (2019).
+        Impact results use the formulas of Collins, Melosh and Marcus (2005), and are rough.
+      </p>
+      <p>
+        <b>Places on Earth:</b> the pyramids and Stonehenge have their real sizes and layout. The ground, the
+        grain of the stone, many plants and the nearest trees are scans of real ones, but not from these very
+        places. Buildings and the rocket are built by hand or by code. Sun, Moon and stars are in their true
+        positions. The rocket flies at up to 20% of the speed of light. No real rocket is that fast yet, but
+        it is possible in theory, because it stays below light speed. On long ways time is sped up, so that
+        hours pass in seconds. From its seat, all sizes and distances are true.
+      </p>
+      <p>
+        <b>Clouds and galaxies:</b> the clouds over Earth are calculated in three dimensions, but they are not
+        today’s weather. Galaxies copy the real ones in type, arms, bars and dust; single stars are not real.
+        On the map of our neighbourhood, distances and directions are real.
+      </p>
+      <p>
+        <b>Hidden parts of the solar system:</b> zones, belts, streams and field lines are drawn so that you
+        can see them. In life most are far too thin or cannot be seen at all. The Oort Cloud is drawn much too
+        close.
+      </p>
+      <p>
+        <b>Black holes:</b> light paths are calculated for holes that do not spin, and for the spinning one
+        with Kerr’s equations. The pair is simplified. Gas, jets and companion stars are drawn, and stand much
+        closer together than in life. The fall is the real view of a falling observer, slowed down.
+      </p>
+      <p>
+        <b>Other stars:</b> the stars, their distances, and the sizes, years and warmth of their planets are
+        measured. Nobody has seen these planets up close, so their colours, clouds and ground are imagined to
+        fit. In the overview distances are squeezed and planets enlarged. On the flight, both clocks and the
+        way the sky bends and changes colour follow Einstein’s rules, but the window never shows more than 93%
+        of light speed. The engine is invented.
+      </p>
+      <p>
+        <b>Star map:</b> 3,755 stars with known planets, at their measured places. Systems far away and found
+        after early 2023 are mostly missing, and so are planets whose distance is not known. For most planets
+        only the size or the weight is measured, and the other is worked out. How they look follows from size
+        and heat.
+      </p>
+      <p>
+        <b>To the Moon and back:</b> distances, speeds and the order of events are those of real flights, but
+        three days pass in a minute or two. The ground at Hadley has its measured shape.
+      </p>
+      <p>
+        <b>Real stars:</b> 720,000 stars from the AT-HYG list, most of them with distances from the Gaia
+        spacecraft. The rest of the galaxy is drawn after the shape that astronomers worked out. No ship can
+        fly this fast.
+      </p>
+      <p>
+        <b>Seas and caves:</b> the animals, sizes, depths and temperatures are real. The shapes of the reef
+        and the cave walls are drawn from descriptions and photos, not measured. Animals are gathered closer
+        together than you would usually meet them.
+      </p>
+      <p>
+        <b>Storms:</b> what happens, and in which order, is true. A whole storm is squeezed into about three
+        minutes, and the farm, the beach and the village are invented. In real life, take shelter.
+      </p>
+      <p>
+        <b>Into your hand:</b> sizes and numbers are measured. Things smaller than light waves have no colour,
+        so those colours are invented. Nobody has seen the inside of a proton; that picture shows what the
+        theory says.
+      </p>
+      <p>
+        <b>Total eclipses:</b> places, dates and minutes are calculated from the orbits of Earth and Moon, and
+        good to a few seconds. In the wide view, Sun and Moon are drawn twice as large. How the clouds stood
+        on those days is not known here.
+      </p>
+      <p>
+        <b>The plane:</b> kinds of clouds, their heights, the rainbow and how light moves inside a cloud
+        follow nature. The land, the plane and the weather of the day are invented.
+      </p>
+      <p>
+        <b>Trees:</b> near trees are scans of real ones, and far trees are pictures of the same scans. They
+        are not always the exact kind that grows there. The casuarina trees of Cox’s Bazar are grown by us.
+        The cherry trees, the rainforest and the mangroves are grown by a program that follows how branches
+        divide.
+      </p>
+      <p>
+        <b>Rocket builder, docking, time machine and dives:</b> engines, air, gravity and orbits follow
+        published numbers, but wind and failures are left out. Pictures in the telescope are drawn, at the
+        right place, size and brightness. Below 132 km inside Jupiter, only models exist. All life in the sea
+        of Europa is imagined.
+      </p>
+      <p>
+        <b>Flying down:</b> heights, pressures and temperatures follow measurements, and the storeys of the
+        air are the ones scientists use. Their edges move with the Sun and the seasons. The clouds are
+        calculated in three dimensions but are not today’s weather. The ground below is a true satellite
+        picture on Earth, the Moon, Mars and Mercury when you are online. The rocket flies slower and glows a
+        little differently than a real one would.
+      </p>
+      <p>
+        <b>Mountains on the way down:</b> on Earth, Mars, the Moon and Mercury the land has its measured
+        height, not stretched. On Earth the points lie 10 to 20 metres apart near the landing place, on the
+        other worlds a kilometre or more, so small craters are missing there. The last few hundred metres
+        change from the real land to the place built for walking.
+      </p>
+      <p>
+        <b>Rovers:</b> the land around the road of Apollo 15 and Victoria Crater was measured from orbit by
+        NASA, so distances and slopes are real. At Hadley the points lie 87 metres apart; small craters and
+        stones in between are added. The stops stand at published positions, good to about 100 to 200 metres.
+        The capes at Victoria are placed as well as we could match them. The Moon car drives at its real
+        speed. The Mars rover is a copy of Perseverance, which was never at Victoria, and it drives 100 times
+        too fast unless you press “Real speed”.
+      </p>
+      <p>
+        <b>Landings:</b> dates, order, machines, heights and speeds follow the records of the missions, a
+        little shortened except for the helicopter, which flies in real time. The Moon landing uses the
+        measured mountains at Hadley. The ground at Jezero and on Titan is built after photos. The camera
+        angles are invented: nobody was there to film. The helicopter, the sky crane and Huygens are models
+        made for this site, simplified.
+      </p>
+      <p>
+        <b>Water:</b> the waves follow the real rule for how fast long and short waves run, and shallow water
+        loses its red light first. How high they are and where they break is a likeness, not a measurement. In
+        the opening, the galaxy, the Sun and the planets move much faster than in life, and the coiled paths
+        of the planets are drawn so that they fit on the screen.
+      </p>
+      <p>
+        <b>Rocket engines:</b> pushes, pressures and the way each engine drives its pumps are real. The
+        drawing is simplified and the parts are moved apart, so that you can see them. The colours of the
+        pipes show what flows inside.
+      </p>
+      <p>
+        <b>Outside the rocket:</b> the happenings are real kinds of events, but they come much more often here
+        than in life.
+      </p>
+      <p>
+        <b>Real places and the ages of the Earth:</b> ground, stones, plants, tree bark and clouds are scans
+        and photos of real ones, but the valleys are invented. The trees are living relatives of the old ones.
+        Dinosaurs follow the bones; their skin, colours and voices are a guess, and so is the mammoth’s fur
+        pattern. Victoria Crater and the mountains at the Apollo 15 site have the shape that NASA measured,
+        without exaggeration; the ground close to you is filled in. The wind on Mars is a real recording by
+        the rover Perseverance when you are online, and otherwise Earth wind, dulled as the thin air of Mars
+        does.
+      </p>
+      <p>
+        <b>3D map:</b> the satellite pictures are real and up to a few years old. Buildings come from the open
+        street map. Where nobody has entered a height, it is guessed from the size of the house, and windows
+        and wall colours are invented. Roofs carry the satellite picture. Trees in 3D stand where the picture
+        looks dark, green and rough, so a few are missing or wrong. Mountains are drawn 1.5 times too high at
+        first; you can change that under Layers. Where a picture has too few dots, it is enlarged and
+        sharpened, which makes it clearer but adds nothing new. What you search for goes to the search
+        service, not to us.
+      </p>
+      <p>
+        <b>Dives:</b> gravity, air and top speed follow the real laws. The long fall is shown up to six times
+        faster. On other worlds you have a small engine that nobody has built. Reach of an asteroid’s damage
+        is a rough estimate.
+      </p>
+      <p>
+        <b>Live Earth:</b> the pictures are real and come straight from public services to your browser. They
+        are minutes to a day old, and the age is always shown. When you zoom in, fine lines of the ground are
+        added from sharper map pictures that can be a few years old. Colours in views such as rain, sea and
+        storm tops stand for measured values. Over Asia and Australia, colour pictures of the last minutes are
+        not public, so clouds measured in infrared are laid over a map. Each event shows where it comes from.
+        It is not a warning service: for danger near you, follow your local authorities.
+      </p>
+      <p>
+        <b>Escape the asteroids:</b> this is a game. The backgrounds follow real pictures and measurements,
+        but nowhere in space are rocks this close together, and explosions in space make no sound.
+      </p>
+      <p>
+        <b>Picture styles:</b> anime, paintings, sketch and the others only change how the finished picture is
+        drawn. The world underneath stays the same.
+      </p>
+      <p>
+        <b>Rocket, suit and spacewalk:</b> the space station is NASA’s model. Its rooms are built by hand
+        after photos and plans, and are simpler and tidier than the real ones; only five of about a dozen
+        rooms are here. Both rockets, their cockpits and the suit are invented for this site, not copies of
+        real ones. No rocket this small could reach other planets and return.
+      </p>
+      <p>
+        <b>Flying between the planets:</b> sizes and distances are true to scale, so planets stay points of
+        light until you are close. Your rocket never flies faster than light. It reaches at most 20% of light
+        speed, and time is sped up on long ways: the screen shows how much. The sky looks as a camera records
+        it in a long exposure, with nebulae and galaxies in their true directions; the eye would see far less
+        colour. Probes, comets and rocks are placed along your way on purpose. In life you would almost surely
+        meet nothing at all, even in the asteroid belt.
+      </p>
+      <p>
+        <b>Sped up or resized:</b> galaxies turn millions of times faster than in life. Planets, spacecraft
+        and comets are enlarged, and distances are squeezed, until you press “Real scale”. Spacecraft stay
+        enlarged even then.
+      </p>
+      <p>
+        <b>Gaps:</b> Voyager 2 saw only the southern halves of the moons of Uranus, so their northern halves
+        are mirrored. Triton, the small moons, asteroids and comets have invented surfaces.
+      </p>
+      <button id="realCredits" data-i="info">Credits and copyright</button>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+    <dialog id="aboutApp" aria-labelledby="aboutName">
+      <div class="ghead">
+        <h2 id="aboutName">
+          <img src="./icon.svg" alt="" width="34" height="34" />Cosmeander<small class="beta">Beta 0.6</small>
+        </h2>
+        <form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form>
+      </div>
+      <p>
+        Travel from the edge of the universe, through the Milky Way, down to the planets, and walk on them.
+        Fly a rocket, explore Earth on a 3D map, watch the Big Bang, or fall into a black hole.
+      </p>
+      <p>It runs in your browser. It is free, has no ads and needs no account.</p>
+      <p>This is an early version, so you may find bugs. Your feedback helps to make it better.</p>
+      <p>The name joins <i>cosmos</i> and <i>meander</i>, which means to wander.</p>
+      <p>
+        Made by
+        <a href="https://github.com/konokuzzaman/Cosmeander" target="_blank" rel="noopener">Konokuzzaman</a>.
+      </p>
+      <button id="aboutReal" data-i="book">What is real here</button>
+      <!-- credits: made by tools/make_credits.py -->
+      <h2>Credits</h2>
+      <p><b>Maps of planets and moons</b></p>
+      <ul class="small">
+        <li>
+          Sun, Mercury, Earth, Mars, Jupiter, Saturn with its rings, Uranus, Neptune and the detailed Moon:
+          <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener"
+            >Solar System Scope</a
+          >,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+          Changed: made smaller, colours adjusted; the seas of Earth are drawn by us along coastlines of
+          <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public
+          domain).
+        </li>
+        <li>
+          Mercury: also NASA, Johns Hopkins APL, Carnegie Institution. Moon: also NASA’s Scientific
+          Visualization Studio.
+        </li>
+        <li>
+          Pluto, Charon, Phobos, Deimos and the moons of Jupiter, Saturn and Uranus: NASA/JPL-Caltech, from
+          <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener"
+            >NASA 3D Resources</a
+          >.
+        </li>
+        <li>
+          Moving continents: Merdith et al. 2021,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>,
+          by way of
+          <a href="https://github.com/LewisAJones/PhanGrids" target="_blank" rel="noopener">PhanGrids</a>.
+          Changed: simplified to 20 blocks.
+        </li>
+        <li>
+          Coastlines and borders: Natural Earth, by way of
+          <a href="https://github.com/topojson/world-atlas" target="_blank" rel="noopener">world-atlas</a>
+          (ISC licence).
+        </li>
+      </ul>
+      <p><b>3D map of Earth</b></p>
+      <ul class="small">
+        <li>
+          World photo: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by
+          <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (Contains modified
+          Copernicus Sentinel data 2024),
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener"
+            >CC BY-NC-SA 4.0</a
+          >. Only for use that earns no money. Changed: colours adjusted, and made finer from close up with
+          <a href="https://github.com/xinntao/Real-ESRGAN" target="_blank" rel="noopener">Real-ESRGAN</a> by
+          Xintao Wang and others (BSD 3-Clause).
+        </li>
+        <li>
+          Sharper air photos, colours adjusted. USA: USDA and
+          <a
+            href="https://www.usgs.gov/programs/national-geospatial-program/national-map"
+            target="_blank"
+            rel="noopener"
+            >USGS The National Map: Orthoimagery</a
+          >. France: <a href="https://www.ign.fr" target="_blank" rel="noopener">IGN, BD ORTHO</a>,
+          <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener"
+            >Licence Ouverte 2.0</a
+          >. Spain: PNOA,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+          <a href="https://www.scne.es" target="_blank" rel="noopener">scne.es</a>. Switzerland: ©
+          <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a>. Netherlands:
+          <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener">Beeldmateriaal.nl</a> by way
+          of PDOK,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+          Japan:
+          <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener"
+            >Geospatial Information Authority of Japan, GSI Tiles</a
+          >.
+        </li>
+        <li>
+          Buildings, streets and names: ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+          contributors (ODbL), ©
+          <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>, served by
+          <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>. Search:
+          <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> by komoot.
+        </li>
+        <li>
+          Heights:
+          <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"
+            >Terrain Tiles</a
+          >
+          by Mapzen. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded
+          under National Science Foundation awards 1043681, 1559691, and 1542736. Australia terrain data ©
+          Commonwealth of Australia (Geoscience Australia) 2017. Austria terrain data © offene Daten
+          Österreichs – Digitales Geländemodell (DGM) Österreich. Canada terrain data contains information
+          licensed under the Open Government Licence – Canada. Europe terrain data produced using Copernicus
+          data and information funded by the European Union – EU-DEM layers. Global ETOPO1 terrain data: U.S.
+          National Oceanic and Atmospheric Administration. Mexico terrain data source: INEGI, Continental
+          relief, 2016. New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New
+          Zealand and the New Zealand Government (All rights reserved). Norway terrain data © Kartverket.
+          United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights
+          reserved. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of
+          the U.S. Geological Survey.
+        </li>
+        <li>
+          Landmarks: texts from
+          <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>,
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener"
+            >CC BY-SA 4.0</a
+          >, shortened. Each photo comes from
+          <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> and
+          names its photographer and licence next to it.
+        </li>
+        <li>
+          3D maps of other worlds:
+          <a href="https://trek.nasa.gov/" target="_blank" rel="noopener">NASA Solar System Treks</a>.
+        </li>
+      </ul>
+      <p><b>Live pictures and data</b></p>
+      <ul class="small">
+        <li>
+          Satellite pictures:
+          <a
+            href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api"
+            target="_blank"
+            rel="noopener"
+            >NASA GIBS and Worldview</a
+          >, part of NASA’s Earth Science Data and Information System;
+          <a href="https://www.star.nesdis.noaa.gov/goes/" target="_blank" rel="noopener">NOAA</a>; Himawari
+          pictures from the Japan Meteorological Agency;
+          <a href="https://epic.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA EPIC</a>; contains
+          modified <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a> Meteosat
+          data of the year shown.
+        </li>
+        <li>
+          The Sun today: courtesy of
+          <a href="https://sdo.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA/SDO</a> and the AIA, EVE,
+          and HMI science teams.
+        </li>
+        <li>
+          Events: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a>,
+          <a href="https://www.gdacs.org/" target="_blank" rel="noopener"
+            >Global Disaster Alert and Coordination System, GDACS</a
+          >, <a href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA EONET</a>,
+          <a href="https://api.nasa.gov/" target="_blank" rel="noopener">NASA NeoWs</a>,
+          <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>. Launches:
+          <a href="https://thespacedevs.com/" target="_blank" rel="noopener">The Space Devs</a>. Station:
+          <a href="https://wheretheiss.at/" target="_blank" rel="noopener">Where the ISS at</a>.
+        </li>
+        <li>
+          Weather and rivers:
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>,
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+        </li>
+      </ul>
+      <p><b>Stars, orbits and spacecraft</b></p>
+      <ul class="small">
+        <li>
+          Stars: HYG and AT-HYG databases by
+          <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">David Nash</a>,
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener"
+            >CC BY-SA 4.0</a
+          >. Changed: stars were selected and packed. Our star files are shared under the same licence. This
+          work has made use of data from the European Space Agency (ESA) mission
+          <a href="https://www.cosmos.esa.int/gaia" target="_blank" rel="noopener">Gaia</a>, processed by the
+          Gaia
+          <a href="https://www.cosmos.esa.int/web/gaia/dpac/consortium" target="_blank" rel="noopener"
+            >Data Processing and Analysis Consortium (DPAC)</a
+          >.
+        </li>
+        <li>
+          Constellation figures:
+          <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> by
+          Olaf Frohn (BSD 3-Clause).
+        </li>
+        <li>
+          Planets of other stars:
+          <a href="https://github.com/OpenExoplanetCatalogue/oec_tables" target="_blank" rel="noopener"
+            >Open Exoplanet Catalogue</a
+          >
+          (MIT). This work has made use of the
+          <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener"
+            >NASA Exoplanet Archive</a
+          >, operated by the California Institute of Technology under contract with NASA.
+        </li>
+        <li>
+          Orbits and paths: NASA/JPL,
+          <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">Horizons</a>, and values
+          of small moons by way of the
+          <a href="https://github.com/CelestiaProject/CelestiaContent" target="_blank" rel="noopener"
+            >Celestia</a
+          >
+          project. Satellites: <a href="https://celestrak.org/" target="_blank" rel="noopener">CelesTrak</a>,
+          by way of
+          <a href="https://github.com/Stellarium/stellarium" target="_blank" rel="noopener">Stellarium</a>.
+          Origin of the elements: simplified after Johnson (2019). Moon formula: after Jean Meeus.
+        </li>
+        <li>
+          Models of the space station, the telescopes, probes and rovers, and the shapes of Victoria Crater
+          and the Apollo 15 site:
+          <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener"
+            >NASA 3D Resources</a
+          >. Changed: made lighter. The rocket, the cockpits, the suit and the rooms of the station are our
+          own.
+        </li>
+      </ul>
+      <p><b>Nature and animals</b></p>
+      <ul class="small">
+        <li>
+          Dinosaurs, all
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>:
+          <a
+            href="https://sketchfab.com/3d-models/brachiosaurus-realistic-0846c18d1b0e4fdfba4e9c528ae5ecac"
+            target="_blank"
+            rel="noopener"
+            >“Brachiosaurus realistic”</a
+          >
+          by Nazar Striletskyj;
+          <a
+            href="https://sketchfab.com/3d-models/tyrannosaurus-rex-animated-3f39bdd3b5ee4e9494700c6addf51c23"
+            target="_blank"
+            rel="noopener"
+            >“Tyrannosaurus rex – Animated”</a
+          >
+          and
+          <a
+            href="https://sketchfab.com/3d-models/male-pteranodon-natural-locomotion-rig-cfc9ae11a807447dbcaece3753ded59f"
+            target="_blank"
+            rel="noopener"
+            >“Male Pteranodon – Natural Locomotion Rig”</a
+          >
+          by Animal Animator,
+          <a href="https://animalanimator.com" target="_blank" rel="noopener">animalanimator.com</a>;
+          <a
+            href="https://sketchfab.com/3d-models/triceratops-dinosaur-87527079bad44917ab1b98a456b46c7e"
+            target="_blank"
+            rel="noopener"
+            >“Triceratops dinosaur”</a
+          >
+          by wojciechmiedziocha. By way of
+          <a href="https://github.com/danielkogan/draw" target="_blank" rel="noopener">danielkogan/draw</a>.
+          Changed: reduced, given joints, slightly recoloured.
+        </li>
+        <li>
+          Ground, plants, rocks and skies:
+          <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> and
+          <a href="https://ambientcg.com/" target="_blank" rel="noopener">ambientCG</a>,
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.
+        </li>
+        <li>
+          Sounds, all
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>,
+          from <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a>: isaiah658
+          (birds), Ylmir (rain), rubberduck (water, thunder), Luke.RUSTLTD (wind), TinyWorlds (forest),
+          RandomMind (waves), PagDev (fire). Wind on Mars: NASA/JPL-Caltech/LANL/CNES/ISAE-Supaéro.
+        </li>
+        <li>
+          The mammoth, the Great Sphinx, the calls of the animals, footsteps, rumble, crickets and cicadas
+          were made for Cosmeander by its own scripts, without any outside recording or model.
+        </li>
+      </ul>
+      <p><b>Code and fonts</b></p>
+      <ul class="small">
+        <li>
+          <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> and
+          <a href="https://github.com/zeux/meshoptimizer" target="_blank" rel="noopener">meshoptimizer</a>
+          (MIT). Sharpening after the idea of AMD FidelityFX Super Resolution 1 (MIT).
+        </li>
+        <li>Fonts: Hanken Grotesk and Martian Mono (SIL Open Font License 1.1).</li>
+      </ul>
+      <p class="small">
+        Cosmeander is free, has no ads and earns no money. It is a personal project. NASA, ESA, NOAA, USGS and
+        all the others named here did not make it, check it or recommend it. Names of missions, companies,
+        products and places belong to their owners and are used only to describe them.
+      </p>
+      <p class="small">
+        If you own something shown here and want it credited in another way or removed, please write to
+        Konokuzzaman through
+        <a href="https://github.com/konokuzzaman/Cosmeander/issues/new" target="_blank" rel="noopener"
+          >GitHub Issues</a
+        >.
+      </p>
+      <p class="small"><a href="./licences.html" target="_blank" rel="noopener">Full licence texts</a></p>
+      <p class="own">
+        Cosmeander code © 2026 Konokuzzaman, under the
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener"
+          >AGPL-3.0 license</a
+        >.
+        <a href="https://github.com/konokuzzaman/Cosmeander" target="_blank" rel="noopener">Source code</a>.
+        If you publish your own version, keep the notice “Based on Cosmeander”, with a link to the original
+        project, in its About screen. Third-party assets and data keep their own licenses, listed above.
+      </p>
+      <!-- end of credits -->
+    </dialog>
+    <noscript>Cosmeander needs JavaScript and WebGL 2.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
 </html>
