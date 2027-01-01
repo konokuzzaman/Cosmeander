@@ -1,7 +1,7 @@
 {
   "name": "solar-system-web",
   "private": true,
-  "version": "0.6.0-beta",
+  "version": "0.7.0-beta",
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "Travel from the edge of the universe to a footprint on Mars, in the browser.",

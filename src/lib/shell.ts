@@ -9,6 +9,7 @@ const P: Record<string, string> = {
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
+  eye: '<path d="M2.500 12c5-8 14-8 19 0-5 8-14 8-19 0z"/><circle cx="12" cy="12" r="2.800"/>',
   chat: '<path d="M4 5h16v11.500h-8.500L7 20v-3.500H4z"/><path d="M8 9.200h8M8 12.500h5"/>',
   speed: '<path d="m5 6.500 6.500 5.500L5 17.500zM12.500 6.500 19 12l-6.500 5.500z"/>',
   brush:

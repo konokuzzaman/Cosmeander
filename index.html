@@ -32,6 +32,13 @@
         <nav id="trail" aria-label="Where you are"></nav>
       </div>
       <nav aria-label="Main">
+        <button
+          id="hideBtn"
+          class="round"
+          data-i="eye"
+          aria-label="Hide all buttons"
+          title="Hide all buttons"
+        ></button>
         <button id="find" class="pill" data-i="search" title="Everything you can see and do ( / )">
           Explore
         </button>
@@ -72,6 +79,10 @@
         ></button>
       </nav>
       <div id="more" class="pop" hidden>
+        <button id="full" data-i="scale" data-keep aria-pressed="false" hidden>Full screen</button>
+        <button id="helpMore" data-i="help" data-pop="popHelp" aria-expanded="false">
+          Help for this place
+        </button>
         <p class="cap">Live</p>
         <button id="toWatch" data-i="live">Live Earth from satellites</button>
         <button id="liveBtn" data-i="sat">Live numbers from space</button>
@@ -116,7 +127,6 @@
         </button>
         <button id="graphics" data-i="gfx" title="Picture quality and looks">Graphics</button>
         <button id="styleBtn" data-i="brush" data-pop="popStyle" aria-expanded="false">Picture style</button>
-        <button id="full" data-i="scale" data-keep aria-pressed="false" hidden>Full screen</button>
         <button id="vrBtn" data-i="helmet" aria-pressed="false">VR headset</button>
         <button id="photo" data-i="camera" title="P">Save a picture</button>
         <button id="link" data-i="link">Copy a link to this place</button>
@@ -1436,7 +1446,7 @@
     <dialog id="aboutApp" aria-labelledby="aboutName">
       <div class="ghead">
         <h2 id="aboutName">
-          <img src="./icon.svg" alt="" width="34" height="34" />Cosmeander<small class="beta">Beta 0.6</small>
+          <img src="./icon.svg" alt="" width="34" height="34" />Cosmeander<small class="beta">Beta 0.7</small>
         </h2>
         <form method="dialog"><button class="round" data-i="close" aria-label="Close"></button></form>
       </div>

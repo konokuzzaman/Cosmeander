@@ -895,7 +895,7 @@ export class StarWay implements Play {
           ...near.slice(0, 11).map((x) =>
             h('button', `${x.name}, ${this.lyText(x.p.distanceTo(this.pos))}`, {
               onclick: () => {
-                this.wide = innerWidth > 760;
+                this.wide = innerWidth > 760 && innerHeight > 520;
                 this.fly(x);
               },
             }),
@@ -941,7 +941,7 @@ export class StarWay implements Play {
   }
   mount(ui: PlayUi) {
     this.ui = ui;
-    this.wide = innerWidth > 760;
+    this.wide = innerWidth > 760 && innerHeight > 520;
     this.q.setFromUnitVectors(
       V(0, 0, -1),
       this.goals

@@ -8655,3 +8655,397 @@ body[data-moving][data-stage='solar'] :is(footer, #panel, #caption, .rail, #rule
     top: 130px;
   }
 }
+
+/* ---- Phones: less on the screen, more of the picture ---- */
+#hideBtn,
+#helpMore {
+  display: none !important;
+}
+@media (max-width: 600px), (max-height: 520px) and (min-aspect-ratio: 5/4) and (max-width: 1100px) {
+  #hideBtn,
+  #helpMore {
+    display: flex !important;
+  }
+  #hideBtn {
+    justify-content: center;
+  }
+  #helpBtn,
+  #mute,
+  #lookBtn,
+  .mark,
+  body[data-intro] #hideBtn {
+    display: none !important;
+  }
+  #styleBtn {
+    display: flex !important;
+  }
+  header {
+    background: linear-gradient(rgb(5 5 9 / 0.62), transparent);
+  }
+  header :is(.round, .pill),
+  body[data-pilot] #wayBack {
+    width: 40px !important;
+    min-height: 40px !important;
+    height: 40px;
+    background: rgb(14 15 20 / 0.55);
+  }
+  body[data-pilot] #wayBack {
+    position: static;
+  }
+  .dock,
+  .strip {
+    background: rgb(13 14 19 / 0.82);
+  }
+  /* A card that is only one small bar: the name, and the one thing to do */
+  #panel[data-folded]:not([hidden]),
+  .card.mini:is(#deepinfo, #holeinfo, #sysinfo, #sizeinfo) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 12px;
+    padding: 8px 12px 8px 14px !important;
+    min-width: 0;
+    min-height: 54px;
+    max-height: none !important;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #panel[data-folded]:not([hidden]) {
+    padding-right: 54px !important;
+  }
+  #panel[data-folded] h2,
+  .card.mini h2 {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 0;
+    font-size: 18px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card.mini h2 {
+    position: relative;
+    padding: 3px 30px 3px 0;
+  }
+  #panel[data-folded] .kind,
+  .card.mini .kind {
+    grid-area: 2 / 1;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #panel[data-folded] #land:not([hidden]),
+  .card.mini #fallIn:not([hidden]) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    grid-area: 1 / 2 / 3;
+    width: auto;
+    max-width: 158px;
+    min-height: 38px;
+    margin: 0;
+    padding: 4px 14px;
+    font-size: 13.5px;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+  }
+  #panel[data-folded] .top {
+    right: 8px;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  #panel #fold {
+    width: 38px !important;
+    min-height: 38px;
+    rotate: 90deg;
+  }
+  #panel[data-folded] #fold {
+    rotate: -90deg;
+  }
+  :is(#deepinfo, #holeinfo, #sysinfo, #sizeinfo).mini h2::after {
+    float: none;
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    margin: -3px 0 0;
+    rotate: -135deg;
+    width: 8px;
+    height: 8px;
+  }
+  /* Stories: the text has its own dark ground, whatever is behind it */
+  body[data-stage='story'] #wayBack {
+    display: none;
+  }
+  body[data-stage='story'] #storyinfo {
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgb(10 11 15 / 0.58);
+  }
+  #storyinfo::before {
+    display: none;
+  }
+  #tell,
+  #surr {
+    white-space: normal;
+    text-align: left;
+  }
+  #more .onoff::after,
+  #more button::after {
+    flex: none;
+  }
+}
+@media (max-width: 600px) {
+  :root,
+  body[data-stage] {
+    --foot: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  #panel,
+  .card:not(#panel, #peek, #goDown, #live) {
+    max-height: 46dvh;
+  }
+  #bodies button {
+    min-height: 46px;
+  }
+  #stick {
+    width: 108px;
+    height: 108px;
+  }
+  #stick i {
+    inset: 32px;
+  }
+  .tb {
+    width: 54px;
+    min-height: 54px;
+    height: 54px;
+  }
+  .tb.up {
+    bottom: calc(var(--tb) + 62px);
+  }
+  .tb.boost {
+    width: 58px;
+    height: 58px;
+    right: calc(env(safe-area-inset-right, 0px) + 84px);
+  }
+  .pw {
+    width: 54px;
+    height: min(170px, 30dvh);
+  }
+  /* The rocket: everything fits in one row */
+  #pilotDock {
+    width: calc(100vw - 20px);
+    justify-content: space-between;
+    gap: 0 !important;
+    padding: 4px !important;
+    overflow: hidden;
+  }
+  #pilotDock > button {
+    width: 40px;
+    min-height: 42px;
+  }
+  #pilotDock > #pLand {
+    padding: 0 10px !important;
+    gap: 5px;
+  }
+  #gears {
+    padding: 9px 2px;
+    gap: 3px;
+  }
+  #tripLine {
+    left: 10px;
+  }
+  #popFly #targets {
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+  }
+  .pop.up {
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 140px);
+    overflow-y: auto;
+  }
+  #pData:not([hidden]) {
+    grid-auto-columns: auto;
+    justify-content: space-between;
+  }
+  #back {
+    top: calc(env(safe-area-inset-top, 0px) + 9px);
+    left: 60px;
+    min-height: 40px;
+    max-width: calc(100vw - 220px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    z-index: 21;
+  }
+  #mHead p,
+  #mName {
+    text-shadow: 0 0 8px #000;
+  }
+  body[data-stage='map3d'][data-stage]:not([data-pilot]) #caption {
+    top: auto;
+    bottom: calc(var(--foot) + 104px);
+    width: 66vw;
+    left: 12px;
+    translate: none;
+    text-align: left;
+    font-size: 14px;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) and (max-width: 1100px) {
+  /* The short hint stands in the free middle of the top row, not on the planets */
+  body[data-stage][data-stage][data-stage]:not([data-pilot]) #caption {
+    top: calc(env(safe-area-inset-top, 0px) + 7px);
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+    width: calc(100vw - 330px);
+    max-width: 62ch;
+    font-size: 13.5px;
+    line-height: 1.35;
+    text-align: center;
+  }
+  #panel[data-folded]:not([hidden]),
+  .card.mini:is(#deepinfo, #holeinfo, #sysinfo, #sizeinfo) {
+    bottom: auto !important;
+    width: min(310px, 38vw) !important;
+  }
+  body[data-seat] #pilotDock,
+  #pilotDock {
+    top: 6px;
+    max-width: calc(100vw - 300px) !important;
+    padding: 2px !important;
+  }
+  body[data-pilot] #pilotDock button {
+    min-height: 36px;
+  }
+  #pilotDock > button:not(#pLand) {
+    font-size: 0;
+    gap: 0;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  body[data-seat] #popFly,
+  #popFly {
+    top: 54px;
+    bottom: auto;
+    max-height: calc(100dvh - 62px);
+    overflow-y: auto;
+  }
+  body[data-seat] #tripLine {
+    top: 56px;
+  }
+  .tb {
+    width: 50px;
+    min-height: 50px;
+    height: 50px;
+  }
+  .tb.up {
+    bottom: calc(var(--tb) + 58px);
+  }
+  .tb.boost {
+    width: 56px;
+    height: 56px;
+    right: calc(env(safe-area-inset-right, 0px) + 84px);
+  }
+  .pw {
+    width: 54px;
+    height: min(160px, 42vh);
+  }
+  #stick {
+    width: 100px;
+    height: 100px;
+  }
+  #stick i {
+    inset: 30px;
+  }
+  #mHead {
+    top: 52px;
+    width: min(270px, 34vw);
+  }
+  #mHead h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  #mHead p {
+    font-size: 13px;
+    margin: 2px 0;
+  }
+  #back {
+    left: calc(var(--sl) + 48px);
+  }
+  body[data-stage='story'] #storyinfo {
+    left: var(--sl);
+    bottom: calc(var(--foot) + 110px);
+    top: auto;
+    max-width: 50vw;
+    max-height: calc(100dvh - 170px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) and (max-width: 1100px) {
+  #panel[data-folded] #land:not([hidden]) {
+    max-width: 128px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+  /* Bars with many buttons show only their icons */
+  :is(#mDock, #aDock, #kDock, #dock) > button:not(.primary, [data-af]) {
+    font-size: 0;
+    gap: 0;
+    padding: 0 12px;
+  }
+  .dock {
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #mNote,
+  #kNote,
+  body[data-stage] #pNote {
+    top: calc(env(safe-area-inset-top, 0px) + 7px);
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    width: calc(100vw - 330px);
+    max-width: 62ch;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.35;
+    text-align: center;
+  }
+}
+@media (max-width: 600px) {
+  #mNote {
+    bottom: calc(var(--foot) + 106px);
+    left: 14px;
+    right: 76px;
+    width: auto;
+    translate: none;
+    font-size: 14px;
+    text-align: left;
+    text-shadow: 0 0 6px #000;
+  }
+}
+@media (max-width: 600px) {
+  body[data-touching] #pNote {
+    top: max(27dvh, 182px);
+  }
+  #panel,
+  .card:not(#panel, #peek, #goDown, #live) {
+    max-height: max(46dvh, 310px);
+  }
+}
+@media (max-width: 600px) {
+  #tutor .card {
+    bottom: calc(var(--foot) + 124px) !important;
+    max-height: none;
+    background: rgb(16 17 22);
+  }
+}

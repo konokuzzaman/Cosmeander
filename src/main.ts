@@ -73,6 +73,7 @@ import { Sound } from './lib/audio';
 import { Cosmos } from './stages/cosmos';
 import { far, GEARS, LIGHT, Solar, type Body } from './stages/solar';
 import { pace as flightPace } from './lib/pace';
+import { foldPanel, small, smallScreen } from './lib/small';
 import { byFinger, byHand, coarse, phone, Touch, type TouchPlan } from './lib/touch';
 import { WayBack, type Spot } from './lib/wayback';
 import { Lively } from './lib/lively';
@@ -753,6 +754,8 @@ $('#measure').onclick = () => speedTest();
 
 /** Room for a card beside the picture: on a wide screen, and on a phone held sideways. */
 const wideUi = () => innerWidth > 900 || (innerWidth > innerHeight * 1.25 && innerHeight < 520);
+/** Wide, and not a phone on its side, where the cards are only small bars. */
+const roomy = () => wideUi() && !small.matches;
 let sizeWas = '',
   onMap = false;
 function resize(quick = false) {
@@ -864,13 +867,13 @@ function resize(quick = false) {
     s.camera.aspect = w / h;
     s.camera.updateProjectionMatrix();
   }
-  hole.shiftGoal = wideUi() ? 0.1 : 0;
-  cosmos.shiftGoal = wideUi() ? 0.13 : 0;
-  deep.shiftGoal = wideUi() ? 0.09 : 0;
+  hole.shiftGoal = roomy() ? 0.1 : 0;
+  cosmos.shiftGoal = roomy() ? 0.13 : 0;
+  deep.shiftGoal = roomy() ? 0.09 : 0;
   story.shiftGoal = wideUi() ? -0.12 : 0;
-  sizes.shiftGoal = wideUi() ? 0.08 : 0;
-  inside.shiftGoal = wideUi() ? 0.09 : 0;
-  system.shiftGoal = wideUi() ? 0.09 : 0;
+  sizes.shiftGoal = roomy() ? 0.08 : 0;
+  inside.shiftGoal = roomy() ? 0.09 : 0;
+  system.shiftGoal = roomy() ? 0.09 : 0;
   system.detail = { low: 0.4, medium: 0.7, high: 1, ultra: 1.3, max: 1.6 }[level];
   solar.fov = w < h ? 62 : 42; // keeps the subject clear of the text on tall, narrow screens
 }
@@ -2021,7 +2024,7 @@ const climb = () => {
     hole.climbOut();
     holeUi();
     caption('');
-    hole.shiftGoal = wideUi() ? 0.1 : 0;
+    hole.shiftGoal = roomy() ? 0.1 : 0;
   };
 };
 $('#fallOut').onclick = climb;
@@ -3465,7 +3468,7 @@ function select(b: Body) {
   panel.toggleAttribute('data-sites', spots.length > 1);
   $('#siteCount').textContent = String(spots.length);
   if (panel.dataset.tab !== 'about' || !panel.dataset.tab) tab('about');
-  delete panel.dataset.folded;
+  foldPanel(panel);
   $('#sites').replaceChildren(
     ...(spots.length > 1
       ? spots.map((p) => {
@@ -6516,6 +6519,11 @@ canvas.addEventListener('pointerup', lift);
 canvas.addEventListener('pointercancel', lift);
 const lock = () => void Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
 function tap(e: PointerEvent) {
+  if (coarse && body.hasAttribute('data-quiet')) {
+    body.removeAttribute('data-quiet');
+    $('#toast').classList.remove('on');
+    return;
+  }
   if (stage === 'surface') {
     if (ground.aloft || ground.landing) return;
     if (e.pointerType === 'mouse' && !locked()) lock();
@@ -6843,10 +6851,7 @@ if (coarse) {
     );
   }
 }
-// On a phone the cards can be made small with a tap on their name, so that the whole picture is free
-if (coarse)
-  for (const q of ['#deepinfo', '#holeinfo', '#sysinfo', '#sizeinfo'])
-    $(`${q} h2`).addEventListener('click', () => $(q).classList.toggle('mini'));
+smallScreen(coarse, toast);
 {
   // Touch stick
   const s = $('#stick'),
@@ -9173,7 +9178,9 @@ const tutor = new Tutor(
     {
       at: '#panel',
       title: 'Get to know it',
-      text: 'This card tells you about the world. “Places” shows where you can land and walk. “Things to do” cuts it open, flies you low and more. The big button takes you down.',
+      text:
+        (small.matches ? 'Tap this bar to open it, and again to make it small. ' : '') +
+        'This card tells you about the world. “Places” shows where you can land and walk. “Things to do” cuts it open, flies you low and more. The big button takes you down.',
     },
     {
       at: '#find',
@@ -9185,11 +9192,21 @@ const tutor = new Tutor(
       title: 'Quick menu',
       text: 'The shortest way to the best things: walk, dive, fly, drive, and go back out to the Milky Way.',
     },
-    {
-      at: '#trail',
-      title: 'Where you are',
-      text: 'This line shows where you are in the universe. Press any part of it to go back there.',
-    },
+    ...(small.matches
+      ? [
+          {
+            at: '#hideBtn',
+            title: 'Only the picture',
+            text: 'The eye hides every button. Tap the picture to bring them back.',
+          },
+        ]
+      : [
+          {
+            at: '#trail',
+            title: 'Where you are',
+            text: 'This line shows where you are in the universe. Press any part of it to go back there.',
+          },
+        ]),
     {
       title: 'On the ground',
       text: 'After you land, you walk. Look for the round compass at the top, and for the bar below with places, weather and your car.',
@@ -9207,9 +9224,11 @@ const tutor = new Tutor(
       text: 'Graphics, light, rain, waves and sound are in here. If the picture is slow, open Graphics and choose “Automatic”.',
     },
     {
-      at: '#helpBtn',
+      at: small.matches ? '#moreBtn' : '#helpBtn',
       title: 'Lost?',
-      text: 'The question mark always shows the keys for the place where you are, and can start this tutorial again.',
+      text: small.matches
+        ? 'In this menu, “Help for this place” shows what your fingers can do where you are, and can start this tutorial again.'
+        : 'The question mark always shows the keys for the place where you are, and can start this tutorial again.',
     },
   ],
   [
@@ -9267,24 +9286,25 @@ function firstTime() {
     }
     return d;
   };
-  $('#helpBtn').addEventListener(
-    'click',
-    () => {
-      const id =
-          stage === 'solar' && solar.pilot
-            ? 'pilot'
-            : stage === 'surface' && ground.driving
-              ? 'drive'
-              : stage,
-        k = KEYS[id] ?? KEYS.any;
-      $('#helpBody').replaceChildren(
-        el('h2', k.name),
-        kb(byFinger(k.keys)),
-        ...(coarse ? [] : [el('p', 'Everywhere', { className: 'cap' }), kb(ALWAYS)]),
-      );
-    },
-    true,
-  );
+  for (const q of ['#helpBtn', '#helpMore'])
+    $(q).addEventListener(
+      'click',
+      () => {
+        const id =
+            stage === 'solar' && solar.pilot
+              ? 'pilot'
+              : stage === 'surface' && ground.driving
+                ? 'drive'
+                : stage,
+          k = KEYS[id] ?? KEYS.any;
+        $('#helpBody').replaceChildren(
+          el('h2', k.name),
+          kb(byFinger(k.keys)),
+          ...(coarse ? [] : [el('p', 'Everywhere', { className: 'cap' }), kb(ALWAYS)]),
+        );
+      },
+      true,
+    );
   $('#helpTour').onclick = open(() => startTutor());
 }
 /** Universe, Milky Way, solar system, world, place: each part takes you back there. */
@@ -10064,6 +10084,9 @@ function frame(dt: number) {
   if (wayDown && !('landing' in body.dataset) && !ground.landing && !arrive.on && !next && !fadeDir)
     setWay(false);
   pipe.share = !!next && smooth > 1 / 54;
+  if (small.matches)
+    solar.shiftTarget =
+      wideUi() && !panel.hidden && !solar.pilot && panel.dataset.folded === undefined ? 0.18 : 0;
   solar.liftTarget =
     moving && !wideUi() ? 0.24 : !wideUi() && !panel.hidden && panel.dataset.folded === undefined ? 0.2 : 0;
   touch.frame(touchPlan());
