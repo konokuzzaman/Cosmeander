@@ -10418,7 +10418,8 @@ resize();
 setRate(6 * 86400, false);
 {
   const r = store.get(lite.on ? 'rig-web' : 'rig');
-  setRig(r ? r !== 'simple' : !lite.on, false);
+  // Realistic for everyone, until someone picks the classic one
+  setRig(r !== 'simple', false);
 }
 // One mistake in one scene must not stop the whole journey.
 let faults = 0;

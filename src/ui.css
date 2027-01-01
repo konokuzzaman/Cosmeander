@@ -9049,3 +9049,31 @@ body[data-moving][data-stage='solar'] :is(footer, #panel, #caption, .rail, #rule
     background: rgb(16 17 22);
   }
 }
+/* From outside, the row of rocket buttons stays one row at the top, and the numbers stay small */
+@media (max-width: 600px), (max-height: 520px) and (min-aspect-ratio: 5/4) and (max-width: 1100px) {
+  body[data-pilot] #pilotDock {
+    bottom: auto;
+  }
+  body[data-pilot]:not([data-seat]) #gauges {
+    left: 12px;
+    width: auto;
+    min-width: 116px;
+    max-width: 52vw;
+    padding: 9px 13px;
+    border-radius: 14px;
+  }
+  #gauges #pSpeed {
+    font-size: 18px;
+  }
+  #gauges #pNear {
+    font-size: 13px;
+    margin: 0;
+  }
+  #gauges :is(#pTime, #pTrip) {
+    font-size: 12px;
+    margin: 2px 0 0;
+  }
+  #thr {
+    display: none;
+  }
+}

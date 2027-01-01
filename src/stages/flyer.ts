@@ -309,7 +309,8 @@ export class Flyer extends QuadStage implements Play {
       this.ui?.api.seen('done:pilot');
     }
     // The weather and the hour
-    this.hour = (this.hour + (dt * this.clock * 24) / 420) % 24;
+    // A whole day takes 24 minutes: one minute is one hour
+    this.hour = (this.hour + (dt * this.clock) / 60) % 24;
     if (this.changing && (this.nextSky -= dt) < 0) {
       const l = (Object.keys(SKIES) as Sky[]).filter((s) => s !== this.sky);
       this.setSky(l[Math.floor(Math.random() * l.length)]);
@@ -595,8 +596,8 @@ export class Flyer extends QuadStage implements Play {
       const run = choose<number>(
           [
             [0, 'Stands still'],
-            [1, 'A day in 7 minutes'],
-            [5, 'Fast'],
+            [1, 'A day in 24 minutes'],
+            [5, 'A day in 5 minutes'],
           ],
           this.clock,
           (k) => {
